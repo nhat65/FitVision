@@ -1,0 +1,196 @@
+import { mailerConfig } from '@/configs/nodemailer';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
+
+@Injectable()
+export class MailsService {
+  private readonly logger = new Logger(MailsService.name);
+  private transporter: nodemailer.Transporter;
+
+  constructor(private configService: ConfigService) {}
+
+  async onModuleInit() {
+    // Không chặn khởi động ứng dụng nếu SMTP tạm thời không phản hồi.
+    void this.initializeTransporter();
+  }
+
+  private async initializeTransporter() {
+    try {
+      this.transporter = nodemailer.createTransport(mailerConfig);
+      await this.transporter.verify();
+      this.logger.log('Mail server connection verified successfully');
+    } catch (error) {
+      this.logger.error('Failed to initialize mail transporter:', error);
+    }
+  }
+
+  private async sendMail(options: {
+    to: string;
+    subject: string;
+    text?: string;
+    html?: string;
+    from?: string;
+  }): Promise<boolean> {
+    try {
+      const mailOptions = {
+        from: options.from || this.configService.get<string>('MAIL_FROM'),
+        to: options.to,
+        subject: options.subject,
+        text: options.text,
+        html: options.html,
+      };
+      const info = await this.transporter.sendMail(mailOptions);
+      this.logger.log(`Email sent: ${info.messageId}`);
+      return true;
+    } catch (error) {
+      this.logger.error('Error sending email:', error);
+      return false;
+    }
+  }
+
+  // ==================== AI MONITORING EMAILS ====================
+
+  async sendAiMonitoringPurchaseSuccessEmail(user: {
+    email: string;
+    fullName: string;
+    expiryDate: Date;
+    planName?: string;
+    amount?: number;
+  }): Promise<boolean> {
+    const subject = '🎉 AI Monitoring Subscription Activated Successfully!';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <h2>Welcome to AI Monitoring, ${user.fullName}!</h2>
+        
+        <p>Thank you for your purchase. Your <strong>AI Monitoring Subscription</strong> is now active.</p>
+        
+        <div style="background-color: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981;">
+          <p><strong>Plan:</strong> ${user.planName || 'AI Monitoring'}</p>
+          <p><strong>Valid until:</strong> ${user.expiryDate.toLocaleDateString('en-US')}</p>
+          ${user.amount ? `<p><strong>Amount paid:</strong> $${user.amount}</p>` : ''}
+        </div>
+
+        <p>With AI Monitoring, you can now:</p>
+        <ul>
+          <li>✅ Get automatic rep counting during workouts</li>
+          <li>✅ Receive movement monitoring support</li>
+        </ul>
+
+        <a href="${process.env.FRONTEND_URL}/dashboard" 
+           style="display: inline-block; background-color: #10b981; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
+          Go to My Dashboard
+        </a>
+
+        <p>Best regards,<br><strong>The FitVision Team</strong></p>
+      </div>
+    `;
+
+    return this.sendMail({ to: user.email, subject, html });
+  }
+
+  async sendAiMonitoringExpiringSoonEmail(user: {
+    email: string;
+    fullName: string;
+    daysLeft: number;
+    expiryDate: Date;
+  }): Promise<boolean> {
+    const subject = `⚠️ Your AI Monitoring Subscription Expires in ${user.daysLeft} Days`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <h2>Hi ${user.fullName},</h2>
+        
+        <p>Your AI Monitoring subscription will expire in <strong>${user.daysLeft} days</strong> (on ${user.expiryDate.toLocaleDateString('en-US')}).</p>
+        
+        <div style="background-color: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Don't lose your AI workout support!</strong></p>
+        </div>
+
+        <p>Renew now to continue using:</p>
+        <ul>
+          <li>Automatic rep counting</li>
+          <li>AI movement monitoring</li>
+        </ul>
+
+        <a href="${process.env.FRONTEND_URL}/ai-coach" 
+           style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
+          Renew Subscription Now
+        </a>
+
+        <p>Best regards,<br>The FitVision Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to: user.email, subject, html });
+  }
+
+  async sendAiMonitoringExpiredEmail(user: {
+    email: string;
+    fullName: string;
+    expiredDate?: Date;
+  }): Promise<boolean> {
+    const subject = '⚠️ Your AI Monitoring Subscription Has Expired';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <h2>Hi ${user.fullName},</h2>
+        
+        <p>Your <strong>AI Monitoring Subscription</strong> expired on 
+        <strong>${user.expiredDate ? user.expiredDate.toLocaleDateString('en-US') : 'recently'}</strong>.</p>
+        
+        <div style="background-color: #fee2e2; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>AI rep counting and movement monitoring have been paused.</strong></p>
+        </div>
+
+        <p>Renew your subscription to continue enjoying automatic rep detection and movement support during your workouts.</p>
+        
+        <a href="${process.env.FRONTEND_URL}/ai-coach" 
+           style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
+          Renew AI Monitoring
+        </a>
+
+        <p>Best regards,<br>The FitVision Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to: user.email, subject, html });
+  }
+
+  async sendPasswordResetEmail(user: {
+    email: string;
+    fullName: string;
+    resetToken: string;
+  }): Promise<boolean> {
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${user.resetToken}`;
+
+    const subject = 'Reset Your FitVision Password';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <h2>Password Reset Request</h2>
+        
+        <p>Hello ${user.fullName},</p>
+        
+        <p>You have requested to reset your password for your FitVision account.</p>
+        
+        <p>Click the button below to create a new password:</p>
+        
+        <a href="${resetLink}" 
+           style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
+          Reset My Password
+        </a>
+
+        <p style="color: #666; font-size: 14px; margin-top: 20px;">
+          This link will expire in <strong>1 hour</strong> for security reasons.<br>
+          If you did not request this reset, please ignore this email.
+        </p>
+
+        <p>Best regards,<br>The FitVision Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to: user.email, subject, html });
+  }
+}

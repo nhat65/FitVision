@@ -1,0 +1,25 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtModule } from '@nestjs/jwt';
+import { Account } from '@/entities/account.entity';
+import { Enrollment } from '@/entities/enrollment.entity';
+import { RefreshToken } from '@/entities/refresh-token.entity';
+import { UserProfile } from '@/entities/user-profile.entity';
+import { UsersController } from './users.controller';
+import { UsersService } from './users.service';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      UserProfile,
+      Account,
+      Enrollment,
+      RefreshToken,
+    ]),
+    JwtModule.register({}),
+  ],
+  controllers: [UsersController],
+  providers: [UsersService],
+  exports: [UsersService],
+})
+export class UsersModule {}
