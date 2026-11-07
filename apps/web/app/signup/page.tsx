@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+} from "@/components/ui/card";
+import { AuthShell } from "@/components/layout/auth-shell";
+import { useI18n } from "@/components/providers/language-provider";
+import { useRegister } from "@/hooks/useAuth";
+
+export default function SignupPage() {
+  const router = useRouter();
+  const register = useRegister();
+  const { t } = useI18n();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (password !== confirmPassword) {
+      setError(t("auth.passwordMismatch"));
+      return;
+    }
+
+    register.mutate(
+      { email, password, confirmPassword },
+      {
+        onSuccess: () => {
+          router.push("/login?message=signup-success");
+        },
+        onError: (err) => {
+          setError(err.message || t("auth.registerFailed"));
+        },
+      },
+    );
+  };
+
+  return (
+    <AuthShell>
+      <Card className="w-full max-w-md border-white/10 bg-card/80 shadow-lg backdrop-blur">
+        <CardHeader className="text-center">
+          <h1 className="font-display text-3xl font-semibold leading-none tracking-normal">
+            {t("auth.createAccount")}
+          </h1>
+          <CardDescription>{t("auth.signupSubtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSignup} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="signup-email">{t("auth.email")}</Label>
+              <Input
+                id="signup-email"
+                type="email"
+                autoComplete="email"
+                placeholder={t("auth.emailPlaceholder")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-password">{t("auth.password")}</Label>
+              <Input
+                id="signup-password"
+                type="password"
+                autoComplete="new-password"
+                placeholder={t("auth.passwordPlaceholder")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-confirm">
+                {t("auth.confirmPassword")}
+              </Label>
+              <Input
+                id="signup-confirm"
+                type="password"
+                autoComplete="new-password"
+                placeholder={t("auth.confirmPasswordPlaceholder")}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && (
+              <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="h-11 w-full"
+              disabled={register.isPending}
+            >
+              {register.isPending
+                ? t("auth.creatingAccount")
+                : t("auth.signUp")}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {t("auth.haveAccount")}{" "}
+            <Link
+              href="/login"
+              className="font-medium text-primary hover:underline"
+            >
+              {t("auth.signInLink")}
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </AuthShell>
+  );
+}

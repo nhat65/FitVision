@@ -1,0 +1,32 @@
+{
+  "name": "fitvision",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FitVision - nền tảng tập luyện cá nhân hoá (monorepo)",
+  "packageManager": "npm@10.8.2",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev -w @fitvision/api",
+    "dev:web": "npm run dev -w @fitvision/web",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "npm run build -w @fitvision/api",
+    "build:web": "npm run build -w @fitvision/web",
+    "start:api": "npm run start:prod -w @fitvision/api",
+    "start:web": "npm run start -w @fitvision/web",
+    "typecheck": "npm run typecheck -w @fitvision/api && npm run typecheck -w @fitvision/web",
+    "lint": "npm run lint -w @fitvision/api && npm run lint -w @fitvision/web",
+    "test": "npm run test -w @fitvision/api",
+    "migration:run": "npm run migration:run -w @fitvision/api",
+    "migration:revert": "npm run migration:revert -w @fitvision/api",
+    "migration:generate": "npm run migration:generate -w @fitvision/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
