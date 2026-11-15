@@ -28,6 +28,7 @@ export interface ProgramItem {
   caloriesPerSession: number;
   difficulty: string;
   sessionsPerWeek?: number;
+  imageUrl?: string | null;
   isPremium?: boolean | null;
   price?: number | null;
   aiMonitoringFee?: number | null;

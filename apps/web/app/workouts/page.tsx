@@ -49,6 +49,7 @@ function mapProgramToWorkout(program: ProgramItem): Workout {
     price: program.price ?? 0,
     aiMonitoringFee: program.aiMonitoringFee ?? 0,
     sessionsPerWeek: program.sessionsPerWeek,
+    imageUrl: program.imageUrl ?? undefined,
   };
 }
 

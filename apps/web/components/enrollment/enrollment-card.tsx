@@ -16,11 +16,13 @@ import {
   Clock,
   CheckCircle2,
   ChevronRight,
+  Dumbbell,
 } from "lucide-react";
 import { format } from "date-fns";
 import { enUS, vi as viLocale } from "date-fns/locale";
 import { Plan, ProgramEnrollment } from "@/app/my-programs/page";
 import { useI18n } from "@/components/providers/language-provider";
+import { getProgramCover } from "@/lib/program-media";
 
 interface EnrollmentCardProps {
   enrollment: ProgramEnrollment;
@@ -29,6 +31,7 @@ interface EnrollmentCardProps {
 
 export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
   const { t, locale } = useI18n();
+  const cover = getProgramCover(program);
   const sessionsPerWeek = program.sessionsPerWeek || 3;
 
   const fallbackTotalSessions =
@@ -57,17 +60,26 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
   return (
     <Card className="overflow-hidden transition-all hover:border-primary/50">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="mb-1 flex items-center gap-2">
-              <CardTitle className="text-xl">{program.name}</CardTitle>
-              {isCompleted && (
-                <CheckCircle2 className="w-5 h-5 text-primary-strong" />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-border/70 bg-secondary">
+              {cover ? (
+                <img src={cover} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Dumbbell className="m-auto h-6 w-6 text-primary-strong/40" />
               )}
             </div>
-            <CardDescription className="text-sm">
-              {t("enrollment.workoutProgram")}
-            </CardDescription>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center gap-2">
+                <CardTitle className="text-xl">{program.name}</CardTitle>
+                {isCompleted && (
+                  <CheckCircle2 className="w-5 h-5 text-primary-strong" />
+                )}
+              </div>
+              <CardDescription className="text-sm">
+                {t("enrollment.workoutProgram")}
+              </CardDescription>
+            </div>
           </div>
 
           <div className="text-right">

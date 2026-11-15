@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PricingModal } from "@/components/payment/pricing-modal";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { difficultyColors } from "@/lib/workout-data";
+import { getProgramCover } from "@/lib/program-media";
 import { useProgram, type ProgramItem } from "@/hooks/usePrograms";
 import {
   useMyEnrollments,
@@ -409,6 +410,11 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
     [program],
   );
 
+  const cover = useMemo(
+    () => (workout ? getProgramCover(workout) : null),
+    [workout],
+  );
+
   const { weeks, progress } = useMemo(() => {
     if (!workout) return { weeks: [] as DayWorkout[][], progress: 0 };
 
@@ -504,6 +510,16 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
             <ArrowLeft className="h-4 w-4" />
             {t("workoutDetail.back")}
           </Link>
+
+              {cover ? (
+                <div className="mb-8 overflow-hidden rounded-2xl border border-border/70 bg-secondary">
+                  <img
+                    src={cover}
+                    alt=""
+                    className="h-[clamp(180px,30vw,400px)] w-full object-cover sepia-[0.12]"
+                  />
+                </div>
+              ) : null}
 
           {/* Program header */}
           <div className="mb-12">
