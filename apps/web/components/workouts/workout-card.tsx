@@ -57,7 +57,7 @@ export function WorkoutCard({
             >
               {t(difficultyKeys[workout.difficulty])}
             </span>
-            <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary-strong">
               {t("workouts.card.days", { count: workout.totalDays })}
             </span>
             {workout.isPremium && (
@@ -67,13 +67,13 @@ export function WorkoutCard({
               </span>
             )}
             {isEnrolled && (
-              <span className="inline-block rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
+              <span className="inline-block rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-xs font-medium text-primary-strong">
                 {t("workouts.card.enrolled")}
               </span>
             )}
           </div>
 
-          <CardTitle className="mt-3 text-xl transition-colors group-hover:text-primary">
+          <CardTitle className="mt-3 text-xl transition-colors group-hover:text-primary-strong">
             {workout.name}
           </CardTitle>
           <CardDescription className="line-clamp-2">

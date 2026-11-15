@@ -12,7 +12,7 @@ const footerLinks: Array<{
   {
     titleKey: "footer.product",
     links: [
-      { key: "footer.links.aiCoach", href: "/ai-coach" },
+      { key: "footer.links.aiCoach", href: "/session" },
       { key: "footer.links.workouts", href: "/workouts" },
       { key: "footer.links.progress", href: "/progress" },
     ],
@@ -39,7 +39,7 @@ export function Footer() {
   const { t } = useI18n()
 
   return (
-    <footer className="relative overflow-hidden border-t border-white/5 bg-card/40">
+    <footer className="relative overflow-hidden border-t border-border/70 bg-card/40">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"
@@ -64,7 +64,7 @@ export function Footer() {
                   <li key={link.key}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted-foreground transition-colors duration-200 hover:text-primary"
+                      className="text-sm text-muted-foreground transition-colors duration-200 hover:text-primary-strong"
                     >
                       {t(link.key)}
                     </Link>
@@ -75,20 +75,20 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/5 pt-6 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/70 pt-6 sm:flex-row">
           <p className="text-sm text-muted-foreground">
             {t("footer.rights", { year: new Date().getFullYear() })}
           </p>
           <div className="flex gap-6">
             <Link
               href="#"
-              className="text-sm text-muted-foreground transition-colors hover:text-primary"
+              className="text-sm text-muted-foreground transition-colors hover:text-primary-strong"
             >
               {t("footer.terms")}
             </Link>
             <Link
               href="#"
-              className="text-sm text-muted-foreground transition-colors hover:text-primary"
+              className="text-sm text-muted-foreground transition-colors hover:text-primary-strong"
             >
               {t("footer.privacy")}
             </Link>

@@ -88,7 +88,7 @@ export function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50">
-      <div className="border-b border-white/5 bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+      <div className="border-b border-border/70 bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
         <nav className="shell-container flex h-[var(--header-height)] items-center justify-between gap-4">
           <Brand />
 
@@ -127,7 +127,7 @@ export function Header() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="h-10 gap-2 px-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/12 text-xs font-bold text-primary ring-1 ring-primary/25">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/12 text-xs font-bold text-primary-strong ring-1 ring-primary/25">
                       {initialsOf(displayName)}
                     </span>
                     <span className="max-w-32 truncate text-sm">
@@ -182,7 +182,7 @@ export function Header() {
                       <DropdownMenuItem asChild>
                         <Link
                           href="/admin"
-                          className="flex cursor-pointer items-center gap-2 font-semibold text-primary"
+                          className="flex cursor-pointer items-center gap-2 font-semibold text-primary-strong"
                         >
                           <LayoutDashboard className="h-4 w-4" />
                           {t("common.adminPanel")}
@@ -218,7 +218,7 @@ export function Header() {
               type="button"
               aria-label={t("header.openMenu")}
               aria-expanded={mobileMenuOpen}
-              className="-mr-1 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-white/5"
+              className="-mr-1 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-foreground/5"
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu className="h-6 w-6" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function Header() {
             role="dialog"
             aria-modal="true"
             aria-label={t("header.openMenu")}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-white/10 bg-background px-6 py-5 shadow-lg"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-border bg-background px-6 py-5 shadow-lg"
           >
             <div className="flex items-center justify-between">
               <div onClick={() => setMobileMenuOpen(false)}>
@@ -248,7 +248,7 @@ export function Header() {
               <button
                 type="button"
                 aria-label={t("header.closeMenu")}
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-white/5"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-foreground/5"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <X className="h-6 w-6" aria-hidden="true" />
@@ -257,8 +257,8 @@ export function Header() {
 
             <div className="mt-8 flex-1 overflow-y-auto">
               {user && (
-                <div className="mb-6 flex items-center gap-3 rounded-xl border border-white/5 bg-card/60 px-3 py-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary ring-1 ring-primary/25">
+                <div className="mb-6 flex items-center gap-3 rounded-xl border border-border/70 bg-card/60 px-3 py-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary-strong ring-1 ring-primary/25">
                     {initialsOf(displayName)}
                   </span>
                   <div className="min-w-0">
@@ -287,8 +287,8 @@ export function Header() {
                       className={cn(
                         "flex items-center rounded-lg px-3 py-3 text-base font-medium transition-colors",
                         isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-white/5",
+                          ? "bg-primary/10 text-primary-strong"
+                          : "text-foreground hover:bg-foreground/5",
                       )}
                       onClick={() => setMobileMenuOpen(false)}
                     >
@@ -298,7 +298,7 @@ export function Header() {
                 })}
               </div>
 
-              <div className="mt-6 space-y-3 border-t border-white/5 pt-6">
+              <div className="mt-6 space-y-3 border-t border-border/70 pt-6">
                 {user ? (
                   <>
                     <Button
@@ -315,8 +315,8 @@ export function Header() {
                       </Link>
                     </Button>
                     <Button
-                      variant="destructive"
-                      className="w-full justify-start"
+                      variant="outline"
+                      className="w-full justify-start border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => {
                         handleLogout()
                         setMobileMenuOpen(false)

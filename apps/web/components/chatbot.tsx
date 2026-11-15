@@ -3,11 +3,20 @@
 import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Card } from "@/components/ui/card"
-import { MessageCircle, X, Send, Loader2 } from "lucide-react"
+import {
+  MessageCircle,
+  X,
+  Send,
+  Loader2,
+  Dumbbell,
+  Sparkles,
+  RotateCcw,
+} from "lucide-react"
 import { useI18n } from "@/components/providers/language-provider"
+import { getCurrentUser, type UserProfile } from "@/lib/user-store"
+import { useUserProfile } from "@/hooks/useUsers"
 
-const scrollbarHideStyles = `
+const chatStyles = `
   .chatbot-messages::-webkit-scrollbar {
     display: none;
   }
@@ -15,7 +24,43 @@ const scrollbarHideStyles = `
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  @keyframes chatbot-dot {
+    0%, 80%, 100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    40% {
+      transform: translateY(-4px);
+      opacity: 1;
+    }
+  }
+  .chatbot-typing span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: chatbot-dot 1.1s infinite ease-in-out;
+  }
+  .chatbot-typing span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .chatbot-typing span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chatbot-typing span {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
 `
+
+// Webhook N8N của chatbot — cấu hình qua `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`
+const CHATBOT_WEBHOOK_URL =
+  process.env.NEXT_PUBLIC_CHATBOT_WEBHOOK_URL?.trim() ||
+  "http://localhost:5678/webhook-test/chatbot2"
 
 interface Message {
   id: string
@@ -24,18 +69,44 @@ interface Message {
   timestamp: Date
 }
 
+// Tính tuổi từ ngày sinh (ISO string) để gửi kèm cho chatbot
+function calcAge(dateOfBirth?: string): number | undefined {
+  if (!dateOfBirth) return undefined
+  const dob = new Date(dateOfBirth)
+  if (Number.isNaN(dob.getTime())) return undefined
+
+  const now = new Date()
+  let age = now.getFullYear() - dob.getFullYear()
+  const monthDiff = now.getMonth() - dob.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age -= 1
+  }
+  return age >= 0 ? age : undefined
+}
+
 export function ChatBot() {
   const { t, locale } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [user, setUser] = useState<UserProfile | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const dateLocale = locale === "vi" ? "vi-VN" : "en-US"
+
+  // Chỉ lấy user ở client để tránh lệch hydration
+  useEffect(() => {
+    setUser(getCurrentUser())
+  }, [])
+
+  // Hồ sơ chi tiết (chiều cao, cân nặng, mục tiêu...) chỉ tải khi đã đăng nhập
+  const { data: profile } = useUserProfile(Boolean(user))
 
   useEffect(() => {
-    // Inject scrollbar hiding styles
     const style = document.createElement("style")
-    style.textContent = scrollbarHideStyles
+    style.textContent = chatStyles
     document.head.appendChild(style)
 
     return () => {
@@ -43,21 +114,33 @@ export function ChatBot() {
     }
   }, [])
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }
-
   useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [messages, isLoading])
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!input.trim()) return
+  // Đóng bằng Escape và tự focus ô nhập khi mở
+  useEffect(() => {
+    if (!isOpen) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 120)
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.clearTimeout(focusTimer)
+    }
+  }, [isOpen])
+
+  const sendMessage = async (raw?: string) => {
+    const text = (raw ?? input).trim()
+    if (!text || isLoading) return
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: input,
+      text,
       sender: "user",
       timestamp: new Date(),
     }
@@ -67,13 +150,33 @@ export function ChatBot() {
     setIsLoading(true)
 
     try {
+      // Thông tin user gửi kèm để chatbot cá nhân hoá câu trả lời
+      const userInfo = user
+        ? {
+            id: user.id,
+            name: profile?.fullName || profile?.name || user.name,
+            email: profile?.email || user.email,
+            role: user.role || (user.isAdmin ? "admin" : "user"),
+            dateOfBirth: profile?.dateOfBirth,
+            age: calcAge(profile?.dateOfBirth),
+            height: profile?.height ?? user.height,
+            weight: profile?.weight ?? user.weight,
+            fitnessLevel: profile?.fitnessLevel || user.fitnessLevel,
+            fitnessGoal: profile?.fitnessGoal || user.fitnessGoal,
+            avatarUrl: profile?.avatarUrl,
+          }
+        : null
+
       // Call N8N webhook endpoint
-      const response = await fetch("http://localhost:5678/webhook/chat", {
+      const response = await fetch(CHATBOT_WEBHOOK_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: input,
-          sessionId: "user-session", // You can use actual session ID
+          message: text,
+          sessionId: user?.id ?? "user-session",
+          locale,
+          timestamp: new Date().toISOString(),
+          user: userInfo,
         }),
       })
 
@@ -82,7 +185,7 @@ export function ChatBot() {
       }
 
       const data = await response.json()
-      
+
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: data.response || data.message || t("chatbot.fallback"),
@@ -93,127 +196,257 @@ export function ChatBot() {
       setMessages((prev) => [...prev, botMessage])
     } catch (error) {
       console.error("[Chatbot]", error)
-      
+
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: t("chatbot.error"),
         sender: "bot",
         timestamp: new Date(),
       }
-      
+
       setMessages((prev) => [...prev, errorMessage])
     } finally {
       setIsLoading(false)
     }
   }
 
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
+    void sendMessage()
+  }
+
+  const suggestions = [
+    t("chatbot.suggestion1"),
+    t("chatbot.suggestion2"),
+    t("chatbot.suggestion3"),
+  ]
+
   return (
     <>
-      {/* Floating Button */}
+      {/* Floating launcher */}
       {!isOpen && (
-        <Button
+        <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 rounded-full w-14 h-14 p-0 shadow-lg hover:scale-110 transition-transform z-40"
+          aria-label={t("chatbot.open")}
           title={t("chatbot.open")}
+          className="group fixed bottom-6 right-6 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow transition-transform duration-200 hover:scale-105 active:scale-95"
         >
-          <MessageCircle className="w-6 h-6" />
-        </Button>
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full ring-1 ring-primary/40"
+          />
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
+            <span className="relative inline-flex h-4 w-4 rounded-full bg-accent ring-2 ring-background" />
+          </span>
+          <MessageCircle className="h-7 w-7 transition-transform duration-200 group-hover:-rotate-6" />
+        </button>
       )}
 
-      {/* Chat Window */}
+      {/* Chat panel */}
       {isOpen && (
-        <Card className="fixed bottom-6 right-6 flex h-[min(600px,calc(100vh-3rem))] w-[calc(100vw-3rem)] max-w-96 flex-col shadow-2xl z-40 bg-card border border-border">
+        <section
+          role="dialog"
+          aria-label={t("chatbot.title")}
+          className="animate-fade-up fixed inset-x-2 bottom-2 top-[calc(var(--header-height)+0.5rem)] z-40 flex flex-col overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto sm:h-[640px] sm:w-[400px]"
+        >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-border bg-secondary/50">
-            <div>
-              <h3 className="font-semibold">{t("chatbot.title")}</h3>
-              <p className="text-xs text-muted-foreground">{t("chatbot.subtitle")}</p>
+          <header className="relative overflow-hidden border-b border-border/70 px-4 py-3.5">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-primary/20 blur-3xl"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-16 -left-8 h-32 w-32 rounded-full bg-accent/15 blur-3xl"
+            />
+            <div className="relative flex items-center gap-3">
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 ring-1 ring-primary/30">
+                <Dumbbell className="h-5 w-5 text-primary-strong" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-primary ring-2 ring-card" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-semibold">
+                  {t("chatbot.title")}
+                </h3>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-primary" />
+                  {t("chatbot.status")}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                {messages.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setMessages([])}
+                    disabled={isLoading}
+                    aria-label={t("chatbot.clear")}
+                    title={t("chatbot.clear")}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setIsOpen(false)}
+                  aria-label={t("chatbot.close")}
+                  title={t("chatbot.close")}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsOpen(false)}
-              aria-label={t("chatbot.close")}
-              className="h-8 w-8"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
+          </header>
 
           {/* Messages */}
-          <div className="chatbot-messages flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.length === 0 && (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                  <p className="text-sm text-muted-foreground">
-                    {t("chatbot.greeting")}
+          <div
+            className="chatbot-messages relative flex-1 overflow-y-auto px-4 py-4"
+            aria-live="polite"
+          >
+            {messages.length === 0 && !isLoading && (
+              <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
+                <div className="relative">
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 rounded-3xl bg-primary/20 blur-2xl"
+                  />
+                  <div className="relative flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/15 ring-1 ring-primary/30">
+                    <Dumbbell className="h-7 w-7 text-primary-strong" />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">{t("chatbot.greeting")}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("chatbot.subtitle")}
                   </p>
                 </div>
+
+                <div className="w-full space-y-2">
+                  <p className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <Sparkles className="h-3.5 w-3.5 text-primary-strong" />
+                    {t("chatbot.suggestionsTitle")}
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => void sendMessage(suggestion)}
+                        className="group flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-foreground"
+                      >
+                        <span>{suggestion}</span>
+                        <Send className="h-3.5 w-3.5 shrink-0 text-primary-strong opacity-0 transition-opacity group-hover:opacity-100" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
-            
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${
-                  message.sender === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div
-                  className={`max-w-xs px-4 py-2 rounded-lg ${
-                    message.sender === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-none"
-                      : "bg-secondary text-secondary-foreground rounded-bl-none"
-                  }`}
-                >
-                  <p className="text-sm">{message.text}</p>
-                  <span className="text-xs opacity-70 mt-1 block">
-                    {message.timestamp.toLocaleTimeString(
-                      locale === "vi" ? "vi-VN" : "en-US",
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      },
+
+            <div className="space-y-3">
+              {messages.map((message) => {
+                const isUser = message.sender === "user"
+
+                return (
+                  <div
+                    key={message.id}
+                    className={`flex items-end gap-2 ${
+                      isUser ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    {!isUser && (
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 ring-1 ring-primary/25">
+                        <Dumbbell className="h-3.5 w-3.5 text-primary-strong" />
+                      </div>
                     )}
-                  </span>
+
+                    <div
+                      className={`flex max-w-[82%] flex-col gap-1 ${
+                        isUser ? "items-end" : "items-start"
+                      }`}
+                    >
+                      <div
+                        className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                          isUser
+                            ? "rounded-br-md bg-primary text-primary-foreground shadow-sm"
+                            : "rounded-bl-md border border-border/70 bg-secondary/60 text-secondary-foreground"
+                        }`}
+                      >
+                        {message.text}
+                      </div>
+                      <span className="px-1 text-[10px] text-muted-foreground">
+                        {isUser ? t("chatbot.you") : t("chatbot.title")}
+                        {" · "}
+                        {message.timestamp.toLocaleTimeString(dateLocale, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+
+              {isLoading && (
+                <div className="flex items-end gap-2">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 ring-1 ring-primary/25">
+                    <Dumbbell className="h-3.5 w-3.5 text-primary-strong" />
+                  </div>
+                  <div className="rounded-2xl rounded-bl-md border border-border/70 bg-secondary/60 px-4 py-3.5 text-muted-foreground">
+                    <span className="chatbot-typing flex items-center gap-1">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
-            
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-secondary text-secondary-foreground px-4 py-2 rounded-lg rounded-bl-none">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                </div>
-              </div>
-            )}
-            
+              )}
+            </div>
+
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input */}
-          <div className="p-4 border-t border-border">
-            <form onSubmit={sendMessage} className="flex gap-2">
+          {/* Composer */}
+          <div className="border-t border-border/70 bg-card/80 px-3 pb-3 pt-2.5">
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/60 p-1.5 pl-3 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15"
+            >
               <Input
+                ref={inputRef}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(event) => setInput(event.target.value)}
                 placeholder={t("chatbot.placeholder")}
+                aria-label={t("chatbot.placeholder")}
                 disabled={isLoading}
-                className="flex-1"
+                className="h-9 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
               />
               <Button
                 type="submit"
                 size="icon"
                 disabled={isLoading || !input.trim()}
                 aria-label={t("chatbot.send")}
-                className="w-10 h-10"
+                title={t("chatbot.send")}
+                className="h-9 w-9 shrink-0 rounded-xl shadow-glow disabled:opacity-40"
               >
-                <Send className="w-4 h-4" />
+                {isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </Button>
             </form>
+            <p className="mt-1.5 text-center text-[10px] leading-tight text-muted-foreground/80">
+              {t("chatbot.disclaimer")}
+            </p>
           </div>
-        </Card>
+        </section>
       )}
     </>
   )

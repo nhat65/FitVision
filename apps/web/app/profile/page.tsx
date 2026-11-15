@@ -230,8 +230,8 @@ export default function ProfilePage() {
 
           {successMessage && (
             <div className="mb-6 p-4 rounded-lg bg-primary/10 border border-primary/30 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-              <p className="text-primary text-sm">{successMessage}</p>
+              <CheckCircle2 className="w-5 h-5 text-primary-strong mt-0.5 flex-shrink-0" />
+              <p className="text-primary-strong text-sm">{successMessage}</p>
             </div>
           )}
 

@@ -27,7 +27,7 @@ const vi = {
   "footer.product": "Sản phẩm",
   "footer.support": "Hỗ trợ",
   "footer.company": "Công ty",
-  "footer.links.aiCoach": "Huấn luyện AI",
+  "footer.links.aiCoach": "Buổi tập",
   "footer.links.workouts": "Bài tập",
   "footer.links.progress": "Tiến độ",
   "footer.links.guide": "Hướng dẫn",
@@ -174,11 +174,23 @@ const vi = {
   "category.flexibility": "Dẻo dai",
   "category.fullBody": "Toàn thân",
 
-  "aiCoach.checking": "Đang kiểm tra quyền truy cập AI Coach...",
-  "aiCoach.title": "Huấn luyện viên AI",
+  "aiCoach.checking": "Đang tải buổi tập...",
+  "aiCoach.sessionTitle": "Buổi tập hôm nay",
+  "aiCoach.aiBadge": "AI đang giám sát",
   "aiCoach.sessionSubtitle": "Buổi tập hôm nay · Ngày {day}",
   "aiCoach.back": "Quay lại chương trình",
   "aiCoach.cameraOff": "Chế độ camera đang tắt",
+  "aiCoach.cameraStarting": "Đang bật camera...",
+  "aiCoach.cameraRetry": "Thử lại",
+  "aiCoach.cameraError.insecure":
+    "Camera chỉ hoạt động trên HTTPS hoặc localhost. Hãy mở trang bằng http://localhost:3000.",
+  "aiCoach.cameraError.permission":
+    "Bạn chưa cấp quyền camera. Hãy cho phép trong trình duyệt rồi thử lại.",
+  "aiCoach.cameraError.notFound": "Không tìm thấy camera trên thiết bị.",
+  "aiCoach.cameraError.busy": "Camera đang được ứng dụng khác sử dụng.",
+  "aiCoach.cameraError.load":
+    "Không tải được MediaPipe. Vui lòng kiểm tra kết nối mạng và thử lại.",
+  "aiCoach.cameraError.unknown": "Không thể bật camera. Vui lòng thử lại.",
   "aiCoach.getReady": "Chuẩn bị...",
   "aiCoach.rest": "Nghỉ",
   "aiCoach.setDone": "Hiệp {set} xong! Hiệp tiếp theo sau {seconds}s",
@@ -415,6 +427,15 @@ const vi = {
   "chatbot.fallback": "Xin lỗi, tôi chưa hiểu ý bạn.",
   "chatbot.error":
     "Xin lỗi, tôi đang gặp sự cố kết nối. Vui lòng thử lại.",
+  "chatbot.status": "Đang trực tuyến",
+  "chatbot.you": "Bạn",
+  "chatbot.clear": "Xoá hội thoại",
+  "chatbot.suggestionsTitle": "Gợi ý cho bạn",
+  "chatbot.suggestion1": "Lên lịch tập cho tôi hôm nay",
+  "chatbot.suggestion2": "Tôi nên ăn gì sau buổi tập?",
+  "chatbot.suggestion3": "Cách đếm rep bằng AI?",
+  "chatbot.disclaimer":
+    "Trợ lý AI có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.",
 
   "createProfile.title": "Hoàn thiện hồ sơ",
   "createProfile.description":
@@ -462,7 +483,7 @@ const en: Record<keyof typeof vi, string> = {
   "footer.product": "Product",
   "footer.support": "Support",
   "footer.company": "Company",
-  "footer.links.aiCoach": "AI Coach",
+  "footer.links.aiCoach": "Workout session",
   "footer.links.workouts": "Workouts",
   "footer.links.progress": "Progress",
   "footer.links.guide": "Guide",
@@ -609,11 +630,23 @@ const en: Record<keyof typeof vi, string> = {
   "category.flexibility": "Flexibility",
   "category.fullBody": "Full Body",
 
-  "aiCoach.checking": "Checking AI Coach access...",
-  "aiCoach.title": "AI Coach",
+  "aiCoach.checking": "Loading your session...",
+  "aiCoach.sessionTitle": "Today's workout",
+  "aiCoach.aiBadge": "AI monitoring on",
   "aiCoach.sessionSubtitle": "Today's session · Day {day}",
   "aiCoach.back": "Back to program",
   "aiCoach.cameraOff": "Camera mode disabled",
+  "aiCoach.cameraStarting": "Starting camera...",
+  "aiCoach.cameraRetry": "Retry",
+  "aiCoach.cameraError.insecure":
+    "Camera only works on HTTPS or localhost. Please open the app at http://localhost:3000.",
+  "aiCoach.cameraError.permission":
+    "Camera permission was denied. Allow it in your browser and try again.",
+  "aiCoach.cameraError.notFound": "No camera was found on this device.",
+  "aiCoach.cameraError.busy": "The camera is being used by another application.",
+  "aiCoach.cameraError.load":
+    "Could not load MediaPipe. Check your connection and try again.",
+  "aiCoach.cameraError.unknown": "Could not start the camera. Please try again.",
   "aiCoach.getReady": "Get ready...",
   "aiCoach.rest": "Rest",
   "aiCoach.setDone": "Set {set} done! Next set in {seconds}s",
@@ -849,6 +882,15 @@ const en: Record<keyof typeof vi, string> = {
   "chatbot.fallback": "Sorry, I couldn't understand that.",
   "chatbot.error":
     "Sorry, I'm having trouble connecting. Please try again.",
+  "chatbot.status": "Online now",
+  "chatbot.you": "You",
+  "chatbot.clear": "Clear conversation",
+  "chatbot.suggestionsTitle": "Try asking",
+  "chatbot.suggestion1": "Plan my workout for today",
+  "chatbot.suggestion2": "What should I eat after training?",
+  "chatbot.suggestion3": "How does AI rep counting work?",
+  "chatbot.disclaimer":
+    "AI can make mistakes. Please verify important information.",
 
   "createProfile.title": "Complete Your Profile",
   "createProfile.description":

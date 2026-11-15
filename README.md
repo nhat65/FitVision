@@ -35,7 +35,7 @@ Chỉ có **một** lockfile ở root. Không chạy `npm install` riêng trong 
 Tạo file local (đã được gitignore):
 
 - `apps/api/.env`: `PORT`, `BASE_URL`, `FRONTEND_URL`, `DB_*`, `JWT_*`, `PAYPAL_*`, `SMTP_*`/`EMAIL_*`, `CLOUDINARY_*`
-- `apps/web/.env`: `NEXT_PUBLIC_API_URL`
+- `apps/web/.env`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`
 
 ## Chạy development
 

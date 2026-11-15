@@ -91,10 +91,11 @@ export function useUser(id: string | null | undefined) {
 }
 
 // 3. Hook lấy thông tin Profile của chính user đang đăng nhập
-export function useUserProfile() {
+export function useUserProfile(enabled = true) {
   return useQuery<UserItem>({
     queryKey: ['users', 'profile'],
     queryFn: () => fetchApi<UserItem>('/users/me'),
+    enabled,
   });
 }
 

@@ -109,7 +109,7 @@ export default function AnalyticsDashboard() {
                     {stats.activeUsers} of {stats.totalUsers} users active
                   </p>
                 </div>
-                <TrendingUp className="w-10 h-10 text-primary opacity-20" />
+                <TrendingUp className="w-10 h-10 text-primary-strong opacity-20" />
               </div>
             </Card>
 
@@ -141,7 +141,7 @@ export default function AnalyticsDashboard() {
                     {programs.length} programs
                   </p>
                 </div>
-                <Target className="w-10 h-10 text-primary opacity-20" />
+                <Target className="w-10 h-10 text-primary-strong opacity-20" />
               </div>
             </Card>
 
@@ -174,7 +174,7 @@ export default function AnalyticsDashboard() {
                   >
                     <div className="flex items-start justify-between mb-2">
                       <h3 className="font-semibold">{program.programName}</h3>
-                      <span className="text-sm font-bold text-primary">
+                      <span className="text-sm font-bold text-primary-strong">
                         #{idx + 1}
                       </span>
                     </div>
@@ -309,7 +309,7 @@ export default function AnalyticsDashboard() {
                       </td>
                       <td className="p-3 text-sm">
                         {user.currentProgram ? (
-                          <span className="px-2 py-1 rounded bg-primary/10 text-primary text-xs">
+                          <span className="px-2 py-1 rounded bg-primary/10 text-primary-strong text-xs">
                             {user.currentProgram}
                           </span>
                         ) : (

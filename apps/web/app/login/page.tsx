@@ -51,7 +51,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <Card className="w-full max-w-md border-white/10 bg-card/80 shadow-lg backdrop-blur">
+      <Card className="w-full max-w-md border-border bg-card/80 shadow-lg backdrop-blur">
         <CardHeader className="text-center">
           <h1 className="font-display text-3xl font-semibold leading-none tracking-normal">
             {t("auth.welcomeBack")}
@@ -110,7 +110,7 @@ export default function LoginPage() {
                       ? t("auth.hidePassword")
                       : t("auth.showPassword")
                   }
-                  className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+                  className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ export default function LoginPage() {
             {t("auth.noAccount")}{" "}
             <Link
               href="/signup"
-              className="font-medium text-primary hover:underline"
+              className="font-medium text-primary-strong hover:underline"
             >
               {t("auth.signUp")}
             </Link>

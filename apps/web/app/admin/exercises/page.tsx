@@ -297,7 +297,7 @@ export default function ExercisesManagement() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
           <p className="text-muted-foreground">Loading exercises...</p>
         </div>
       </div>
@@ -478,7 +478,7 @@ export default function ExercisesManagement() {
 
                     {newExercise.videoFile && (
                       <div className="space-y-2">
-                        <p className="text-sm text-green-600 dark:text-green-400">
+                        <p className="text-sm text-primary-strong">
                           Selected: {newExercise.videoFile.name} (
                           {(newExercise.videoFile.size / (1024 * 1024)).toFixed(2)} MB)
                         </p>
@@ -595,10 +595,10 @@ export default function ExercisesManagement() {
                         <span
                           className={`px-2 py-1 rounded-md text-sm ${
                             exercise.difficulty === "beginner"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                              ? "bg-success/15 text-success border border-success/30"
                               : exercise.difficulty === "intermediate"
-                              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/60 dark:text-yellow-300"
-                              : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                              ? "bg-warning/15 text-warning border border-warning/30"
+                              : "bg-destructive/10 text-destructive border border-destructive/30"
                           }`}
                         >
                           {exercise.difficulty}
@@ -606,7 +606,7 @@ export default function ExercisesManagement() {
                       </TableCell>
                       <TableCell>
                         {exercise.videoUrl ? (
-                          <span className="text-xs text-primary font-medium">Available</span>
+                          <span className="text-xs text-primary-strong font-medium">Available</span>
                         ) : (
                           <span className="text-xs text-muted-foreground">None</span>
                         )}
@@ -712,10 +712,10 @@ export default function ExercisesManagement() {
                         <span
                           className={`inline-block px-3 py-1 rounded-md text-sm font-medium ${
                             selectedExercise.difficulty === "beginner"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                              ? "bg-success/15 text-success border border-success/30"
                               : selectedExercise.difficulty === "intermediate"
-                              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/60 dark:text-yellow-300"
-                              : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                              ? "bg-warning/15 text-warning border border-warning/30"
+                              : "bg-destructive/10 text-destructive border border-destructive/30"
                           }`}
                         >
                           {selectedExercise.difficulty}

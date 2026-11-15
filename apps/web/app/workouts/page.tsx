@@ -180,7 +180,7 @@ export default function WorkoutsPage() {
           {recommendedWorkouts.length > 0 && (
             <div className="mb-12">
               <div className="flex items-center gap-3 mb-6">
-                <Sparkles className="w-6 h-6 text-amber-500" />
+                <Sparkles className="w-6 h-6 text-primary-strong" />
                 <h2 className="text-2xl font-bold">
                   {t("workouts.recommended")}
                 </h2>

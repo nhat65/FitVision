@@ -141,7 +141,7 @@ export function PricingModal({
                 </p>
               </div>
               {selectedOption === "program" && (
-                <Check className="h-5 w-5 shrink-0 text-primary" />
+                <Check className="h-5 w-5 shrink-0 text-primary-strong" />
               )}
             </div>
             <div className="mt-3">
@@ -153,22 +153,22 @@ export function PricingModal({
                   </span>
                 </div>
               ) : (
-                <div className="text-2xl font-bold text-primary">
+                <div className="text-2xl font-bold text-primary-strong">
                   {t("pricing.free")}
                 </div>
               )}
             </div>
             <ul className="mt-3 space-y-2 text-sm">
               <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 shrink-0 text-primary" />
+                <Check className="h-4 w-4 shrink-0 text-primary-strong" />
                 {t("pricing.program.feature1", { days: totalDays })}
               </li>
               <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 shrink-0 text-primary" />
+                <Check className="h-4 w-4 shrink-0 text-primary-strong" />
                 {t("pricing.program.feature2")}
               </li>
               <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 shrink-0 text-primary" />
+                <Check className="h-4 w-4 shrink-0 text-primary-strong" />
                 {t("pricing.program.feature3")}
               </li>
             </ul>

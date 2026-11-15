@@ -18,7 +18,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       role="group"
       aria-label={t("common.language")}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1",
+        "inline-flex items-center gap-1 rounded-full border border-border bg-card/80 p-1",
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               "inline-flex h-7 min-w-8 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold tracking-wide transition-colors duration-200",
               isActive
                 ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
             )}
           >
             {option.label}

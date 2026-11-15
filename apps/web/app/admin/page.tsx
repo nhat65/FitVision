@@ -62,7 +62,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-muted-foreground">Total Users</p>
                   <p className="text-3xl font-bold mt-2">{stats?.totalUsers ?? 0}</p>
                 </div>
-                <Users className="w-10 h-10 text-primary opacity-20" />
+                <Users className="w-10 h-10 text-primary-strong/70" />
               </div>
             </Card>
 
@@ -72,7 +72,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-muted-foreground">Active Users</p>
                   <p className="text-3xl font-bold mt-2">{stats?.activeUsers ?? 0}</p>
                 </div>
-                <Activity className="w-10 h-10 text-accent opacity-20" />
+                <Activity className="w-10 h-10 text-accent/70" />
               </div>
             </Card>
 
@@ -82,7 +82,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-muted-foreground">Total Programs</p>
                   <p className="text-3xl font-bold mt-2">{stats?.totalPrograms ?? 0}</p>
                 </div>
-                <Dumbbell className="w-10 h-10 text-primary opacity-20" />
+                <Dumbbell className="w-10 h-10 text-primary-strong/70" />
               </div>
             </Card>
 
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-muted-foreground">Total Exercises</p>
                   <p className="text-3xl font-bold mt-2">{stats?.totalExercises ?? 0}</p>
                 </div>
-                <Zap className="w-10 h-10 text-accent opacity-20" />
+                <Zap className="w-10 h-10 text-accent/70" />
               </div>
             </Card>
 
@@ -102,7 +102,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-muted-foreground">Workout Sessions</p>
                   <p className="text-3xl font-bold mt-2">{stats?.totalWorkoutsSessions ?? 0}</p>
                 </div>
-                <TrendingUp className="w-10 h-10 text-primary opacity-20" />
+                <TrendingUp className="w-10 h-10 text-primary-strong/70" />
               </div>
             </Card>
           </div>

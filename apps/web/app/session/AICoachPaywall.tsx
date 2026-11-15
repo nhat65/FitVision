@@ -120,7 +120,7 @@ function PayPalButton({ plan }: { plan: Plan }) {
       >
         {loading ? (
           <>
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
             {t("paywall.redirecting")}
           </>
         ) : (
@@ -160,7 +160,7 @@ export function AICoachPaywall({
         <div className="mx-auto max-w-4xl px-6 lg:px-8">
           <Link
             href={workoutId ? `/workouts/${workoutId}` : "/workouts"}
-            className="flex items-center gap-2 text-primary hover:text-primary/80 mb-10 w-fit"
+            className="flex items-center gap-2 text-primary-strong hover:text-primary-strong/80 mb-10 w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             {t("paywall.back")}
@@ -192,7 +192,7 @@ export function AICoachPaywall({
                     className="flex items-center gap-3 bg-card border border-border rounded-xl px-4 py-3"
                   >
                     <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4 text-primary" />
+                      <Icon className="w-4 h-4 text-primary-strong" />
                     </div>
                     <span className="text-sm font-medium">{t(textKey)}</span>
                   </div>
@@ -218,7 +218,7 @@ export function AICoachPaywall({
                         }`}
                       >
                         {plan.badgeKey && (
-                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-linear-to-r from-primary to-accent text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-linear-to-r from-primary to-accent text-primary-foreground text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
                             {t(plan.badgeKey)}
                           </span>
                         )}
@@ -240,7 +240,7 @@ export function AICoachPaywall({
                         </p>
                         {isSelected && (
                           <div className="absolute top-3 right-3 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                            <div className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />
                           </div>
                         )}
                       </button>
@@ -267,7 +267,7 @@ export function AICoachPaywall({
                         {t(selected.labelKey)}
                       </span>
                       {selected.badgeKey && (
-                        <span className="text-[10px] font-bold bg-primary/20 text-primary px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold bg-primary/20 text-primary-strong px-2 py-0.5 rounded-full">
                           {t(selected.badgeKey)}
                         </span>
                       )}
@@ -293,7 +293,7 @@ export function AICoachPaywall({
                         key={textKey}
                         className="flex items-center gap-2 text-sm"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-primary-strong shrink-0" />
                         <span>{t(textKey)}</span>
                       </div>
                     ))}

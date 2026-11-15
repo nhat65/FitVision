@@ -53,7 +53,7 @@ function StatCard({
   label,
   value,
   subtext,
-  iconColor = "text-primary",
+  iconColor = "text-primary-strong",
 }: {
   icon: React.ElementType;
   label: string;
@@ -117,7 +117,7 @@ function WeeklyChart({ data }: { data: WeeklyStatItem[] }) {
             <span
               className={`text-xs ${
                 isToday
-                  ? "font-bold text-primary"
+                  ? "font-bold text-primary-strong"
                   : "text-muted-foreground"
               }`}
             >
@@ -223,7 +223,7 @@ function RecentWorkouts({ sessions }: { sessions: SessionItem[] }) {
           >
             <div className="flex items-center gap-4">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Zap className="w-5 h-5 text-primary" />
+                <Zap className="w-5 h-5 text-primary-strong" />
               </div>
               <div>
                 <p className="font-medium">{session.workoutName}</p>
@@ -342,21 +342,21 @@ export default function ProgressPage() {
               label={t("progress.stats.trainingTime")}
               value={summary.totalMinutes}
               subtext={t("progress.stats.minutes")}
-              iconColor="text-blue-500"
+              iconColor="text-info"
             />
             <StatCard
               icon={Flame}
               label={t("progress.stats.calories")}
               value={summary.totalCalories.toLocaleString()}
               subtext={t("progress.stats.kcal")}
-              iconColor="text-orange-500"
+              iconColor="text-chart-5"
             />
             <StatCard
               icon={TrendingUp}
               label={t("progress.stats.thisWeek")}
               value={summary.workoutsThisWeek}
               subtext={t("progress.stats.workouts")}
-              iconColor="text-green-500"
+              iconColor="text-primary-strong"
             />
           </div>
 

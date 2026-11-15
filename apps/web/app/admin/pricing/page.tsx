@@ -118,7 +118,7 @@ export default function AdminPricingPage() {
         <AdminSidebar />
         <main className="flex-1 flex items-center justify-center min-h-screen">
           <div className="flex items-center gap-3">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
             <p className="text-muted-foreground">Loading pricing data...</p>
           </div>
         </main>
@@ -161,7 +161,7 @@ export default function AdminPricingPage() {
           <div className="mb-8 flex items-center justify-between">
             <div>
               <div className="flex items-center gap-3 mb-2">
-                <DollarSign className="w-8 h-8 text-primary" />
+                <DollarSign className="w-8 h-8 text-primary-strong" />
                 <h1 className="text-3xl font-bold">Pricing Management</h1>
               </div>
               <p className="text-muted-foreground">
@@ -244,10 +244,10 @@ export default function AdminPricingPage() {
                               <span
                                 className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
                                   pricing.difficulty === 'beginner'
-                                    ? 'bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300'
+                                    ? 'bg-success/15 text-success border border-success/30'
                                     : pricing.difficulty === 'intermediate'
-                                    ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/60 dark:text-yellow-300'
-                                    : 'bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300'
+                                    ? 'bg-warning/15 text-warning border border-warning/30'
+                                    : 'bg-destructive/10 text-destructive border border-destructive/30'
                                 }`}
                               >
                                 {pricing.difficulty || 'N/A'}
@@ -287,8 +287,8 @@ export default function AdminPricingPage() {
                                 <span
                                   className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                                     pricing.isPremium
-                                      ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/60 dark:text-yellow-300'
-                                      : 'bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-300'
+                                      ? 'bg-primary/20 text-primary-strong border border-primary/40'
+                                      : 'bg-success/15 text-success border border-success/30'
                                   }`}
                                 >
                                   {pricing.isPremium ? '★ Premium' : 'Free'}
@@ -353,7 +353,7 @@ export default function AdminPricingPage() {
                                     <Button
                                       size="sm"
                                       onClick={() => handleSave(pricing.id)}
-                                      className="bg-green-600 hover:bg-green-700 text-white"
+                                      className="bg-primary hover:bg-primary/90 text-primary-foreground"
                                       disabled={isSaving}
                                       title="Save pricing changes"
                                     >
@@ -399,13 +399,13 @@ export default function AdminPricingPage() {
           <Card className="mt-8 bg-primary/5 border-primary/20">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-primary" />
+                <HelpCircle className="w-5 h-5 text-primary-strong" />
                 <CardTitle className="text-lg">Pricing Guidelines & Rules</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-300">
+                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-success/15 text-success border border-success/30">
                   Free Programs
                 </span>
                 <p className="text-muted-foreground flex-1">
@@ -414,7 +414,7 @@ export default function AdminPricingPage() {
                 </p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-yellow-100 text-yellow-800 dark:bg-yellow-900/60 dark:text-yellow-300">
+                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/20 text-primary-strong border border-primary/40">
                   Premium Programs
                 </span>
                 <p className="text-muted-foreground flex-1">
@@ -422,7 +422,7 @@ export default function AdminPricingPage() {
                 </p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary">
+                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary-strong">
                   AI Monitoring Fee
                 </span>
                 <p className="text-muted-foreground flex-1">

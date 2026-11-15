@@ -205,7 +205,7 @@ function StatItem({
   icon: Icon,
   label,
   value,
-  iconClassName = "text-primary",
+  iconClassName = "text-primary-strong",
   valueClassName = "",
 }: {
   icon: LucideIcon;
@@ -245,7 +245,7 @@ function DayCard({
     return (
       <div className="rounded-xl border border-border bg-secondary/50 p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-sm font-bold text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-sm font-bold text-primary-strong">
             <Coffee className="h-5 w-5" />
           </div>
           <div>
@@ -286,7 +286,7 @@ function DayCard({
 
   return (
     <Link
-      href={`/ai-coach?workout=${workoutId}&day=${dayWorkout.day}&dayOfWeek=${encodeURIComponent(dayWorkout.name)}`}
+      href={`/session?workout=${workoutId}&day=${dayWorkout.day}&dayOfWeek=${encodeURIComponent(dayWorkout.name)}`}
       className="block"
     >
       <Card
@@ -301,7 +301,7 @@ function DayCard({
                 className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
                   isCompleted
                     ? "bg-primary text-primary-foreground"
-                    : "bg-primary/10 text-primary"
+                    : "bg-primary/10 text-primary-strong"
                 }`}
               >
                 {isCompleted ? (
@@ -499,7 +499,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
           {/* Back button */}
           <Link
             href="/workouts"
-            className="mb-8 flex items-center gap-2 text-primary hover:text-primary/80"
+            className="mb-8 flex items-center gap-2 text-primary-strong hover:text-primary-strong/80"
           >
             <ArrowLeft className="h-4 w-4" />
             {t("workoutDetail.back")}
@@ -513,7 +513,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                   <span
                     className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${
                       difficultyColors[workout.difficulty] ||
-                      "bg-primary/10 text-primary"
+                      "bg-primary/10 text-primary-strong"
                     }`}
                   >
                     {t(difficultyKeys[workout.difficulty])}
@@ -536,7 +536,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                 <Skeleton className="h-11 w-32 rounded-md" />
               ) : isEnrolled ? (
                 <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-2">
-                  <div className="text-sm font-semibold text-primary">
+                  <div className="text-sm font-semibold text-primary-strong">
                     {t("workoutDetail.enrolled")}
                   </div>
                   <div className="text-xs text-muted-foreground">
@@ -584,7 +584,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                 <Card key={index} className="border-primary/20 bg-primary/5">
                   <CardContent>
                     <div className="flex items-start gap-3">
-                      <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                      <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-primary-strong" />
                       <span className="font-medium">{goal}</span>
                     </div>
                   </CardContent>

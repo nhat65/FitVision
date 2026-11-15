@@ -95,7 +95,7 @@ export default function UsersManagement() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
           <p className="text-muted-foreground">Loading users...</p>
         </div>
       </div>
@@ -192,8 +192,8 @@ export default function UsersManagement() {
                         <span
                           className={`px-2 py-0.5 rounded text-xs font-medium uppercase ${
                             user.account?.role === "admin"
-                              ? "bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300"
-                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300"
+                              ? "bg-primary/20 text-primary-strong border border-primary/40"
+                              : "bg-secondary text-secondary-foreground border border-border"
                           }`}
                         >
                           {user.account?.role || "user"}
@@ -213,7 +213,7 @@ export default function UsersManagement() {
                       </TableCell>
                       <TableCell>
                         {user.currentProgram ? (
-                          <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+                          <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary-strong text-xs font-medium">
                             {user.currentProgram}
                           </span>
                         ) : (
@@ -269,7 +269,7 @@ export default function UsersManagement() {
                 <div className="p-6">
                   <div className="flex items-center justify-between mb-6 pb-2 border-b border-border">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary-strong font-bold">
                         {selectedUser.fullName
                           ? selectedUser.fullName.charAt(0).toUpperCase()
                           : "U"}
@@ -310,8 +310,8 @@ export default function UsersManagement() {
                         <span
                           className={`inline-block mt-1 px-2.5 py-0.5 rounded text-xs font-semibold uppercase ${
                             selectedUser.account?.role === "admin"
-                              ? "bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300"
-                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300"
+                              ? "bg-primary/20 text-primary-strong border border-primary/40"
+                              : "bg-secondary text-secondary-foreground border border-border"
                           }`}
                         >
                           {selectedUser.account?.role || "user"}

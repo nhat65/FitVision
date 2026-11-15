@@ -62,7 +62,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
             <div className="mb-1 flex items-center gap-2">
               <CardTitle className="text-xl">{program.name}</CardTitle>
               {isCompleted && (
-                <CheckCircle2 className="w-5 h-5 text-primary" />
+                <CheckCircle2 className="w-5 h-5 text-primary-strong" />
               )}
             </div>
             <CardDescription className="text-sm">
@@ -71,7 +71,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
           </div>
 
           <div className="text-right">
-            <div className="text-sm font-semibold text-primary">
+            <div className="text-sm font-semibold text-primary-strong">
               {progressPercentage}%
             </div>
             <div className="text-xs text-muted-foreground">
@@ -91,7 +91,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>{t("enrollment.trainingProgress")}</span>
             {isCompleted ? (
-              <span className="font-semibold text-primary">
+              <span className="font-semibold text-primary-strong">
                 {t("enrollment.completed")}
               </span>
             ) : (

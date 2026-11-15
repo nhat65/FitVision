@@ -253,7 +253,7 @@ export default function MyProgramsPage() {
                           {enrollments.length}
                         </p>
                       </div>
-                      <BookOpen className="w-8 h-8 text-primary/40" />
+                      <BookOpen className="w-8 h-8 text-primary/45" />
                     </div>
                   </CardContent>
                 </Card>
@@ -281,11 +281,11 @@ export default function MyProgramsPage() {
                         <p className="text-sm text-muted-foreground">
                           {t("myPrograms.stats.completed")}
                         </p>
-                        <p className="text-3xl font-bold mt-2 text-primary">
+                        <p className="text-3xl font-bold mt-2 text-primary-strong">
                           {completedPrograms.length}
                         </p>
                       </div>
-                      <CheckCircle2 className="w-8 h-8 text-green-500/40" />
+                      <CheckCircle2 className="w-8 h-8 text-primary/45" />
                     </div>
                   </CardContent>
                 </Card>
@@ -301,7 +301,7 @@ export default function MyProgramsPage() {
                           {totalProgress}%
                         </p>
                       </div>
-                      <Clock className="w-8 h-8 text-primary/40" />
+                      <Clock className="w-8 h-8 text-primary/45" />
                     </div>
                   </CardContent>
                 </Card>

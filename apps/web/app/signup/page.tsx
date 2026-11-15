@@ -50,7 +50,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell>
-      <Card className="w-full max-w-md border-white/10 bg-card/80 shadow-lg backdrop-blur">
+      <Card className="w-full max-w-md border-border bg-card/80 shadow-lg backdrop-blur">
         <CardHeader className="text-center">
           <h1 className="font-display text-3xl font-semibold leading-none tracking-normal">
             {t("auth.createAccount")}
@@ -121,7 +121,7 @@ export default function SignupPage() {
             {t("auth.haveAccount")}{" "}
             <Link
               href="/login"
-              className="font-medium text-primary hover:underline"
+              className="font-medium text-primary-strong hover:underline"
             >
               {t("auth.signInLink")}
             </Link>

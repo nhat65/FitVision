@@ -114,7 +114,7 @@ export class MailsService {
           <li>AI movement monitoring</li>
         </ul>
 
-        <a href="${process.env.FRONTEND_URL}/ai-coach" 
+        <a href="${process.env.FRONTEND_URL}/session" 
            style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
           Renew Subscription Now
         </a>
@@ -146,7 +146,7 @@ export class MailsService {
 
         <p>Renew your subscription to continue enjoying automatic rep detection and movement support during your workouts.</p>
         
-        <a href="${process.env.FRONTEND_URL}/ai-coach" 
+        <a href="${process.env.FRONTEND_URL}/session" 
            style="display: inline-block; background-color: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 25px 0;">
           Renew AI Monitoring
         </a>

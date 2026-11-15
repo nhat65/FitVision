@@ -4,78 +4,91 @@
 @custom-variant dark (&:is(.dark *));
 
 /* -------------------------------------------------------------------------- */
-/*  FitVision design tokens — dark, energetic, green-first                     */
-/*  Primary: performance green · Accent: energy orange · Base: deep slate      */
+/*  FitVision design tokens — warm ivory, gold-first (Vika-inspired)           */
+/*  Base: paper #f4eee2 · Ink: #1f1812 · Primary: gold #e5b33a                 */
+/*  Gold text: #7f5e10 · Dark stage: #17120e                                   */
 /* -------------------------------------------------------------------------- */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --background: oklch(0.145 0.014 255);
-  --foreground: oklch(0.97 0.006 250);
+  --background: #f4eee2;
+  --foreground: #1f1812;
 
-  --card: oklch(0.185 0.016 255);
-  --card-foreground: oklch(0.97 0.006 250);
+  --card: #fbf7ee;
+  --card-foreground: #1f1812;
 
-  --popover: oklch(0.2 0.017 255);
-  --popover-foreground: oklch(0.97 0.006 250);
+  --popover: #fbf7ee;
+  --popover-foreground: #1f1812;
 
-  --primary: oklch(0.77 0.18 150);
-  --primary-foreground: oklch(0.16 0.04 150);
+  --primary: #e5b33a;
+  --primary-foreground: #17120e;
+  /* Vàng đậm dùng cho chữ/link/icon trên nền sáng (đảm bảo tương phản) */
+  --primary-strong: #7f5e10;
 
-  --secondary: oklch(0.235 0.016 255);
-  --secondary-foreground: oklch(0.97 0.006 250);
+  --secondary: #ebe2cd;
+  --secondary-foreground: #2b231b;
 
-  --muted: oklch(0.235 0.014 255);
-  --muted-foreground: oklch(0.7 0.012 250);
+  --muted: #ece4d2;
+  --muted-foreground: #6f675c;
 
-  --accent: oklch(0.73 0.18 48);
-  --accent-foreground: oklch(0.17 0.04 48);
+  --accent: #7f5e10;
+  --accent-foreground: #fbf7ee;
 
-  --destructive: oklch(0.62 0.21 25);
-  --destructive-foreground: oklch(0.98 0.005 250);
+  --destructive: #b3261e;
+  --destructive-foreground: #fbf7ee;
 
-  --success: oklch(0.74 0.17 152);
-  --success-foreground: oklch(0.16 0.04 152);
+  --success: #3f7d3a;
+  --success-foreground: #fbf7ee;
 
-  --warning: oklch(0.8 0.15 80);
-  --warning-foreground: oklch(0.19 0.04 80);
+  --warning: #a16207;
+  --warning-foreground: #fbf7ee;
 
-  --info: oklch(0.72 0.13 235);
-  --info-foreground: oklch(0.16 0.03 235);
+  --info: #2f6690;
+  --info-foreground: #fbf7ee;
 
-  --border: oklch(0.3 0.015 255);
-  --input: oklch(0.27 0.015 255);
-  --ring: oklch(0.77 0.18 150);
+  --border: #dcd4c5;
+  --input: #d8cfbe;
+  --ring: #7f5e10;
 
-  --chart-1: oklch(0.77 0.18 150);
-  --chart-2: oklch(0.73 0.18 48);
-  --chart-3: oklch(0.72 0.13 235);
-  --chart-4: oklch(0.8 0.15 80);
-  --chart-5: oklch(0.7 0.17 320);
+  --chart-1: #7f5e10;
+  --chart-2: #e5b33a;
+  --chart-3: #b0895a;
+  --chart-4: #2b231b;
+  --chart-5: #a8672f;
 
   --radius: 0.85rem;
 
-  --sidebar: oklch(0.17 0.016 255);
-  --sidebar-foreground: oklch(0.97 0.006 250);
-  --sidebar-primary: oklch(0.77 0.18 150);
-  --sidebar-primary-foreground: oklch(0.16 0.04 150);
-  --sidebar-accent: oklch(0.24 0.016 255);
-  --sidebar-accent-foreground: oklch(0.97 0.006 250);
-  --sidebar-border: oklch(0.3 0.015 255);
-  --sidebar-ring: oklch(0.77 0.18 150);
+  /* Vika light surfaces + dark stage */
+  --paper: #f4eee2;
+  --sand: #ebe2cd;
+  --ink: #1f1812;
+  --stage: #17120e;
+  --stage-foreground: #f4eee2;
+  --stage-muted: #cbc1af;
+  --gold: #e5b33a;
+  --gold-soft: #f2c95c;
+
+  --sidebar: #fbf7ee;
+  --sidebar-foreground: #1f1812;
+  --sidebar-primary: #7f5e10;
+  --sidebar-primary-foreground: #fbf7ee;
+  --sidebar-accent: #ebe2cd;
+  --sidebar-accent-foreground: #2b231b;
+  --sidebar-border: #dcd4c5;
+  --sidebar-ring: #7f5e10;
 
   /* Layout & elevation */
   --header-height: 4.5rem;
   --container-width: 80rem;
 
-  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.28);
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.32), 0 1px 2px -1px rgb(0 0 0 / 0.32);
-  --shadow-md: 0 10px 30px -12px rgb(0 0 0 / 0.55);
-  --shadow-lg: 0 24px 60px -24px rgb(0 0 0 / 0.7);
-  --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--primary) 22%, transparent),
-    0 18px 50px -20px color-mix(in oklab, var(--primary) 45%, transparent);
-  --shadow-accent: 0 18px 50px -22px color-mix(in oklab, var(--accent) 55%, transparent);
+  --shadow-xs: 0 1px 2px 0 rgb(23 18 14 / 0.06);
+  --shadow-sm: 0 1px 3px 0 rgb(23 18 14 / 0.08), 0 1px 2px -1px rgb(23 18 14 / 0.08);
+  --shadow-md: 0 10px 30px -12px rgb(23 18 14 / 0.16);
+  --shadow-lg: 0 24px 60px -24px rgb(23 18 14 / 0.22);
+  --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent),
+    0 18px 44px -20px color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-accent: 0 18px 50px -22px color-mix(in oklab, var(--accent) 35%, transparent);
 }
 
 @theme inline {
@@ -92,6 +105,12 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-stage-muted: var(--stage-muted);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -208,8 +227,8 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--primary) 32%, transparent);
-    color: var(--foreground);
+    background: color-mix(in oklab, var(--gold) 45%, transparent);
+    color: var(--ink);
   }
 
   :focus-visible {
@@ -266,9 +285,9 @@
   .text-gradient {
     background-image: linear-gradient(
       100deg,
-      var(--primary) 0%,
-      color-mix(in oklab, var(--primary) 65%, white) 42%,
-      var(--accent) 100%
+      var(--primary-strong) 0%,
+      #a97b16 45%,
+      var(--primary) 100%
     );
     background-clip: text;
     -webkit-background-clip: text;

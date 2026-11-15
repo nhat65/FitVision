@@ -45,10 +45,10 @@ export function FeaturesSection() {
   const { t } = useI18n()
 
   return (
-    <section id="features" className="relative border-y border-white/5 bg-secondary/20">
+    <section id="features" className="relative border-y border-border/70 bg-secondary/20">
       <div className="shell-container py-20 sm:py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+          <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-primary-strong">
             <span className="h-px w-8 bg-primary/60" aria-hidden="true" />
             {t("landing.features.eyebrow")}
             <span className="h-px w-8 bg-primary/60" aria-hidden="true" />
@@ -65,13 +65,13 @@ export function FeaturesSection() {
           {features.map((feature, index) => (
             <div
               key={feature.nameKey}
-              className="group relative overflow-hidden rounded-2xl border border-white/5 bg-card/50 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:bg-card/80"
+              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/50 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:bg-card/80"
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary/15">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary-strong transition-colors duration-300 group-hover:bg-primary/15">
                   <feature.icon className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <span className="font-display text-2xl font-bold tabular-nums text-white/10 transition-colors duration-300 group-hover:text-primary/25">
+                <span className="font-display text-2xl font-bold tabular-nums text-foreground/10 transition-colors duration-300 group-hover:text-primary-strong/25">
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </div>

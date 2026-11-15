@@ -489,7 +489,7 @@ export default function ProgramsManagement() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
           <p className="text-muted-foreground">Loading programs...</p>
         </div>
       </div>
@@ -935,10 +935,10 @@ export default function ProgramsManagement() {
                         <span
                           className={`px-2 py-1 rounded-md text-sm ${
                             program.difficulty === "beginner"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                              ? "bg-success/15 text-success border border-success/30"
                               : program.difficulty === "intermediate"
-                              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/60 dark:text-yellow-300"
-                              : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                              ? "bg-warning/15 text-warning border border-warning/30"
+                              : "bg-destructive/10 text-destructive border border-destructive/30"
                           }`}
                         >
                           {program.difficulty}
@@ -1022,7 +1022,7 @@ export default function ProgramsManagement() {
 
                   {loadingDetail ? (
                     <div className="flex items-center justify-center py-16">
-                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      <Loader2 className="w-8 h-8 animate-spin text-primary-strong" />
                     </div>
                   ) : programDetail ? (
                     <div className="space-y-6">
@@ -1102,10 +1102,10 @@ export default function ProgramsManagement() {
                           <span
                             className={`inline-block px-2 py-0.5 rounded-md text-sm font-medium ${
                               programDetail.difficulty === "beginner"
-                                ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                                ? "bg-success/15 text-success border border-success/30"
                                 : programDetail.difficulty === "intermediate"
-                                ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/60 dark:text-yellow-300"
-                                : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                                ? "bg-warning/15 text-warning border border-warning/30"
+                                : "bg-destructive/10 text-destructive border border-destructive/30"
                             }`}
                           >
                             {programDetail.difficulty?.charAt(0).toUpperCase() +

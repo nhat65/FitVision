@@ -32,7 +32,7 @@ export function AdminSidebar() {
         className="p-6 border-b border-border cursor-pointer"
         onClick={() => router.push('/workouts')}
       >
-        <h1 className="text-2xl font-bold text-primary">FitVision</h1>
+        <h1 className="text-2xl font-bold text-primary-strong">FitVision</h1>
         <p className="text-xs text-muted-foreground mt-1">Admin Panel</p>
       </div>
 
@@ -60,8 +60,8 @@ export function AdminSidebar() {
       {/* Logout Button */}
       <div className="p-4 border-t border-border">
         <Button
-          variant="destructive"
-          className="w-full"
+          variant="outline"
+          className="w-full border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
           onClick={handleLogout}
         >
           <LogOut className="w-5 h-5 mr-2" />
