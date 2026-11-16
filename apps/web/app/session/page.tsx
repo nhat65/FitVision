@@ -585,6 +585,9 @@ function AICoachContent() {
   const phaseRef = useRef<"idle" | "up" | "down">("idle");
   const [currentPhase, setCurrentPhase] = useState<"idle" | "up" | "down">("idle");
   const [currentAngles, setCurrentAngles] = useState({ left: 0, right: 0 });
+  // Chống setState quá dày: MediaPipe có thể trả nhiều frame dồn dập cùng lúc
+  const anglesUiRef = useRef({ left: 0, right: 0, at: 0 });
+  const repCountRef = useRef(0);
 
   const isWorkoutActiveRef = useRef(false);
   const isPausedRef = useRef(false);
@@ -604,6 +607,7 @@ function AICoachContent() {
   useEffect(() => { isWorkoutActiveRef.current = isWorkoutActive; }, [isWorkoutActive]);
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => { selectedExerciseRef.current = selectedExercise; }, [selectedExercise]);
+  useEffect(() => { repCountRef.current = repCounter.count; }, [repCounter.count]);
 
   const {
     videoRef,
@@ -655,7 +659,23 @@ function AICoachContent() {
 
       const { left: leftAngle, right: rightAngle } = cfg.getAngles(lm);
       const avg = (leftAngle + rightAngle) / 2;
-      setCurrentAngles({ left: Math.round(leftAngle), right: Math.round(rightAngle) });
+
+      // Góc khớp chỉ để hiển thị: cập nhật khi lệch >=1° và tối đa ~8 lần/giây.
+      // MediaPipe có thể trả nhiều frame dồn dập; setState mỗi frame từng làm
+      // React báo "Maximum update depth exceeded".
+      const roundedLeft = Math.round(leftAngle);
+      const roundedRight = Math.round(rightAngle);
+      const now = performance.now();
+      const lastAngles = anglesUiRef.current;
+      const anglesChanged =
+        roundedLeft !== lastAngles.left || roundedRight !== lastAngles.right;
+      if (
+        (anglesChanged && now - lastAngles.at >= 120) ||
+        now - lastAngles.at >= 1000
+      ) {
+        anglesUiRef.current = { left: roundedLeft, right: roundedRight, at: now };
+        setCurrentAngles({ left: roundedLeft, right: roundedRight });
+      }
 
       const phase = phaseRef.current;
       if (phase === "idle" || phase === "down") {
@@ -668,36 +688,40 @@ function AICoachContent() {
           phaseRef.current = "down";
           setCurrentPhase("down");
           playRepSound();
-          setRepCounter((prev) => {
-            const newCount = prev.count + 1;
-            const tReps = (selectedExerciseRef.current?.reps as number | undefined);
-            const tSets = (selectedExerciseRef.current?.sets as number | undefined);
-            if (tReps && newCount >= tReps) {
-              const newSets = completedSetsRef.current + 1;
-              completedSetsRef.current = newSets;
-              setCompletedSets(newSets);
-              if (!tSets || newSets < tSets) {
-                // More sets remaining — trigger rest timer then reset rep
-                const rest = (selectedExerciseRef.current?.restTime as number | undefined) ?? 0;
-                if (rest > 0) {
-                  startRestTimer(rest, () => {
-                    setRepCounter(createRepCounter());
-                    phaseRef.current = "idle";
-                  });
-                } else {
-                  // No rest time — reset immediately
-                  return { ...prev, count: 0 };
-                }
-                return { ...prev, count: newCount }; // keep count during rest display
+
+          const newCount = repCountRef.current + 1;
+          repCountRef.current = newCount;
+          setRepCounter((prev) => ({ ...prev, count: newCount }));
+
+          const tReps = selectedExerciseRef.current?.reps as number | undefined;
+          const tSets = selectedExerciseRef.current?.sets as number | undefined;
+          if (tReps && newCount >= tReps) {
+            const newSets = completedSetsRef.current + 1;
+            completedSetsRef.current = newSets;
+            setCompletedSets(newSets);
+            if (!tSets || newSets < tSets) {
+              // Còn hiệp — nghỉ rồi reset số lần
+              const rest =
+                (selectedExerciseRef.current?.restTime as number | undefined) ??
+                0;
+              if (rest > 0) {
+                startRestTimer(rest, () => {
+                  repCountRef.current = 0;
+                  setRepCounter(createRepCounter());
+                  phaseRef.current = "idle";
+                });
+              } else {
+                repCountRef.current = 0;
+                setRepCounter(createRepCounter());
               }
-              return { ...prev, count: newCount };
             }
-            return { ...prev, count: newCount };
-          });
+          }
           setTotalCalories((prev) => prev + 5);
         }
       }
     },
+    // startRestTimer là useCallback([]) ổn định; không đưa vào deps để tránh
+    // tham chiếu biến khai báo phía dưới trong lúc render.
     [canvasRef]
   );
 
@@ -746,6 +770,7 @@ function AICoachContent() {
     setCurrentPhase("idle");
     setCompletedSets(0);
     completedSetsRef.current = 0;
+    repCountRef.current = 0;
     setRepCounter(createRepCounter());
     setIsWorkoutActive(true);
     setIsPaused(false);
@@ -784,6 +809,7 @@ function AICoachContent() {
     setCurrentPhase("idle");
     setCompletedSets(0);
     completedSetsRef.current = 0;
+    repCountRef.current = 0;
     setRepCounter(createRepCounter());
     setRestTimer(null);
     restActiveRef.current = false;
@@ -800,6 +826,7 @@ function AICoachContent() {
   const handleSelectExercise = useCallback((ex: Exercise, index: number) => {
     setSelectedExercise(ex);
     setCurrentExerciseIndex(index);
+    repCountRef.current = 0;
     setRepCounter(createRepCounter());
     setCompletedSets(0);
     completedSetsRef.current = 0;
