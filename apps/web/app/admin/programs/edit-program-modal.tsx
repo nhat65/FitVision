@@ -1,7 +1,7 @@
 // components/admin/edit-program-modal.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,8 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Upload,
+  ImagePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +44,8 @@ interface EditingProgram {
   caloriesPerSession: number;
   difficulty: string;
   sessionsPerWeek: 3 | 4 | 5 | 6;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
 }
 
 interface EditProgramModalProps {
@@ -109,6 +113,10 @@ export function EditProgramModal({
   const [formData, setFormData] = useState<EditingProgram | null>(null);
   const [dailyExercises, setDailyExercises] = useState(initialExercises);
   const [goalInput, setGoalInput] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [removeImage, setRemoveImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [expandedDays, setExpandedDays] = useState<{ [key: string]: boolean }>({
     Monday: true,
     Tuesday: false,
@@ -122,12 +130,63 @@ export function EditProgramModal({
   // Reset form khi program thay đổi
   useEffect(() => {
     if (program) {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
       setFormData(program);
       setDailyExercises(initialExercises);
+      setImageFile(null);
+      setImagePreviewUrl("");
+      setRemoveImage(false);
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
     }
+    // imagePreviewUrl cố tình không đưa vào deps: chỉ dọn khi đổi program
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [program, initialExercises]);
 
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh phải nhỏ hơn 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setImageFile(file);
+    setImagePreviewUrl(URL.createObjectURL(file));
+    setRemoveImage(false);
+  };
+
+  const clearImage = () => {
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setImageFile(null);
+    setImagePreviewUrl("");
+    setRemoveImage(true);
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
+  };
+
   if (!isOpen || !formData) return null;
+
+  const currentImageUrl = removeImage
+    ? ""
+    : imagePreviewUrl || formData.imageUrl || "";
 
   const toggleDay = (day: string) => {
     setExpandedDays((prev) => ({
@@ -229,6 +288,8 @@ export function EditProgramModal({
       difficulty: formData.difficulty,
       sessionsPerWeek: formData.sessionsPerWeek,
       planExercises: planExercises,
+      imageFile,
+      removeImage: removeImage && !imageFile,
     };
 
     await onUpdate(formData.id, payload);
@@ -320,6 +381,75 @@ export function EditProgramModal({
                   setFormData({ ...formData, description: e.target.value })
                 }
               />
+            </div>
+
+            {/* Cover Image */}
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                Ảnh bìa chương trình
+              </label>
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
+                  {currentImageUrl ? (
+                    <>
+                      <img
+                        src={currentImageUrl}
+                        alt="Ảnh bìa chương trình"
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={clearImage}
+                        className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
+                        title="Xóa ảnh"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                      <ImagePlus className="h-6 w-6" />
+                      <span className="text-xs">Chưa có ảnh</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 space-y-2">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleImageFileChange}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => imageInputRef.current?.click()}
+                    >
+                      <Upload className="mr-2 h-4 w-4" />
+                      {imageFile ? "Đổi ảnh" : "Chọn ảnh mới"}
+                    </Button>
+                    {imageFile && (
+                      <span className="text-xs text-muted-foreground">
+                        {imageFile.name} (
+                        {(imageFile.size / 1024 / 1024).toFixed(1)} MB)
+                      </span>
+                    )}
+                    {removeImage && !imageFile && (
+                      <span className="text-xs text-destructive">
+                        Ảnh sẽ bị xóa khi lưu
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    JPG, PNG hoặc WebP, tối đa 5MB. Ảnh mới sẽ được tải lên
+                    Cloudinary khi bạn bấm lưu.
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* Goals */}

@@ -55,6 +55,12 @@ export class WorkoutPlan {
   })
   aiMonitoringFee?: number | null;
 
+  @Column({ name: 'image_url', type: 'varchar', nullable: true })
+  imageUrl?: string | null;
+
+  @Column({ name: 'image_public_id', type: 'varchar', nullable: true })
+  imagePublicId?: string | null;
+
   @Column({
     type: 'enum',
     enum: FitnessLevel,

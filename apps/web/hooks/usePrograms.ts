@@ -29,6 +29,7 @@ export interface ProgramItem {
   difficulty: string;
   sessionsPerWeek?: number;
   imageUrl?: string | null;
+  imagePublicId?: string | null;
   isPremium?: boolean | null;
   price?: number | null;
   aiMonitoringFee?: number | null;
@@ -53,6 +54,8 @@ export interface CreateProgramInput {
   caloriesPerSession: number;
   difficulty: string;
   sessionsPerWeek: number;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
   planExercises: {
     exerciseId: string;
     dayOfWeek: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,8 @@ import {
   ChevronUp,
   ChevronDown,
   RefreshCw,
+  Upload,
+  ImagePlus,
 } from "lucide-react";
 import {
   Table,
@@ -45,6 +47,7 @@ import {
   type PlanExerciseItem,
 } from "@/hooks/usePrograms";
 import { useExercises } from "@/hooks/useExercises";
+import { uploadImageToCloudinary } from "@/lib/uploadImage";
 
 const DAYS_OF_WEEK = [
   "Monday",
@@ -77,6 +80,8 @@ interface EditingProgram {
   caloriesPerSession: number;
   difficulty: string;
   sessionsPerWeek: 3 | 4 | 5 | 6;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
 }
 
 interface NewProgram {
@@ -89,6 +94,8 @@ interface NewProgram {
   caloriesPerSession: number;
   difficulty: string;
   sessionsPerWeek: 3 | 4 | 5 | 6;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
 }
 
 export default function ProgramsManagement() {
@@ -160,6 +167,12 @@ export default function ProgramsManagement() {
     difficulty: "beginner",
     sessionsPerWeek: 3,
   });
+
+  // Ảnh bìa chương trình (upload lên Cloudinary)
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [imageProgress, setImageProgress] = useState(0);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // State cho exercises theo từng ngày (Add Form)
   const [dailyExercises, setDailyExercises] = useState<{
@@ -340,6 +353,42 @@ export default function ProgramsManagement() {
       Sunday: [],
     });
     setGoalInput("");
+    clearImageFile();
+  };
+
+  const clearImageFile = () => {
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setImageFile(null);
+    setImagePreviewUrl("");
+    setImageProgress(0);
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
+  };
+
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh phải nhỏ hơn 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setImageFile(file);
+    setImagePreviewUrl(URL.createObjectURL(file));
   };
 
   // Tạo Program mới
@@ -374,6 +423,19 @@ export default function ProgramsManagement() {
         });
       });
 
+      // Upload ảnh bìa trước (nếu có) rồi mới lưu chương trình
+      let imageData: { url: string; publicId: string } | null = null;
+      if (imageFile) {
+        toast.loading("Đang tải ảnh bìa lên...", { id: "program-image" });
+        setImageProgress(0);
+        imageData = await uploadImageToCloudinary(
+          imageFile,
+          (percent) => setImageProgress(percent),
+          "programs",
+        );
+        toast.success("Tải ảnh bìa thành công", { id: "program-image" });
+      }
+
       await createProgramMutation.mutateAsync({
         name: newProgram.name.trim(),
         description: newProgram.description.trim(),
@@ -384,6 +446,8 @@ export default function ProgramsManagement() {
         caloriesPerSession: Number(newProgram.caloriesPerSession) || 400,
         difficulty: newProgram.difficulty,
         sessionsPerWeek: sessionsPerWeek,
+        imageUrl: imageData?.url,
+        imagePublicId: imageData?.publicId,
         planExercises,
       });
 
@@ -392,6 +456,7 @@ export default function ProgramsManagement() {
       resetForm();
     } catch (err: any) {
       console.error("Error creating program:", err);
+      toast.dismiss("program-image");
       toast.error(err.message || "Failed to create program");
     }
   };
@@ -413,6 +478,8 @@ export default function ProgramsManagement() {
         caloriesPerSession: programData.caloriesPerSession || 400,
         difficulty: programData.difficulty || "beginner",
         sessionsPerWeek: (programData.sessionsPerWeek as 3 | 4 | 5 | 6) || 3,
+        imageUrl: programData.imageUrl ?? null,
+        imagePublicId: programData.imagePublicId ?? null,
       });
 
       const exercisesByDay: typeof editingDailyExercises = {
@@ -454,9 +521,27 @@ export default function ProgramsManagement() {
   // Lưu cập nhật Program
   const handleUpdateProgram = async (id: string, payload: any) => {
     try {
+      const { imageFile, removeImage, ...rest } = payload;
+
+      // Upload ảnh mới trước khi cập nhật (nếu admin chọn ảnh khác)
+      let imageData: { url: string; publicId: string } | null = null;
+      if (imageFile) {
+        toast.loading("Đang tải ảnh bìa lên...", { id: "program-image" });
+        imageData = await uploadImageToCloudinary(
+          imageFile,
+          (percent) => setImageProgress(percent),
+          "programs",
+        );
+        toast.success("Tải ảnh bìa thành công", { id: "program-image" });
+      }
+
       await updateProgramMutation.mutateAsync({
-        ...payload,
+        ...rest,
         id,
+        ...(imageData
+          ? { imageUrl: imageData.url, imagePublicId: imageData.publicId }
+          : {}),
+        ...(removeImage ? { imageUrl: null, imagePublicId: null } : {}),
       });
 
       toast.success("Program updated successfully");
@@ -464,6 +549,7 @@ export default function ProgramsManagement() {
       setEditingProgram(null);
     } catch (err: any) {
       console.error("Error updating program:", err);
+      toast.dismiss("program-image");
       toast.error(err.message || "Failed to update program");
       throw err;
     }
@@ -711,6 +797,78 @@ export default function ProgramsManagement() {
                   </div>
                 </div>
 
+                {/* Cover Image */}
+                <div className="border-t border-border pt-4">
+                  <label className="text-sm font-medium mb-2 block">
+                    Ảnh bìa chương trình
+                  </label>
+                  <div className="flex flex-wrap items-start gap-4">
+                    <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
+                      {imagePreviewUrl ? (
+                        <>
+                          <img
+                            src={imagePreviewUrl}
+                            alt="Xem trước ảnh bìa"
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={clearImageFile}
+                            className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
+                            title="Xóa ảnh"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                          <ImagePlus className="h-6 w-6" />
+                          <span className="text-xs">Chưa có ảnh</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 space-y-2">
+                      <input
+                        ref={imageInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={handleImageFileChange}
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => imageInputRef.current?.click()}
+                        >
+                          <Upload className="mr-2 h-4 w-4" />
+                          {imageFile ? "Đổi ảnh" : "Chọn ảnh"}
+                        </Button>
+                        {imageFile && (
+                          <span className="text-xs text-muted-foreground">
+                            {imageFile.name} (
+                            {(imageFile.size / 1024 / 1024).toFixed(1)} MB)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        JPG, PNG hoặc WebP, tối đa 5MB. Ảnh được tải lên
+                        Cloudinary và dùng làm ảnh bìa cho chương trình.
+                      </p>
+                      {imageProgress > 0 && imageProgress < 100 && (
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full bg-primary transition-all"
+                            style={{ width: `${imageProgress}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Exercises by Day Schedule */}
                 <div className="border-t border-border pt-4">
                   <h4 className="font-semibold text-md mb-3">Weekly Schedule</h4>
@@ -929,7 +1087,20 @@ export default function ProgramsManagement() {
                   filteredPrograms.map((program) => (
                     <TableRow key={program.id}>
                       <TableCell className="font-semibold">
-                        {program.name || "Untitled Program"}
+                        <div className="flex items-center gap-3">
+                          {program.imageUrl ? (
+                            <img
+                              src={program.imageUrl}
+                              alt=""
+                              className="h-9 w-14 shrink-0 rounded-md border border-border/70 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/40">
+                              <ImagePlus className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                          )}
+                          <span>{program.name || "Untitled Program"}</span>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <span

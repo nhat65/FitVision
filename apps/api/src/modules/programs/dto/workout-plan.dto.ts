@@ -69,6 +69,14 @@ export class WorkoutPlanDto {
   @IsBoolean()
   isPremium?: boolean;
 
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  imagePublicId?: string | null;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => PlanExerciseDto)

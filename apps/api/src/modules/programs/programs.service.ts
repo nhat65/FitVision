@@ -164,6 +164,8 @@ export class ProgramsService {
             isPremium: dto.isPremium,
             price: dto.price,
             aiMonitoringFee: dto.aiMonitoringFee,
+            imageUrl: dto.imageUrl,
+            imagePublicId: dto.imagePublicId,
             createdBy: accountId,
           }),
         );
@@ -229,6 +231,11 @@ export class ProgramsService {
           isPremium: dto.isPremium,
           price: dto.price,
           aiMonitoringFee: dto.aiMonitoringFee,
+          // undefined = giữ nguyên ảnh cũ, null = xóa ảnh
+          ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
+          ...(dto.imagePublicId !== undefined
+            ? { imagePublicId: dto.imagePublicId }
+            : {}),
           updatedBy: accountId,
         });
 

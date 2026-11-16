@@ -34,6 +34,8 @@ export interface Plan {
   aiMonitoringFee: number | null;
   difficulty: string;
   sessionsPerWeek?: number;
+  imageUrl?: string | null;
+  imagePublicId?: string | null;
   creatorId: string;
   createdAt: string;
   updatedAt: string;
@@ -130,6 +132,8 @@ function mapEnrollment(item: EnrollmentItem): ProgramEnrollment | null {
       aiMonitoringFee: plan.aiMonitoringFee ?? null,
       difficulty: plan.difficulty ?? "beginner",
       sessionsPerWeek,
+      imageUrl: plan.imageUrl ?? null,
+      imagePublicId: plan.imagePublicId ?? null,
       creatorId: plan.creatorId ?? "",
       createdAt: plan.createdAt ?? "",
       updatedAt: plan.updatedAt ?? "",
