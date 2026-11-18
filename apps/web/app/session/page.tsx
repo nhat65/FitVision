@@ -1118,12 +1118,12 @@ function AICoachContent() {
             <div className="lg:col-span-2 space-y-6">
 
               {/* Camera feed — only shown when AI monitoring is enabled */}
-              {hasAIMonitoring && <Card className={noCamera ? undefined : "bg-black"}>
+              {hasAIMonitoring && <Card className={noCamera ? undefined : "overflow-hidden bg-black py-0"}>
                 <CardContent className="p-0 relative">
                   {hasAIMonitoring && !noCamera ? (
                     <>
                       {/* Video hiển thị trực tiếp (mirror) để camera luôn có hình */}
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
                         <video
                           ref={videoRef}
                           className="absolute inset-0 h-full w-full object-cover"
