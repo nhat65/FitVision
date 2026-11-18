@@ -33,12 +33,28 @@ import {
 // ---------------------------------------------------------------------------
 // Kiểu bài tập được hỗ trợ
 // ---------------------------------------------------------------------------
-type ExerciseType = "pullup" | "pushup" | "squat" | "unknown";
+type ExerciseType =
+  | "pullup"
+  | "pushup"
+  | "squat"
+  | "lunge"
+  | "situp"
+  | "glutebridge"
+  | "mountainclimber"
+  | "highknees"
+  | "jumpingjack"
+  | "unknown";
 
 const exTypeKeys: Record<ExerciseType, TranslationKey> = {
   pullup: "aiCoach.exType.pullup",
   pushup: "aiCoach.exType.pushup",
   squat: "aiCoach.exType.squat",
+  lunge: "aiCoach.exType.lunge",
+  situp: "aiCoach.exType.situp",
+  glutebridge: "aiCoach.exType.glutebridge",
+  mountainclimber: "aiCoach.exType.mountainclimber",
+  highknees: "aiCoach.exType.highknees",
+  jumpingjack: "aiCoach.exType.jumpingjack",
   unknown: "aiCoach.exType.unknown",
 };
 
@@ -49,31 +65,51 @@ interface Landmark {
   visibility: number;
 }
 
-// Map tên bài tập từ API sang ExerciseType
+// Map tên bài tập từ API sang ExerciseType.
+// Thứ tự kiểm tra quan trọng: "split squat"/"reverse lunge" phải vào lunge
+// trước khi chạm từ khóa "squat".
 function detectExerciseType(name: string): ExerciseType {
   const n = name.toLowerCase();
+
+  if (n.includes("lunge") || n.includes("split squat") || n.includes("chùng chân") || n.includes("bước tới"))
+    return "lunge";
   if (n.includes("pull") || n.includes("chin") || n.includes("xà"))
     return "pullup";
   if (
     n.includes("push") ||
     n.includes("press") ||
     n.includes("hít đất") ||
-    n.includes("hit dat")
+    n.includes("hit dat") ||
+    n.includes("chống đẩy")
   )
     return "pushup";
-  if (n.includes("squat") || n.includes("lunge") || n.includes("squat"))
+  if (n.includes("squat") || n.includes("ngồi xổm"))
     return "squat";
+  if (n.includes("sit-up") || n.includes("situp") || n.includes("crunch") || n.includes("gập bụng"))
+    return "situp";
+  if (n.includes("bridge") || n.includes("cầu hông"))
+    return "glutebridge";
+  if (n.includes("mountain climber") || n.includes("leo núi"))
+    return "mountainclimber";
+  if (n.includes("high knee") || n.includes("nâng gối") || n.includes("chạy tại chỗ"))
+    return "highknees";
+  if (n.includes("jumping jack") || n.includes("jumping-jack") || n.includes("nhảy dang"))
+    return "jumpingjack";
+
   return "unknown";
 }
 
-// Config góc + skeleton theo bài
+// Config góc + skeleton theo bài.
+// upThreshold: ngưỡng "gập" (metric nhỏ hơn); downThreshold: ngưỡng "duỗi".
+// aggregate: gộp 2 bên — lunge/mountain climber/high knees lấy bên gập sâu hơn.
 const EXERCISE_CONFIG: Record<
   ExerciseType,
   {
     upThreshold: number;
     downThreshold: number;
-    skeleton: "upper" | "lower" | "none";
-    angleLabel: string;
+    skeleton: "upper" | "lower" | "core" | "none";
+    angleKey: TranslationKey;
+    aggregate?: "avg" | "min";
     getAngles: (lm: Landmark[]) => { left: number; right: number };
   }
 > = {
@@ -81,7 +117,7 @@ const EXERCISE_CONFIG: Record<
     upThreshold: 70,
     downThreshold: 140,
     skeleton: "upper",
-    angleLabel: "Góc khuỷu tay",
+    angleKey: "aiCoach.angle.elbow",
     getAngles: (lm) => ({
       left: calcAngle(lm[11], lm[13], lm[15]),
       right: calcAngle(lm[12], lm[14], lm[16]),
@@ -91,7 +127,7 @@ const EXERCISE_CONFIG: Record<
     upThreshold: 80,
     downThreshold: 145,
     skeleton: "upper",
-    angleLabel: "Góc khuỷu tay",
+    angleKey: "aiCoach.angle.elbow",
     getAngles: (lm) => ({
       left: calcAngle(lm[11], lm[13], lm[15]),
       right: calcAngle(lm[12], lm[14], lm[16]),
@@ -101,23 +137,103 @@ const EXERCISE_CONFIG: Record<
     upThreshold: 100,
     downThreshold: 160,
     skeleton: "lower",
-    angleLabel: "Góc đầu gối",
+    angleKey: "aiCoach.angle.knee",
     getAngles: (lm) => ({
       left: calcAngle(lm[23], lm[25], lm[27]),
       right: calcAngle(lm[24], lm[26], lm[28]),
+    }),
+  },
+  lunge: {
+    upThreshold: 100,
+    downThreshold: 155,
+    skeleton: "lower",
+    angleKey: "aiCoach.angle.knee",
+    aggregate: "min",
+    getAngles: (lm) => ({
+      left: calcAngle(lm[23], lm[25], lm[27]),
+      right: calcAngle(lm[24], lm[26], lm[28]),
+    }),
+  },
+  situp: {
+    upThreshold: 60,
+    downThreshold: 80,
+    skeleton: "core",
+    angleKey: "aiCoach.angle.torso",
+    getAngles: (lm) => {
+      // Góc thân trên so với phương thẳng đứng (dựng điểm tham chiếu trên hông).
+      // Nằm ngửa ~90°, ngồi dậy ~20–40°. Dùng góc hông–hông–gối sẽ trùng nhau
+      // ở cả hai tư thế nên không phân biệt được.
+      const upLeft = { x: lm[23].x, y: lm[23].y - 1, z: 0, visibility: 1 };
+      const upRight = { x: lm[24].x, y: lm[24].y - 1, z: 0, visibility: 1 };
+      return {
+        left: calcAngle(upLeft, lm[23], lm[11]),
+        right: calcAngle(upRight, lm[24], lm[12]),
+      };
+    },
+  },
+  glutebridge: {
+    upThreshold: 140,
+    downThreshold: 165,
+    skeleton: "core",
+    angleKey: "aiCoach.angle.hip",
+    getAngles: (lm) => ({
+      left: calcAngle(lm[11], lm[23], lm[25]),
+      right: calcAngle(lm[12], lm[24], lm[26]),
+    }),
+  },
+  mountainclimber: {
+    upThreshold: 110,
+    downThreshold: 155,
+    skeleton: "lower",
+    angleKey: "aiCoach.angle.knee",
+    aggregate: "min",
+    getAngles: (lm) => ({
+      left: calcAngle(lm[23], lm[25], lm[27]),
+      right: calcAngle(lm[24], lm[26], lm[28]),
+    }),
+  },
+  highknees: {
+    upThreshold: 115,
+    downThreshold: 150,
+    skeleton: "lower",
+    angleKey: "aiCoach.angle.knee",
+    aggregate: "min",
+    getAngles: (lm) => ({
+      left: calcAngle(lm[23], lm[25], lm[27]),
+      right: calcAngle(lm[24], lm[26], lm[28]),
+    }),
+  },
+  jumpingjack: {
+    upThreshold: 50,
+    downThreshold: 120,
+    skeleton: "upper",
+    angleKey: "aiCoach.angle.arm",
+    getAngles: (lm) => ({
+      // Góc hông–vai–cổ tay: tay xuôi ~10°, tay qua đầu ~170°
+      left: calcAngle(lm[23], lm[11], lm[15]),
+      right: calcAngle(lm[24], lm[12], lm[16]),
     }),
   },
   unknown: {
     upThreshold: 80,
     downThreshold: 145,
     skeleton: "upper",
-    angleLabel: "Góc khuỷu tay",
+    angleKey: "aiCoach.angle.elbow",
     getAngles: (lm) => ({
       left: calcAngle(lm[11], lm[13], lm[15]),
       right: calcAngle(lm[12], lm[14], lm[16]),
     }),
   },
 };
+
+function combineAngles(
+  cfg: (typeof EXERCISE_CONFIG)[ExerciseType],
+  angles: { left: number; right: number },
+): number {
+  return cfg.aggregate === "min"
+    ? Math.min(angles.left, angles.right)
+    : (angles.left + angles.right) / 2;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -179,7 +295,7 @@ function drawSkeleton(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  skeletonType: "upper" | "lower" | "none",
+  skeletonType: "upper" | "lower" | "core" | "none",
   phase: "idle" | "up" | "down"
 ) {
   const BONE_COLOR =
@@ -316,6 +432,18 @@ function drawSkeleton(
     drawJoint(26, 5.5, false, "R.Gối", "right");
     drawJoint(27, 4.5, false, "L.Cổ chân", "left");
     drawJoint(28, 4.5, false, "R.Cổ chân", "right");
+  } else if (skeletonType === "core") {
+    drawBone(11, 23, 3.5, 1.0);
+    drawBone(12, 24, 3.5, 1.0);
+    drawBone(23, 25, 3, 1.0);
+    drawBone(24, 26, 3, 1.0);
+
+    drawJoint(11, 5.5, false, "L.Vai", "left");
+    drawJoint(12, 5.5, false, "R.Vai", "right");
+    drawJoint(23, 6.5, true, "L.Hông", "left");
+    drawJoint(24, 6.5, true, "R.Hông", "right");
+    drawJoint(25, 5.5, false, "L.Gối", "left");
+    drawJoint(26, 5.5, false, "R.Gối", "right");
   }
 
   ctx.textAlign = "left";
@@ -658,7 +786,7 @@ function AICoachContent() {
       }
 
       const { left: leftAngle, right: rightAngle } = cfg.getAngles(lm);
-      const avg = (leftAngle + rightAngle) / 2;
+      const avg = combineAngles(cfg, { left: leftAngle, right: rightAngle });
 
       // Góc khớp chỉ để hiển thị: cập nhật khi lệch >=1° và tối đa ~8 lần/giây.
       // MediaPipe có thể trả nhiều frame dồn dập; setState mỗi frame từng làm
@@ -1045,7 +1173,7 @@ function AICoachContent() {
                       {/* Angle badge overlay */}
                       {isDetecting && (
                         <div className="absolute top-3 right-3 bg-black/60 backdrop-blur text-xs text-white font-mono px-3 py-1 rounded-md">
-                          {t(exType === "squat" ? "aiCoach.angle.knee" : "aiCoach.angle.elbow")}: L {currentAngles.left}° / R {currentAngles.right}°
+                          {t(EXERCISE_CONFIG[exType].angleKey)}: L {currentAngles.left}° / R {currentAngles.right}°
                         </div>
                       )}
                     </>

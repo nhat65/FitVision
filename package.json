@@ -24,7 +24,8 @@
     "test": "npm run test -w @fitvision/api",
     "migration:run": "npm run migration:run -w @fitvision/api",
     "migration:revert": "npm run migration:revert -w @fitvision/api",
-    "migration:generate": "npm run migration:generate -w @fitvision/api"
+    "migration:generate": "npm run migration:generate -w @fitvision/api",
+    "seed:bodyweight": "npm run seed:bodyweight -w @fitvision/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
