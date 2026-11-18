@@ -326,13 +326,7 @@ function drawSkeleton(
     ctx.stroke();
   };
 
-  const drawJoint = (
-    i: number,
-    r: number,
-    primary: boolean,
-    label: string,
-    side: "left" | "right"
-  ) => {
+  const drawJoint = (i: number, r: number, primary: boolean) => {
     if (!vis(i)) return;
     const x = px(i),
       y = py(i);
@@ -351,14 +345,6 @@ function drawSkeleton(
     ctx.arc(x, y, r * 0.4, 0, Math.PI * 2);
     ctx.fillStyle = "#ffffff99";
     ctx.fill();
-    // label
-    ctx.font = "bold 10px monospace";
-    ctx.fillStyle = "#ffffffcc";
-    ctx.shadowColor = "#000";
-    ctx.shadowBlur = 3;
-    ctx.textAlign = side === "right" ? "left" : "right";
-    ctx.fillText(label, x + (side === "right" ? r + 4 : -(r + 4)), y + 4);
-    ctx.shadowBlur = 0;
   };
 
   // ── Bộ xương nền toàn thân (luôn hiển thị) ──
@@ -414,39 +400,37 @@ function drawSkeleton(
     drawBone(12, 14, 3.5, 1.0);
     drawBone(14, 16, 3, 1.0);
 
-    drawJoint(11, 6.5, true, "L.Vai", "left");
-    drawJoint(12, 6.5, true, "R.Vai", "right");
-    drawJoint(13, 5.5, false, "L.Khuỷu", "left");
-    drawJoint(14, 5.5, false, "R.Khuỷu", "right");
-    drawJoint(15, 4.5, false, "L.Cổ tay", "left");
-    drawJoint(16, 4.5, false, "R.Cổ tay", "right");
+    drawJoint(11, 6.5, true);
+    drawJoint(12, 6.5, true);
+    drawJoint(13, 5.5, false);
+    drawJoint(14, 5.5, false);
+    drawJoint(15, 4.5, false);
+    drawJoint(16, 4.5, false);
   } else if (skeletonType === "lower") {
     drawBone(23, 25, 3.5, 1.0);
     drawBone(25, 27, 3, 1.0);
     drawBone(24, 26, 3.5, 1.0);
     drawBone(26, 28, 3, 1.0);
 
-    drawJoint(23, 6.5, true, "L.Hông", "left");
-    drawJoint(24, 6.5, true, "R.Hông", "right");
-    drawJoint(25, 5.5, false, "L.Gối", "left");
-    drawJoint(26, 5.5, false, "R.Gối", "right");
-    drawJoint(27, 4.5, false, "L.Cổ chân", "left");
-    drawJoint(28, 4.5, false, "R.Cổ chân", "right");
+    drawJoint(23, 6.5, true);
+    drawJoint(24, 6.5, true);
+    drawJoint(25, 5.5, false);
+    drawJoint(26, 5.5, false);
+    drawJoint(27, 4.5, false);
+    drawJoint(28, 4.5, false);
   } else if (skeletonType === "core") {
     drawBone(11, 23, 3.5, 1.0);
     drawBone(12, 24, 3.5, 1.0);
     drawBone(23, 25, 3, 1.0);
     drawBone(24, 26, 3, 1.0);
 
-    drawJoint(11, 5.5, false, "L.Vai", "left");
-    drawJoint(12, 5.5, false, "R.Vai", "right");
-    drawJoint(23, 6.5, true, "L.Hông", "left");
-    drawJoint(24, 6.5, true, "R.Hông", "right");
-    drawJoint(25, 5.5, false, "L.Gối", "left");
-    drawJoint(26, 5.5, false, "R.Gối", "right");
+    drawJoint(11, 5.5, false);
+    drawJoint(12, 5.5, false);
+    drawJoint(23, 6.5, true);
+    drawJoint(24, 6.5, true);
+    drawJoint(25, 5.5, false);
+    drawJoint(26, 5.5, false);
   }
-
-  ctx.textAlign = "left";
 }
 
 // ---------------------------------------------------------------------------
