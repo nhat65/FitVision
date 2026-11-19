@@ -16,7 +16,6 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { getProgramCover } from "@/lib/program-media";
 
 interface AvailableExercise {
   id: string;
@@ -188,16 +187,6 @@ export function EditProgramModal({
   const currentImageUrl = removeImage
     ? ""
     : imagePreviewUrl || formData.imageUrl || "";
-
-  // Ảnh người dùng thực sự thấy: ưu tiên ảnh đã tải lên, sau đó tới ảnh
-  // minh hoạ mặc định suy ra từ tên/mục tiêu (giống thẻ chương trình).
-  const fallbackImageUrl = getProgramCover({
-    name: formData.name,
-    description: formData.description,
-    goals: formData.goals,
-  });
-  const previewImageUrl = currentImageUrl || fallbackImageUrl || "";
-  const usingFallback = !currentImageUrl && Boolean(fallbackImageUrl);
 
   const toggleDay = (day: string) => {
     setExpandedDays((prev) => ({
@@ -401,28 +390,21 @@ export function EditProgramModal({
               </label>
               <div className="flex flex-wrap items-start gap-4">
                 <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
-                  {previewImageUrl ? (
+                  {currentImageUrl ? (
                     <>
                       <img
-                        src={previewImageUrl}
+                        src={currentImageUrl}
                         alt="Ảnh bìa chương trình"
                         className="h-full w-full object-cover"
                       />
-                      {currentImageUrl && (
-                        <button
-                          type="button"
-                          onClick={clearImage}
-                          className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
-                          title="Xóa ảnh"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {usingFallback && (
-                        <span className="absolute inset-x-0 bottom-0 bg-stage/75 px-1.5 py-0.5 text-[10px] font-medium text-stage-foreground">
-                          Ảnh minh hoạ mặc định
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={clearImage}
+                        className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
+                        title="Xóa ảnh"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     </>
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">

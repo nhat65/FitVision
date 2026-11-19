@@ -25,7 +25,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PricingModal } from "@/components/payment/pricing-modal";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { difficultyColors } from "@/lib/workout-data";
-import { getProgramCover } from "@/lib/program-media";
 import { useProgram, type ProgramItem } from "@/hooks/usePrograms";
 import {
   useMyEnrollments,
@@ -410,10 +409,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
     [program],
   );
 
-  const cover = useMemo(
-    () => (workout ? getProgramCover(workout) : null),
-    [workout],
-  );
+  const cover = workout?.imageUrl ?? null;
 
   const { weeks, progress } = useMemo(() => {
     if (!workout) return { weeks: [] as DayWorkout[][], progress: 0 };

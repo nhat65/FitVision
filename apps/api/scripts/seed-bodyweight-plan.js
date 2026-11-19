@@ -239,7 +239,7 @@ async function main() {
       'beginner',
       4,
       adminId,
-      '/images/programs/full-body-strength.jpg',
+      null,
     ];
 
     const existingPlan = await client.query(

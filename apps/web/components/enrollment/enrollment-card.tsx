@@ -22,7 +22,6 @@ import { format } from "date-fns";
 import { enUS, vi as viLocale } from "date-fns/locale";
 import { Plan, ProgramEnrollment } from "@/app/my-programs/page";
 import { useI18n } from "@/components/providers/language-provider";
-import { getProgramCover } from "@/lib/program-media";
 
 interface EnrollmentCardProps {
   enrollment: ProgramEnrollment;
@@ -31,7 +30,7 @@ interface EnrollmentCardProps {
 
 export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
   const { t, locale } = useI18n();
-  const cover = getProgramCover(program);
+  const cover = program.imageUrl ?? null;
   const sessionsPerWeek = program.sessionsPerWeek || 3;
 
   const fallbackTotalSessions =

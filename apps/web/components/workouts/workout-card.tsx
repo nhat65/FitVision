@@ -24,7 +24,6 @@ import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { difficultyColors } from "@/lib/workout-data";
-import { getProgramCover } from "@/lib/program-media";
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -49,7 +48,7 @@ export function WorkoutCard({
   const { t } = useI18n();
   const [pricingOpen, setPricingOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const cover = getProgramCover(workout);
+  const cover = workout.imageUrl ?? null;
 
   // localStorage chỉ có ở client → đọc sau khi mount để tránh lệch hydration
   useEffect(() => {
