@@ -1,21 +1,40 @@
 // components/admin/edit-program-modal.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Card } from "@/components/ui/card";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  Calendar,
-  X,
-  Plus,
-  Loader2,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CalendarDays,
+  Check,
   ChevronDown,
-  ChevronUp,
-  Upload,
+  ImageIcon,
   ImagePlus,
+  ListChecks,
+  Loader2,
+  Plus,
+  Target,
+  Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/providers/language-provider";
 
 interface AvailableExercise {
   id: string;
@@ -60,6 +79,15 @@ interface EditProgramModalProps {
   updating: boolean;
 }
 
+const SESSION_OPTIONS = [3, 4, 5, 6] as const;
+const DIFFICULTY_OPTIONS = ["beginner", "intermediate", "advanced"] as const;
+
+const DIFFICULTY_KEYS = {
+  beginner: "admin.programForm.difficulty.beginner",
+  intermediate: "admin.programForm.difficulty.intermediate",
+  advanced: "admin.programForm.difficulty.advanced",
+} as const;
+
 const getDaysBySessions = (sessions: number): string[] => {
   switch (sessions) {
     case 3:
@@ -82,7 +110,17 @@ const getDaysBySessions = (sessions: number): string[] => {
   }
 };
 
-const DAYS_OF_WEEK = [
+const DAY_DATE: Record<string, Date> = {
+  Monday: new Date(2024, 0, 1),
+  Tuesday: new Date(2024, 0, 2),
+  Wednesday: new Date(2024, 0, 3),
+  Thursday: new Date(2024, 0, 4),
+  Friday: new Date(2024, 0, 5),
+  Saturday: new Date(2024, 0, 6),
+  Sunday: new Date(2024, 0, 7),
+};
+
+const WEEK_ORDER = [
   "Monday",
   "Tuesday",
   "Wednesday",
@@ -91,15 +129,54 @@ const DAYS_OF_WEEK = [
   "Saturday",
   "Sunday",
 ];
-const DAYS_VN = {
-  Monday: "Thứ 2",
-  Tuesday: "Thứ 3",
-  Wednesday: "Thứ 4",
-  Thursday: "Thứ 5",
-  Friday: "Thứ 6",
-  Saturday: "Thứ 7",
-  Sunday: "Chủ Nhật",
-};
+
+/* -------------------------------------------------------------------------- */
+/* Layout helpers                                                             */
+/* -------------------------------------------------------------------------- */
+
+function Section({
+  icon: Icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: typeof CalendarDays;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(31,24,18,0.04)]">
+      <header className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+        <Icon className="h-4 w-4 shrink-0 text-primary-strong" />
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {hint ? (
+          <span className="ml-auto text-xs text-muted-foreground">{hint}</span>
+        ) : null}
+      </header>
+      <div className="space-y-4 px-4 py-4">{children}</div>
+    </section>
+  );
+}
+
+function FieldLabel({
+  children,
+  htmlFor,
+}: {
+  children: ReactNode;
+  htmlFor?: string;
+}) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+    >
+      {children}
+    </label>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 
 export function EditProgramModal({
   isOpen,
@@ -110,6 +187,7 @@ export function EditProgramModal({
   availableExercises,
   updating,
 }: EditProgramModalProps) {
+  const { t, locale } = useI18n();
   const [formData, setFormData] = useState<EditingProgram | null>(null);
   const [dailyExercises, setDailyExercises] = useState(initialExercises);
   const [goalInput, setGoalInput] = useState("");
@@ -117,15 +195,9 @@ export function EditProgramModal({
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [removeImage, setRemoveImage] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const [expandedDays, setExpandedDays] = useState<{ [key: string]: boolean }>({
-    Monday: true,
-    Tuesday: false,
-    Wednesday: false,
-    Thursday: false,
-    Friday: false,
-    Saturday: false,
-    Sunday: false,
-  });
+  const [expandedDays, setExpandedDays] = useState<{ [key: string]: boolean }>(
+    {},
+  );
 
   // Reset form khi program thay đổi
   useEffect(() => {
@@ -135,9 +207,27 @@ export function EditProgramModal({
       }
       setFormData(program);
       setDailyExercises(initialExercises);
+      setGoalInput("");
       setImageFile(null);
       setImagePreviewUrl("");
       setRemoveImage(false);
+      // Mở sẵn những ngày đã có bài tập
+      const daysWithData = Array.from(
+        new Set([
+          ...getDaysBySessions(program.sessionsPerWeek),
+          ...Object.keys(initialExercises).filter(
+            (day) => (initialExercises[day]?.length ?? 0) > 0,
+          ),
+        ]),
+      );
+      setExpandedDays(
+        Object.fromEntries(
+          daysWithData.map((day) => [
+            day,
+            (initialExercises[day]?.length ?? 0) > 0,
+          ]),
+        ),
+      );
       if (imageInputRef.current) {
         imageInputRef.current.value = "";
       }
@@ -146,18 +236,33 @@ export function EditProgramModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [program, initialExercises]);
 
+  const fmt = useMemo(
+    () => ({
+      long: new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+        weekday: "long",
+      }),
+      short: new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+        weekday: "short",
+      }),
+    }),
+    [locale],
+  );
+
+  const dayLabel = (day: string, style: "long" | "short") =>
+    fmt[style].format(DAY_DATE[day] ?? DAY_DATE.Monday);
+
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP");
+      toast.error(t("admin.programForm.error.imageType"));
       e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ảnh phải nhỏ hơn 5MB");
+      toast.error(t("admin.programForm.error.imageSize"));
       e.target.value = "";
       return;
     }
@@ -182,11 +287,27 @@ export function EditProgramModal({
     }
   };
 
-  if (!isOpen || !formData) return null;
+  if (!formData) return null;
 
   const currentImageUrl = removeImage
     ? ""
     : imagePreviewUrl || formData.imageUrl || "";
+
+  const scheduledDays = getDaysBySessions(formData.sessionsPerWeek);
+  // Ngày đã có bài tập nhưng nằm ngoài khung buổi/tuần vẫn phải hiển thị,
+  // nếu không admin sẽ không thấy và không sửa được bài tập đó.
+  const activeDays = Array.from(
+    new Set([
+      ...scheduledDays,
+      ...Object.keys(dailyExercises).filter(
+        (day) => (dailyExercises[day]?.length ?? 0) > 0,
+      ),
+    ]),
+  ).sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b));
+  const totalExercises = activeDays.reduce(
+    (sum, day) => sum + (dailyExercises[day]?.length ?? 0),
+    0,
+  );
 
   const toggleDay = (day: string) => {
     setExpandedDays((prev) => ({
@@ -196,13 +317,17 @@ export function EditProgramModal({
   };
 
   const addGoal = () => {
-    if (goalInput.trim()) {
-      setFormData({
-        ...formData,
-        goals: [...formData.goals, goalInput.trim()],
-      });
+    const value = goalInput.trim();
+    if (!value) return;
+    if (formData.goals.includes(value)) {
       setGoalInput("");
+      return;
     }
+    setFormData({
+      ...formData,
+      goals: [...formData.goals, value],
+    });
+    setGoalInput("");
   };
 
   const removeGoal = (index: number) => {
@@ -213,26 +338,28 @@ export function EditProgramModal({
   };
 
   const addExerciseToDay = (day: string) => {
-    const currentExercises = dailyExercises[day];
-    const newExercise = {
-      id: `temp-${Date.now()}-${currentExercises.length}`,
-      order: currentExercises.length + 1,
-      exerciseId: "",
-      sets: 3,
-      reps: "10-12",
-      restTime: 60,
-    };
-
-    setDailyExercises((prev) => ({
-      ...prev,
-      [day]: [...prev[day], newExercise],
-    }));
+    setDailyExercises((prev) => {
+      const currentExercises = prev[day] ?? [];
+      const newExercise = {
+        id: `temp-${Date.now()}-${currentExercises.length}`,
+        order: currentExercises.length + 1,
+        exerciseId: "",
+        sets: 3,
+        reps: "10-12",
+        restTime: 60,
+      };
+      return {
+        ...prev,
+        [day]: [...currentExercises, newExercise],
+      };
+    });
+    setExpandedDays((prev) => ({ ...prev, [day]: true }));
   };
 
   const removeExerciseFromDay = (day: string, exerciseId: string) => {
     setDailyExercises((prev) => ({
       ...prev,
-      [day]: prev[day].filter((ex) => ex.id !== exerciseId),
+      [day]: (prev[day] ?? []).filter((ex) => ex.id !== exerciseId),
     }));
   };
 
@@ -244,7 +371,7 @@ export function EditProgramModal({
   ) => {
     setDailyExercises((prev) => ({
       ...prev,
-      [day]: prev[day].map((ex) =>
+      [day]: (prev[day] ?? []).map((ex) =>
         ex.id === exerciseId ? { ...ex, [field]: value } : ex,
       ),
     }));
@@ -252,7 +379,15 @@ export function EditProgramModal({
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      toast.error("Program name is required");
+      toast.error(t("admin.programForm.error.name"));
+      return;
+    }
+
+    const hasUnassignedExercise = activeDays.some((day) =>
+      (dailyExercises[day] ?? []).some((exercise) => !exercise.exerciseId),
+    );
+    if (hasUnassignedExercise) {
+      toast.error(t("admin.programForm.error.exercise"));
       return;
     }
 
@@ -296,471 +431,603 @@ export function EditProgramModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4 sticky top-0 bg-background z-10 pb-2">
-            <h2 className="text-2xl font-bold">Edit Program</h2>
-            <Button variant="ghost" onClick={onClose} className="h-8 w-8 p-0">
-              ✕
-            </Button>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton
+        closeLabel={t("common.close")}
+        className="grid max-h-[92vh] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-5xl"
+      >
+        {/* Header */}
+        <div className="flex items-start gap-3 border-b border-border/70 bg-muted/20 px-6 py-5 pr-14">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-strong">
+            <CalendarDays className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <DialogTitle className="text-lg font-bold sm:text-xl">
+              {t("admin.programForm.title")}
+            </DialogTitle>
+            <DialogDescription className="mt-1 truncate text-sm">
+              {t("admin.programForm.subtitle")}
+            </DialogDescription>
           </div>
+        </div>
 
-          <div className="space-y-4">
-            {/* Basic Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Program Name *
-                </label>
-                <Input
-                  placeholder="e.g., Full Body Strength Plan"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Training sessions per week
-                </label>
-                <select
-                  className="w-full p-2 border rounded-md bg-background"
-                  value={formData.sessionsPerWeek}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      sessionsPerWeek: parseInt(e.target.value) as
-                        | 3
-                        | 4
-                        | 5
-                        | 6,
-                    })
-                  }
-                >
-                  <option value={3}>3 sessions/week (Mon, Wed, Fri)</option>
-                  <option value={4}>
-                    4 sessions/week (Mon, Tue, Thu, Fri)
-                  </option>
-                  <option value={5}>
-                    5 sessions/week (Mon, Tue, Wed, Fri, Sat)
-                  </option>
-                  <option value={6}>6 sessions/week (Mon → Sat)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium mb-2 block">
-                Difficulty
-              </label>
-              <select
-                className="w-full p-2 border rounded-md bg-background"
-                value={formData.difficulty}
-                onChange={(e) =>
-                  setFormData({ ...formData, difficulty: e.target.value })
-                }
+        {/* Body */}
+        <div className="min-h-0 overflow-y-auto px-6 py-5">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            {/* Cột chính */}
+            <div className="space-y-5">
+              <Section
+                icon={ListChecks}
+                title={t("admin.programForm.section.info")}
+                hint={t("admin.programForm.section.infoHint")}
               >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
+                <div>
+                  <FieldLabel htmlFor="program-name">
+                    {t("admin.programForm.name")} *
+                  </FieldLabel>
+                  <Input
+                    id="program-name"
+                    placeholder={t("admin.programForm.namePlaceholder")}
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <FieldLabel>{t("admin.programForm.difficulty")}</FieldLabel>
+                    <Select
+                      value={formData.difficulty}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, difficulty: value })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {DIFFICULTY_OPTIONS.map((level) => (
+                          <SelectItem key={level} value={level}>
+                            {t(DIFFICULTY_KEYS[level])}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <FieldLabel>{t("admin.programForm.sessions")}</FieldLabel>
+                    <Select
+                      value={String(formData.sessionsPerWeek)}
+                      onValueChange={(value) =>
+                        setFormData({
+                          ...formData,
+                          sessionsPerWeek: parseInt(value) as 3 | 4 | 5 | 6,
+                        })
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SESSION_OPTIONS.map((count) => (
+                          <SelectItem key={count} value={String(count)}>
+                            {t("admin.programForm.sessionsOption", {
+                              count,
+                              days: getDaysBySessions(count)
+                                .map((day) => dayLabel(day, "short"))
+                                .join(", "),
+                            })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="program-description">
+                    {t("admin.programForm.description")}
+                  </FieldLabel>
+                  <Textarea
+                    id="program-description"
+                    placeholder={t("admin.programForm.descriptionPlaceholder")}
+                    className="min-h-24 resize-y"
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData({ ...formData, description: e.target.value })
+                    }
+                  />
+                </div>
+              </Section>
+
+              <Section
+                icon={CalendarDays}
+                title={t("admin.programForm.schedule.title")}
+                hint={t("admin.programForm.schedule.hint", {
+                  count: formData.sessionsPerWeek,
+                })}
+              >
+                <div className="space-y-2.5">
+                  {activeDays.map((day, dayIndex) => {
+                    const exercises = dailyExercises[day] ?? [];
+                    const isExpanded = Boolean(expandedDays[day]);
+
+                    return (
+                      <div
+                        key={day}
+                        className={cn(
+                          "overflow-hidden rounded-lg border transition-colors",
+                          isExpanded
+                            ? "border-primary/40 bg-primary/[0.03]"
+                            : "border-border/70",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleDay(day)}
+                          className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+                        >
+                          <span
+                            className={cn(
+                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                              isExpanded
+                                ? "bg-primary text-primary-foreground"
+                                : "border border-border bg-background text-muted-foreground",
+                            )}
+                          >
+                            {dayIndex + 1}
+                          </span>
+                          <span className="truncate text-sm font-semibold">
+                            {dayLabel(day, "long")}
+                          </span>
+                          {dayLabel(day, "long") !== day && (
+                            <span className="hidden text-xs text-muted-foreground sm:inline">
+                              {day}
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                              exercises.length
+                                ? "bg-primary/15 text-primary-strong"
+                                : "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {t("admin.programForm.schedule.exerciseCount", {
+                              count: exercises.length,
+                            })}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                              isExpanded && "rotate-180",
+                            )}
+                          />
+                        </button>
+
+                        {isExpanded && (
+                          <div className="space-y-2.5 border-t border-border/60 px-3 py-3">
+                            {exercises.length === 0 ? (
+                              <p className="rounded-md border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                                {t("admin.programForm.schedule.emptyDay")}
+                              </p>
+                            ) : (
+                              exercises.map((exercise, idx) => (
+                                <div
+                                  key={exercise.id}
+                                  className="rounded-lg border border-border/70 bg-background p-3"
+                                >
+                                  <div className="mb-2 flex items-center gap-2">
+                                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                      {t("admin.programForm.exercise.title", {
+                                        index: idx + 1,
+                                      })}
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="ml-auto h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                      onClick={() =>
+                                        removeExerciseFromDay(
+                                          day,
+                                          exercise.id,
+                                        )
+                                      }
+                                      title={t(
+                                        "admin.programForm.exercise.remove",
+                                      )}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <div>
+                                      <FieldLabel>
+                                        {t(
+                                          "admin.programForm.exercise.select",
+                                        )}{" "}
+                                        *
+                                      </FieldLabel>
+                                      <Select
+                                        value={exercise.exerciseId || undefined}
+                                        onValueChange={(value) =>
+                                          updateExerciseInDay(
+                                            day,
+                                            exercise.id,
+                                            "exerciseId",
+                                            value,
+                                          )
+                                        }
+                                      >
+                                        <SelectTrigger className="w-full">
+                                          <SelectValue
+                                            placeholder={t(
+                                              "admin.programForm.exercise.select",
+                                            )}
+                                          />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {availableExercises.map((ex) => (
+                                            <SelectItem
+                                              key={ex.id}
+                                              value={ex.id}
+                                            >
+                                              {ex.name}
+                                              {ex.muscleGroup
+                                                ? ` · ${ex.muscleGroup}`
+                                                : ""}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                      <div>
+                                        <FieldLabel>
+                                          {t("admin.programForm.exercise.sets")}
+                                        </FieldLabel>
+                                        <Input
+                                          type="number"
+                                          min={1}
+                                          value={exercise.sets}
+                                          onChange={(e) =>
+                                            updateExerciseInDay(
+                                              day,
+                                              exercise.id,
+                                              "sets",
+                                              parseInt(e.target.value) || 0,
+                                            )
+                                          }
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <FieldLabel>
+                                          {t("admin.programForm.exercise.reps")}
+                                        </FieldLabel>
+                                        <Input
+                                          placeholder="10-12"
+                                          value={exercise.reps}
+                                          onChange={(e) =>
+                                            updateExerciseInDay(
+                                              day,
+                                              exercise.id,
+                                              "reps",
+                                              e.target.value,
+                                            )
+                                          }
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <FieldLabel>
+                                          {t("admin.programForm.exercise.rest")}
+                                        </FieldLabel>
+                                        <Input
+                                          type="number"
+                                          min={0}
+                                          value={exercise.restTime}
+                                          onChange={(e) =>
+                                            updateExerciseInDay(
+                                              day,
+                                              exercise.id,
+                                              "restTime",
+                                              parseInt(e.target.value) || 0,
+                                            )
+                                          }
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <FieldLabel>
+                                          {t("admin.programForm.exercise.order")}
+                                        </FieldLabel>
+                                        <Input
+                                          type="number"
+                                          min={1}
+                                          value={exercise.order}
+                                          onChange={(e) =>
+                                            updateExerciseInDay(
+                                              day,
+                                              exercise.id,
+                                              "order",
+                                              parseInt(e.target.value) || 0,
+                                            )
+                                          }
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full border-dashed"
+                              onClick={() => addExerciseToDay(day)}
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              {t("admin.programForm.schedule.addExercise")}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
             </div>
 
-            <div>
-              <label className="text-sm font-medium mb-2 block">
-                Description
-              </label>
-              <textarea
-                className="w-full p-2 border rounded-md bg-background min-h-24"
-                placeholder="Describe the program..."
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-              />
-            </div>
+            {/* Cột phụ */}
+            <div className="space-y-5">
+              <Section icon={ImageIcon} title={t("admin.programForm.cover.title")}>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleImageFileChange}
+                />
 
-            {/* Cover Image */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">
-                Ảnh bìa chương trình
-              </label>
-              <div className="flex flex-wrap items-start gap-4">
-                <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
                   {currentImageUrl ? (
                     <>
                       <img
                         src={currentImageUrl}
-                        alt="Ảnh bìa chương trình"
+                        alt=""
                         className="h-full w-full object-cover"
                       />
                       <button
                         type="button"
                         onClick={clearImage}
-                        className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
-                        title="Xóa ảnh"
+                        className="absolute right-2 top-2 rounded-full bg-stage/70 p-1.5 text-stage-foreground backdrop-blur transition-colors hover:bg-stage"
+                        title={t("admin.programForm.cover.remove")}
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </>
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-                      <ImagePlus className="h-6 w-6" />
-                      <span className="text-xs">Chưa có ảnh</span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => imageInputRef.current?.click()}
+                      className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-muted-foreground transition-colors hover:bg-muted/60"
+                    >
+                      <ImagePlus className="h-7 w-7" />
+                      <span className="text-xs font-medium">
+                        {t("admin.programForm.cover.empty")}
+                      </span>
+                    </button>
                   )}
                 </div>
 
-                <div className="flex-1 space-y-2">
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={handleImageFileChange}
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => imageInputRef.current?.click()}
-                    >
-                      <Upload className="mr-2 h-4 w-4" />
-                      {imageFile ? "Đổi ảnh" : "Chọn ảnh mới"}
-                    </Button>
-                    {imageFile && (
-                      <span className="text-xs text-muted-foreground">
-                        {imageFile.name} (
-                        {(imageFile.size / 1024 / 1024).toFixed(1)} MB)
-                      </span>
-                    )}
-                    {removeImage && !imageFile && (
-                      <span className="text-xs text-destructive">
-                        Ảnh sẽ bị xóa khi lưu
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    JPG, PNG hoặc WebP, tối đa 5MB. Ảnh mới sẽ được tải lên
-                    Cloudinary khi bạn bấm lưu.
-                  </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    {imageFile
+                      ? t("admin.programForm.cover.change")
+                      : t("admin.programForm.cover.upload")}
+                  </Button>
+                  {removeImage && !imageFile && (
+                    <span className="text-xs font-medium text-destructive">
+                      {t("admin.programForm.cover.pendingDelete")}
+                    </span>
+                  )}
                 </div>
-              </div>
-            </div>
 
-            {/* Goals */}
-            <div>
-              <label className="text-sm font-medium mb-2 block">Goals</label>
-              <div className="flex gap-2 mb-2">
-                <Input
-                  placeholder="e.g., Increase strength"
-                  value={goalInput}
-                  onChange={(e) => setGoalInput(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && addGoal()}
-                />
-                <Button type="button" onClick={addGoal}>
-                  Add
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {formData.goals.map((goal, idx) => (
-                  <span
-                    key={idx}
-                    className="px-2 py-1 bg-primary/10 rounded-md text-sm flex items-center gap-1"
-                  >
-                    {goal}
-                    <X
-                      className="w-3 h-3 cursor-pointer"
-                      onClick={() => removeGoal(idx)}
-                    />
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Duration Settings */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Total Days
-                </label>
-                <Input
-                  type="number"
-                  value={formData.totalDays}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      totalDays: parseInt(e.target.value),
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Duration (weeks)
-                </label>
-                <Input
-                  type="number"
-                  value={formData.durationWeeks}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      durationWeeks: parseInt(e.target.value),
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Per Session
-                </label>
-                <Input
-                  placeholder="e.g., 1 hour"
-                  value={formData.durationPerSession}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      durationPerSession: e.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Calories/Session
-                </label>
-                <Input
-                  type="number"
-                  value={formData.caloriesPerSession}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      caloriesPerSession: parseInt(e.target.value),
-                    })
-                  }
-                />
-              </div>
-            </div>
-
-            {/* Daily Exercises Section */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <label className="text-sm font-medium">
-                  Weekly Workout Plan
-                </label>
-                <span className="text-xs text-muted-foreground">
-                  {formData.sessionsPerWeek} buổi/tuần
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {getDaysBySessions(formData.sessionsPerWeek).map((day) => (
-                  <div
-                    key={day}
-                    className="border border-border rounded-lg overflow-hidden"
-                  >
-                    <div
-                      className="flex items-center justify-between p-3 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
-                      onClick={() => toggleDay(day)}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <h4 className="font-semibold">
-                          {DAYS_VN[day as keyof typeof DAYS_VN]} ({day})
-                        </h4>
-                        <span className="text-xs text-muted-foreground">
-                          ({dailyExercises[day].length} exercises)
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            addExerciseToDay(day);
-                          }}
-                        >
-                          <Plus className="w-4 h-4" />
-                          Add Exercise
-                        </Button>
-                        {expandedDays[day] ? (
-                          <ChevronUp className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
-                      </div>
-                    </div>
-
-                    {expandedDays[day] && (
-                      <div className="p-3 space-y-3">
-                        {dailyExercises[day].length === 0 ? (
-                          <p className="text-center text-muted-foreground py-4 text-sm">
-                            No exercises for{" "}
-                            {DAYS_VN[day as keyof typeof DAYS_VN]}. Click "Add
-                            Exercise" to add.
-                          </p>
-                        ) : (
-                          dailyExercises[day].map((exercise, idx) => (
-                            <div
-                              key={exercise.id}
-                              className="border border-border rounded-lg p-3 bg-background"
-                            >
-                              <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium">
-                                  Exercise #{idx + 1}
-                                </span>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() =>
-                                    removeExerciseFromDay(day, exercise.id)
-                                  }
-                                >
-                                  <X className="w-4 h-4 text-red-500" />
-                                </Button>
-                              </div>
-
-                              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                                <div>
-                                  <label className="text-xs font-medium mb-1 block text-muted-foreground">
-                                    Exercise *
-                                  </label>
-                                  <select
-                                    className="w-full p-2 border rounded-md bg-background text-sm"
-                                    value={exercise.exerciseId}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        exercise.id,
-                                        "exerciseId",
-                                        e.target.value,
-                                      )
-                                    }
-                                  >
-                                    <option value="">Select Exercise</option>
-                                    {availableExercises.map((ex) => (
-                                      <option key={ex.id} value={ex.id}>
-                                        {ex.name} ({ex.muscleGroup || "General"}
-                                        )
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-
-                                <div>
-                                  <label className="text-xs font-medium mb-1 block text-muted-foreground">
-                                    Sets
-                                  </label>
-                                  <Input
-                                    type="number"
-                                    placeholder="e.g., 3"
-                                    value={exercise.sets}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        exercise.id,
-                                        "sets",
-                                        parseInt(e.target.value),
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="text-xs font-medium mb-1 block text-muted-foreground">
-                                    Reps
-                                  </label>
-                                  <Input
-                                    placeholder="e.g., 10-12, 45s hold"
-                                    value={exercise.reps}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        exercise.id,
-                                        "reps",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="text-xs font-medium mb-1 block text-muted-foreground">
-                                    Rest (seconds)
-                                  </label>
-                                  <Input
-                                    type="number"
-                                    placeholder="e.g., 60"
-                                    value={exercise.restTime}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        exercise.id,
-                                        "restTime",
-                                        parseInt(e.target.value),
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="text-xs font-medium mb-1 block text-muted-foreground">
-                                    Order
-                                  </label>
-                                  <Input
-                                    type="number"
-                                    placeholder="e.g., 1, 2, 3"
-                                    value={exercise.order}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        exercise.id,
-                                        "order",
-                                        parseInt(e.target.value),
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Form Actions */}
-            <div className="flex gap-3 pt-4">
-              <Button onClick={handleSubmit} disabled={updating}>
-                {updating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  "Update Program"
+                {imageFile && (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {t("admin.programForm.cover.selected", {
+                      name: imageFile.name,
+                      size: (imageFile.size / 1024 / 1024).toFixed(1),
+                    })}
+                  </p>
                 )}
-              </Button>
-              <Button variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {t("admin.programForm.cover.hint")}
+                </p>
+              </Section>
+
+              <Section icon={ListChecks} title={t("admin.programForm.stats.title")}>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <FieldLabel htmlFor="program-total-days">
+                      {t("admin.programForm.stats.totalDays")}
+                    </FieldLabel>
+                    <Input
+                      id="program-total-days"
+                      type="number"
+                      min={1}
+                      value={formData.totalDays}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          totalDays: parseInt(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="program-weeks">
+                      {t("admin.programForm.stats.durationWeeks")}
+                    </FieldLabel>
+                    <Input
+                      id="program-weeks"
+                      type="number"
+                      min={1}
+                      value={formData.durationWeeks}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          durationWeeks: parseInt(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="program-session-length">
+                      {t("admin.programForm.stats.perSession")}
+                    </FieldLabel>
+                    <Input
+                      id="program-session-length"
+                      placeholder={t(
+                        "admin.programForm.stats.perSessionPlaceholder",
+                      )}
+                      value={formData.durationPerSession}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          durationPerSession: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="program-calories">
+                      {t("admin.programForm.stats.calories")}
+                    </FieldLabel>
+                    <Input
+                      id="program-calories"
+                      type="number"
+                      min={0}
+                      value={formData.caloriesPerSession}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          caloriesPerSession: parseInt(e.target.value) || 0,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </Section>
+
+              <Section icon={Target} title={t("admin.programForm.goals.title")}>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder={t("admin.programForm.goals.placeholder")}
+                    value={goalInput}
+                    onChange={(e) => setGoalInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addGoal();
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={addGoal}
+                    disabled={!goalInput.trim()}
+                    title={t("admin.programForm.goals.add")}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {formData.goals.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.programForm.goals.empty")}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {formData.goals.map((goal, idx) => (
+                      <span
+                        key={`${goal}-${idx}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 py-1 pl-2.5 pr-1 text-xs font-medium text-primary-strong"
+                      >
+                        {goal}
+                        <button
+                          type="button"
+                          onClick={() => removeGoal(idx)}
+                          className="rounded-full p-0.5 transition-colors hover:bg-primary/20"
+                          title={t("admin.programForm.exercise.remove")}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Section>
             </div>
           </div>
         </div>
-      </Card>
-    </div>
+
+        {/* Footer */}
+        <div className="flex flex-col-reverse gap-2 border-t border-border/70 bg-muted/30 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="hidden text-xs text-muted-foreground sm:block">
+            {t("admin.programForm.summary", {
+              sessions: formData.sessionsPerWeek,
+              exercises: totalExercises,
+            })}
+          </p>
+          <div className="flex gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={updating}
+            >
+              {t("admin.programForm.cancel")}
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={updating}
+              className="min-w-36"
+            >
+              {updating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("admin.programForm.saving")}
+                </>
+              ) : (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  {t("admin.programForm.save")}
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
