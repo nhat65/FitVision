@@ -1,30 +1,15 @@
 "use client";
 
-import { useRef, useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/admin-states";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useI18n } from "@/components/providers/language-provider";
-import {
-  Trash2,
-  Eye,
-  Plus,
-  Edit2,
-  Search,
-  Loader2,
-  Calendar,
-  Clock,
-  Flame,
-  Dumbbell,
-  Award,
-  X,
-  ChevronUp,
-  ChevronDown,
-  RefreshCw,
-  Upload,
-  ImagePlus,
-} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -33,20 +18,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Trash2,
+  Eye,
+  Plus,
+  Pencil,
+  Search,
+  RefreshCw,
+  ImagePlus,
+} from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/components/providers/language-provider";
 import { EditProgramModal } from "./edit-program-modal";
 import {
+  AddProgramModal,
+  type CreateProgramPayload,
+} from "./add-program-modal";
+import { ProgramDetailDialog } from "./program-detail-dialog";
+import { DeleteProgramDialog } from "./delete-program-dialog";
+import { DIFFICULTY_KEYS, type ScheduleExercise } from "./program-form-ui";
+import {
   usePrograms,
-  useProgram,
   useFetchProgramDetail,
   useCreateProgram,
   useUpdateProgram,
   useDeleteProgram,
   type ProgramItem,
-  type PlanExerciseItem,
 } from "@/hooks/usePrograms";
 import { useExercises } from "@/hooks/useExercises";
 import { uploadImageToCloudinary } from "@/lib/uploadImage";
+import { cn } from "@/lib/utils";
 
 const DAYS_OF_WEEK = [
   "Monday",
@@ -57,16 +58,6 @@ const DAYS_OF_WEEK = [
   "Saturday",
   "Sunday",
 ];
-
-const DAYS_VN: Record<string, string> = {
-  Monday: "Thứ 2",
-  Tuesday: "Thứ 3",
-  Wednesday: "Thứ 4",
-  Thursday: "Thứ 5",
-  Friday: "Thứ 6",
-  Saturday: "Thứ 7",
-  Sunday: "Chủ Nhật",
-};
 
 interface EditingProgram {
   id: string;
@@ -83,24 +74,13 @@ interface EditingProgram {
   imagePublicId?: string | null;
 }
 
-interface NewProgram {
-  name: string;
-  description: string;
-  goals: string[];
-  totalDays: number;
-  durationWeeks: number;
-  durationPerSession: string;
-  caloriesPerSession: number;
-  difficulty: string;
-  sessionsPerWeek: 3 | 4 | 5 | 6;
-  imageUrl?: string | null;
-  imagePublicId?: string | null;
+function emptyDailyExercises(): Record<string, ScheduleExercise[]> {
+  return Object.fromEntries(DAYS_OF_WEEK.map((day) => [day, []]));
 }
 
 export default function ProgramsManagement() {
   const { t } = useI18n();
 
-  // TanStack Query Hooks
   const {
     data: programs = [],
     isLoading: loadingPrograms,
@@ -110,8 +90,7 @@ export default function ProgramsManagement() {
     isFetching,
   } = usePrograms();
 
-  const { data: availableExercises = [], isLoading: loadingExercises } =
-    useExercises();
+  const { data: availableExercises = [] } = useExercises();
 
   const createProgramMutation = useCreateProgram();
   const updateProgramMutation = useUpdateProgram();
@@ -120,91 +99,27 @@ export default function ProgramsManagement() {
   // Fetch chi tiết program theo nhu cầu (dùng chung cache với useProgram)
   const fetchProgramDetail = useFetchProgramDetail();
 
-  // Local UI States
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [goalInput, setGoalInput] = useState("");
-  const [sessionsPerWeek, setSessionsPerWeek] = useState<3 | 4 | 5 | 6>(3);
-
-  // Hook lấy chi tiết program khi bấm View
-  const { data: programDetail, isLoading: loadingDetail } = useProgram(
-    selectedProgramId
+  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(
+    null,
   );
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name?: string | null;
+  } | null>(null);
 
-  // State cho Edit Modal
+  // Add program
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  // Edit program
   const [showEditForm, setShowEditForm] = useState(false);
-  const [editingProgram, setEditingProgram] = useState<EditingProgram | null>(null);
-  const [editingDailyExercises, setEditingDailyExercises] = useState<{
-    [key: string]: {
-      id: string;
-      order: number;
-      exerciseId: string;
-      sets: number;
-      reps: string;
-      restTime: number;
-    }[];
-  }>({
-    Monday: [],
-    Tuesday: [],
-    Wednesday: [],
-    Thursday: [],
-    Friday: [],
-    Saturday: [],
-    Sunday: [],
-  });
+  const [editingProgram, setEditingProgram] = useState<EditingProgram | null>(
+    null,
+  );
+  const [editingDailyExercises, setEditingDailyExercises] = useState<
+    Record<string, ScheduleExercise[]>
+  >(emptyDailyExercises);
 
-  // Form state cho add program
-  const [newProgram, setNewProgram] = useState<NewProgram>({
-    name: "",
-    description: "",
-    goals: [],
-    totalDays: 30,
-    durationWeeks: 4,
-    durationPerSession: "1 hour",
-    caloriesPerSession: 400,
-    difficulty: "beginner",
-    sessionsPerWeek: 3,
-  });
-
-  // Ảnh bìa chương trình (upload lên Cloudinary)
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
-  const [imageProgress, setImageProgress] = useState(0);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-
-  // State cho exercises theo từng ngày (Add Form)
-  const [dailyExercises, setDailyExercises] = useState<{
-    [key: string]: {
-      id: string;
-      order: number;
-      exerciseId: string;
-      sets: number;
-      reps: string;
-      restTime: number;
-    }[];
-  }>({
-    Monday: [],
-    Tuesday: [],
-    Wednesday: [],
-    Thursday: [],
-    Friday: [],
-    Saturday: [],
-    Sunday: [],
-  });
-
-  // State để mở/đóng từng ngày
-  const [expandedDays, setExpandedDays] = useState<{ [key: string]: boolean }>({
-    Monday: true,
-    Tuesday: false,
-    Wednesday: false,
-    Thursday: false,
-    Friday: false,
-    Saturday: false,
-    Sunday: false,
-  });
-
-  // Lọc programs theo search term
   const filteredPrograms = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     if (!term) return programs;
@@ -212,250 +127,49 @@ export default function ProgramsManagement() {
       (p) =>
         (p.name || "").toLowerCase().includes(term) ||
         (p.difficulty || "").toLowerCase().includes(term) ||
-        (p.description || "").toLowerCase().includes(term)
+        (p.description || "").toLowerCase().includes(term),
     );
   }, [programs, searchTerm]);
 
-  // Helper lấy danh sách ngày theo số buổi tập/tuần
-  const getDaysBySessions = (sessions: number): string[] => {
-    switch (sessions) {
-      case 3:
-        return ["Monday", "Wednesday", "Friday"];
-      case 4:
-        return ["Monday", "Tuesday", "Friday", "Saturday"];
-      case 5:
-        return ["Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"];
-      case 6:
-        return [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-        ];
-      default:
-        return ["Monday", "Wednesday", "Friday"];
-    }
-  };
+  /* ------------------------------- Create -------------------------------- */
 
-  // Helper gom nhóm exercises theo ngày
-  const groupExercisesByDay = (exercises: PlanExerciseItem[] = []) => {
-    const grouped = exercises.reduce((acc, exercise) => {
-      const day = exercise.dayOfWeek || "Rest";
-      if (!acc[day]) {
-        acc[day] = [];
-      }
-      acc[day].push(exercise);
-      return acc;
-    }, {} as Record<string, PlanExerciseItem[]>);
-
-    Object.keys(grouped).forEach((day) => {
-      grouped[day].sort((a, b) => (a.order || 0) - (b.order || 0));
-    });
-
-    return grouped;
-  };
-
-  // Goals handler
-  const addGoal = () => {
-    if (goalInput.trim()) {
-      setNewProgram((prev) => ({
-        ...prev,
-        goals: [...prev.goals, goalInput.trim()],
-      }));
-      setGoalInput("");
-    }
-  };
-
-  const removeGoal = (index: number) => {
-    setNewProgram((prev) => ({
-      ...prev,
-      goals: prev.goals.filter((_, i) => i !== index),
-    }));
-  };
-
-  // Toggle ngày trong Add Form
-  const toggleDay = (day: string) => {
-    setExpandedDays((prev) => ({
-      ...prev,
-      [day]: !prev[day],
-    }));
-  };
-
-  // Exercise handlers trong Add Form
-  const addExerciseToDay = (day: string) => {
-    const currentExercises = dailyExercises[day] || [];
-    const newExercise = {
-      id: `${day}-${Date.now()}-${currentExercises.length}`,
-      order: currentExercises.length + 1,
-      exerciseId: "",
-      sets: 3,
-      reps: "10-12",
-      restTime: 60,
-    };
-
-    setDailyExercises((prev) => ({
-      ...prev,
-      [day]: [...(prev[day] || []), newExercise],
-    }));
-  };
-
-  const removeExerciseFromDay = (day: string, exerciseId: string) => {
-    setDailyExercises((prev) => ({
-      ...prev,
-      [day]: (prev[day] || []).filter((ex) => ex.id !== exerciseId),
-    }));
-  };
-
-  const updateExerciseInDay = (
-    day: string,
-    exerciseId: string,
-    field: string,
-    value: any
-  ) => {
-    setDailyExercises((prev) => ({
-      ...prev,
-      [day]: (prev[day] || []).map((ex) =>
-        ex.id === exerciseId ? { ...ex, [field]: value } : ex
-      ),
-    }));
-  };
-
-  const resetForm = () => {
-    setNewProgram({
-      name: "",
-      description: "",
-      goals: [],
-      totalDays: 30,
-      durationWeeks: 4,
-      durationPerSession: "1 hour",
-      caloriesPerSession: 400,
-      difficulty: "beginner",
-      sessionsPerWeek: 3,
-    });
-    setDailyExercises({
-      Monday: [],
-      Tuesday: [],
-      Wednesday: [],
-      Thursday: [],
-      Friday: [],
-      Saturday: [],
-      Sunday: [],
-    });
-    setGoalInput("");
-    clearImageFile();
-  };
-
-  const clearImageFile = () => {
-    if (imagePreviewUrl) {
-      URL.revokeObjectURL(imagePreviewUrl);
-    }
-    setImageFile(null);
-    setImagePreviewUrl("");
-    setImageProgress(0);
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
-  };
-
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP");
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ảnh phải nhỏ hơn 5MB");
-      e.target.value = "";
-      return;
-    }
-
-    if (imagePreviewUrl) {
-      URL.revokeObjectURL(imagePreviewUrl);
-    }
-    setImageFile(file);
-    setImagePreviewUrl(URL.createObjectURL(file));
-  };
-
-  // Tạo Program mới
-  const handleCreateProgram = async () => {
-    if (!newProgram.name.trim()) {
-      toast.error("Program name is required");
-      return;
-    }
-
+  const handleCreateProgram = async (payload: CreateProgramPayload) => {
     try {
-      const planExercises: {
-        exerciseId: string;
-        dayOfWeek: string;
-        order: number;
-        sets: number;
-        reps: string;
-        restTime: number;
-      }[] = [];
-
-      Object.entries(dailyExercises).forEach(([day, exercises]) => {
-        exercises.forEach((exercise) => {
-          if (exercise.exerciseId) {
-            planExercises.push({
-              exerciseId: exercise.exerciseId,
-              dayOfWeek: day,
-              order: exercise.order,
-              sets: Number(exercise.sets) || 3,
-              reps: String(exercise.reps || "10-12"),
-              restTime: Number(exercise.restTime) || 60,
-            });
-          }
-        });
-      });
-
       // Upload ảnh bìa trước (nếu có) rồi mới lưu chương trình
       let imageData: { url: string; publicId: string } | null = null;
-      if (imageFile) {
-        toast.loading("Đang tải ảnh bìa lên...", { id: "program-image" });
-        setImageProgress(0);
+      if (payload.imageFile) {
+        toast.loading(t("admin.programs.toast.uploadingImage"), {
+          id: "program-image",
+        });
         imageData = await uploadImageToCloudinary(
-          imageFile,
-          (percent) => setImageProgress(percent),
+          payload.imageFile,
+          undefined,
           "programs",
         );
-        toast.success("Tải ảnh bìa thành công", { id: "program-image" });
+        toast.success(t("admin.programs.toast.uploadedImage"), {
+          id: "program-image",
+        });
       }
 
+      const { imageFile: _imageFile, ...rest } = payload;
       await createProgramMutation.mutateAsync({
-        name: newProgram.name.trim(),
-        description: newProgram.description.trim(),
-        goals: newProgram.goals,
-        totalDays: Number(newProgram.totalDays) || 30,
-        durationWeeks: Number(newProgram.durationWeeks) || 4,
-        durationPerSession: newProgram.durationPerSession || "1 hour",
-        caloriesPerSession: Number(newProgram.caloriesPerSession) || 400,
-        difficulty: newProgram.difficulty,
-        sessionsPerWeek: sessionsPerWeek,
+        ...rest,
         imageUrl: imageData?.url,
         imagePublicId: imageData?.publicId,
-        planExercises,
       });
 
-      toast.success("Program created successfully");
+      toast.success(t("admin.programs.toast.created"));
       setShowAddForm(false);
-      resetForm();
     } catch (err: any) {
-      console.error("Error creating program:", err);
       toast.dismiss("program-image");
-      toast.error(err.message || "Failed to create program");
+      toast.error(err?.message || t("admin.common.errorDescription"));
     }
   };
 
-  // Mở modal Edit Program
+  /* -------------------------------- Edit --------------------------------- */
+
   const handleEditProgram = async (program: ProgramItem) => {
     try {
-      // Lấy data chi tiết qua hook (dùng chung cache với useProgram)
       const programData = await fetchProgramDetail(program.id);
 
       setEditingProgram({
@@ -473,57 +187,50 @@ export default function ProgramsManagement() {
         imagePublicId: programData.imagePublicId ?? null,
       });
 
-      const exercisesByDay: typeof editingDailyExercises = {
-        Monday: [],
-        Tuesday: [],
-        Wednesday: [],
-        Thursday: [],
-        Friday: [],
-        Saturday: [],
-        Sunday: [],
-      };
-
-      programData.planExercises?.forEach((exercise: any) => {
+      const exercisesByDay = emptyDailyExercises();
+      programData.planExercises?.forEach((exercise) => {
         const day = exercise.dayOfWeek;
-        if (exercisesByDay[day]) {
-          exercisesByDay[day].push({
-            id: exercise.id,
-            order: exercise.order,
-            exerciseId: exercise.exerciseId,
-            sets: exercise.sets,
-            reps: exercise.reps,
-            restTime: exercise.restTime,
-          });
-        }
+        if (!exercisesByDay[day]) return;
+        exercisesByDay[day].push({
+          id: exercise.id ?? `temp-${exercise.exerciseId}-${exercise.order}`,
+          order: exercise.order,
+          exerciseId: exercise.exerciseId,
+          sets: exercise.sets,
+          reps: exercise.reps,
+          restTime: exercise.restTime,
+        });
       });
 
-      Object.keys(exercisesByDay).forEach((day) => {
-        exercisesByDay[day].sort((a, b) => a.order - b.order);
-      });
+      Object.values(exercisesByDay).forEach((list) =>
+        list.sort((a, b) => a.order - b.order),
+      );
 
       setEditingDailyExercises(exercisesByDay);
+      setSelectedProgramId(null);
       setShowEditForm(true);
     } catch (err: any) {
       console.error("Error fetching program for edit:", err);
-      toast.error("Failed to load program data for editing");
+      toast.error(t("admin.programs.toast.editLoadFailed"));
     }
   };
 
-  // Lưu cập nhật Program
   const handleUpdateProgram = async (id: string, payload: any) => {
     try {
       const { imageFile, removeImage, ...rest } = payload;
 
-      // Upload ảnh mới trước khi cập nhật (nếu admin chọn ảnh khác)
       let imageData: { url: string; publicId: string } | null = null;
       if (imageFile) {
-        toast.loading("Đang tải ảnh bìa lên...", { id: "program-image" });
+        toast.loading(t("admin.programs.toast.uploadingImage"), {
+          id: "program-image",
+        });
         imageData = await uploadImageToCloudinary(
           imageFile,
-          (percent) => setImageProgress(percent),
+          undefined,
           "programs",
         );
-        toast.success("Tải ảnh bìa thành công", { id: "program-image" });
+        toast.success(t("admin.programs.toast.uploadedImage"), {
+          id: "program-image",
+        });
       }
 
       await updateProgramMutation.mutateAsync({
@@ -535,844 +242,278 @@ export default function ProgramsManagement() {
         ...(removeImage ? { imageUrl: null, imagePublicId: null } : {}),
       });
 
-      toast.success("Program updated successfully");
+      toast.success(t("admin.programs.toast.updated"));
       setShowEditForm(false);
       setEditingProgram(null);
     } catch (err: any) {
       console.error("Error updating program:", err);
       toast.dismiss("program-image");
-      toast.error(err.message || "Failed to update program");
+      toast.error(err?.message || t("admin.common.errorDescription"));
       throw err;
     }
   };
 
-  // Xóa Program
-  const handleDeleteProgram = async (programId: string, programName?: string) => {
-    if (confirm(`Are you sure you want to delete "${programName || "this program"}"?`)) {
-      try {
-        await deleteProgramMutation.mutateAsync(programId);
-        toast.success("Program deleted successfully");
-        if (selectedProgramId === programId) {
-          setSelectedProgramId(null);
-        }
-      } catch (err: any) {
-        console.error("Error deleting program:", err);
-        toast.error(err.message || "Failed to delete program");
+  /* ------------------------------- Delete -------------------------------- */
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteProgramMutation.mutateAsync(deleteTarget.id);
+      toast.success(t("admin.programs.toast.deleted"));
+      if (selectedProgramId === deleteTarget.id) {
+        setSelectedProgramId(null);
       }
+      if (editingProgram?.id === deleteTarget.id) {
+        setShowEditForm(false);
+        setEditingProgram(null);
+      }
+      setDeleteTarget(null);
+    } catch (err: any) {
+      console.error("Error deleting program:", err);
+      toast.error(err?.message || t("admin.common.errorDescription"));
     }
   };
 
+  /* -------------------------------- View --------------------------------- */
+
   if (loadingPrograms) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
-          <p className="text-muted-foreground">Loading programs...</p>
-        </div>
+      <div>
+        <AdminPageHeader
+          title={t("admin.programs.title")}
+          description={t("admin.programs.subtitle")}
+        />
+        <Card className="overflow-hidden">
+          <AdminTableSkeleton rows={5} cols={5} />
+        </Card>
       </div>
     );
   }
 
   if (isError && programs.length === 0) {
     return (
-      <div className="mx-auto max-w-lg py-16">
-        <Card className="p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Unable to Load Programs</h2>
-          <p className="text-muted-foreground mb-6">
-            {(error as Error)?.message || "Failed to load workout programs from server."}
-          </p>
-          <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
-            <RefreshCw className="w-4 h-4" /> Try Again
-          </Button>
-        </Card>
+      <div>
+        <AdminPageHeader
+          title={t("admin.programs.title")}
+          description={t("admin.programs.subtitle")}
+        />
+        <AdminErrorState
+          title={t("admin.programs.loadErrorTitle")}
+          message={
+            (error as Error)?.message ||
+            t("admin.programs.loadErrorDescription")
+          }
+          onRetry={() => refetch()}
+          className="mx-auto max-w-lg"
+        />
       </div>
     );
   }
 
   return (
     <div>
-      {/* Header */}
       <AdminPageHeader
         title={t("admin.programs.title")}
         description={t("admin.programs.subtitle")}
         actions={
           <Button
             className="flex items-center gap-2"
-            onClick={() => setShowAddForm(!showAddForm)}
+            onClick={() => setShowAddForm(true)}
           >
-            <Plus className="w-5 h-5" />
-            {showAddForm ? "Close Form" : "Add Program"}
+            <Plus className="h-5 w-5" />
+            {t("admin.programs.add")}
           </Button>
         }
       />
 
-          {/* Add Program Form */}
-          {showAddForm && (
-            <Card className="p-6 mb-6">
-              <h3 className="font-semibold mb-4 text-lg">Add New Program</h3>
-              <div className="space-y-4">
-                {/* Basic Info */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Program Name *
-                    </label>
-                    <Input
-                      placeholder="e.g., Full Body Strength Plan"
-                      value={newProgram.name}
-                      onChange={(e) =>
-                        setNewProgram({ ...newProgram, name: e.target.value })
-                      }
-                    />
-                  </div>
+      <Card className="p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder={t("admin.programs.searchPlaceholder")}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <p className="whitespace-nowrap text-sm text-muted-foreground">
+            {t("admin.programs.count", {
+              filtered: filteredPrograms.length,
+              total: programs.length,
+            })}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw
+              className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")}
+            />
+            {t("admin.programs.refresh")}
+          </Button>
+        </div>
+      </Card>
 
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Difficulty
-                    </label>
-                    <select
-                      className="w-full p-2 border rounded-md bg-background"
-                      value={newProgram.difficulty}
-                      onChange={(e) =>
-                        setNewProgram({
-                          ...newProgram,
-                          difficulty: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="beginner">Beginner</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    Description
-                  </label>
-                  <textarea
-                    className="w-full p-2 border rounded-md bg-background min-h-24"
-                    placeholder="Describe the program..."
-                    value={newProgram.description}
-                    onChange={(e) =>
-                      setNewProgram({
-                        ...newProgram,
-                        description: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-
-                {/* Goals */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Goals</label>
-                  <div className="flex gap-2 mb-2">
-                    <Input
-                      placeholder="e.g., Increase strength"
-                      value={goalInput}
-                      onChange={(e) => setGoalInput(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addGoal())}
-                    />
-                    <Button type="button" onClick={addGoal}>
-                      Add
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {newProgram.goals.map((goal, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2.5 py-1 bg-primary/10 rounded-md text-sm flex items-center gap-1.5"
-                      >
-                        {goal}
-                        <X
-                          className="w-3.5 h-3.5 cursor-pointer text-muted-foreground hover:text-foreground"
-                          onClick={() => removeGoal(idx)}
+      <Card className="mt-4 overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("admin.programs.col.name")}</TableHead>
+              <TableHead>{t("admin.programs.col.difficulty")}</TableHead>
+              <TableHead>{t("admin.programs.col.duration")}</TableHead>
+              <TableHead>{t("admin.programs.col.sessions")}</TableHead>
+              <TableHead className="text-right">
+                {t("admin.programs.col.actions")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredPrograms.length > 0 ? (
+              filteredPrograms.map((program) => (
+                <TableRow key={program.id}>
+                  <TableCell className="font-semibold">
+                    <div className="flex items-center gap-3">
+                      {program.imageUrl ? (
+                        <img
+                          src={program.imageUrl}
+                          alt=""
+                          className="h-9 w-14 shrink-0 rounded-md border border-border/70 object-cover"
                         />
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Duration Settings */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Total Days
-                    </label>
-                    <Input
-                      type="number"
-                      value={newProgram.totalDays}
-                      onChange={(e) =>
-                        setNewProgram({
-                          ...newProgram,
-                          totalDays: parseInt(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Duration (weeks)
-                    </label>
-                    <Input
-                      type="number"
-                      value={newProgram.durationWeeks}
-                      onChange={(e) =>
-                        setNewProgram({
-                          ...newProgram,
-                          durationWeeks: parseInt(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Per Session
-                    </label>
-                    <Input
-                      value={newProgram.durationPerSession}
-                      onChange={(e) =>
-                        setNewProgram({
-                          ...newProgram,
-                          durationPerSession: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Calories / Session
-                    </label>
-                    <Input
-                      type="number"
-                      value={newProgram.caloriesPerSession}
-                      onChange={(e) =>
-                        setNewProgram({
-                          ...newProgram,
-                          caloriesPerSession: parseInt(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                {/* Sessions Per Week Selector */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    Sessions Per Week
-                  </label>
-                  <div className="flex gap-2">
-                    {([3, 4, 5, 6] as const).map((num) => (
-                      <Button
-                        key={num}
-                        type="button"
-                        variant={sessionsPerWeek === num ? "default" : "outline"}
-                        onClick={() => setSessionsPerWeek(num)}
-                        size="sm"
-                      >
-                        {num} days/week
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Cover Image */}
-                <div className="border-t border-border pt-4">
-                  <label className="text-sm font-medium mb-2 block">
-                    Ảnh bìa chương trình
-                  </label>
-                  <div className="flex flex-wrap items-start gap-4">
-                    <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40">
-                      {imagePreviewUrl ? (
-                        <>
-                          <img
-                            src={imagePreviewUrl}
-                            alt="Xem trước ảnh bìa"
-                            className="h-full w-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={clearImageFile}
-                            className="absolute top-1 right-1 rounded-full bg-stage/70 p-1 text-stage-foreground backdrop-blur hover:bg-stage"
-                            title="Xóa ảnh"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </>
                       ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-                          <ImagePlus className="h-6 w-6" />
-                          <span className="text-xs">Chưa có ảnh</span>
+                        <div className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/40">
+                          <ImagePlus className="h-4 w-4 text-muted-foreground" />
                         </div>
                       )}
+                      <span className="min-w-0 truncate">
+                        {program.name || "—"}
+                      </span>
                     </div>
-
-                    <div className="flex-1 space-y-2">
-                      <input
-                        ref={imageInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={handleImageFileChange}
-                      />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => imageInputRef.current?.click()}
-                        >
-                          <Upload className="mr-2 h-4 w-4" />
-                          {imageFile ? "Đổi ảnh" : "Chọn ảnh"}
-                        </Button>
-                        {imageFile && (
-                          <span className="text-xs text-muted-foreground">
-                            {imageFile.name} (
-                            {(imageFile.size / 1024 / 1024).toFixed(1)} MB)
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        JPG, PNG hoặc WebP, tối đa 5MB. Ảnh được tải lên
-                        Cloudinary và dùng làm ảnh bìa cho chương trình.
-                      </p>
-                      {imageProgress > 0 && imageProgress < 100 && (
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                          <div
-                            className="h-full bg-primary transition-all"
-                            style={{ width: `${imageProgress}%` }}
-                          />
-                        </div>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold",
+                        program.difficulty === "beginner"
+                          ? "border-success/30 bg-success/15 text-success"
+                          : program.difficulty === "intermediate"
+                            ? "border-warning/30 bg-warning/15 text-warning"
+                            : "border-destructive/30 bg-destructive/10 text-destructive",
                       )}
+                    >
+                      {t(
+                        DIFFICULTY_KEYS[
+                          program.difficulty as keyof typeof DIFFICULTY_KEYS
+                        ] ?? DIFFICULTY_KEYS.beginner,
+                      )}
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                    {t("admin.programs.daysWeeks", {
+                      days: program.totalDays,
+                      weeks: program.durationWeeks,
+                    })}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                    {t("admin.programs.sessionsPerWeek", {
+                      count: program.sessionsPerWeek ?? 3,
+                    })}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => setSelectedProgramId(program.id)}
+                        title={t("admin.programs.view")}
+                        aria-label={t("admin.programs.view")}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => handleEditProgram(program)}
+                        title={t("admin.programs.edit")}
+                        aria-label={t("admin.programs.edit")}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() =>
+                          setDeleteTarget({
+                            id: program.id,
+                            name: program.name,
+                          })
+                        }
+                        disabled={deleteProgramMutation.isPending}
+                        title={t("admin.programs.delete")}
+                        aria-label={t("admin.programs.delete")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
-                  </div>
-                </div>
-
-                {/* Exercises by Day Schedule */}
-                <div className="border-t border-border pt-4">
-                  <h4 className="font-semibold text-md mb-3">Weekly Schedule</h4>
-                  <div className="space-y-4">
-                    {getDaysBySessions(sessionsPerWeek).map((day) => (
-                      <div key={day} className="border border-border rounded-lg p-4">
-                        <div
-                          className="flex items-center justify-between cursor-pointer"
-                          onClick={() => toggleDay(day)}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                              {DAYS_VN[day] || day} ({day})
-                            </span>
-                            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
-                              {dailyExercises[day]?.length || 0} exercises
-                            </span>
-                          </div>
-                          {expandedDays[day] ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                        </div>
-
-                        {expandedDays[day] && (
-                          <div className="mt-4 space-y-3">
-                            {(dailyExercises[day] || []).map((ex, index) => (
-                              <div
-                                key={ex.id}
-                                className="flex flex-wrap items-center gap-3 p-3 bg-muted/40 rounded-lg"
-                              >
-                                <span className="text-xs font-mono font-bold w-6">
-                                  #{index + 1}
-                                </span>
-                                <div className="flex-1 min-w-[180px]">
-                                  <select
-                                    className="w-full p-2 border rounded-md bg-background text-sm"
-                                    value={ex.exerciseId}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        ex.id,
-                                        "exerciseId",
-                                        e.target.value
-                                      )
-                                    }
-                                  >
-                                    <option value="">Select Exercise</option>
-                                    {availableExercises.map((ae) => (
-                                      <option key={ae.id} value={ae.id}>
-                                        {ae.name} ({ae.muscleGroup || "General"})
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <div className="w-20">
-                                  <Input
-                                    type="number"
-                                    placeholder="Sets"
-                                    value={ex.sets}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        ex.id,
-                                        "sets",
-                                        parseInt(e.target.value) || 0
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-                                <div className="w-24">
-                                  <Input
-                                    placeholder="Reps"
-                                    value={ex.reps}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        ex.id,
-                                        "reps",
-                                        e.target.value
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-                                <div className="w-24">
-                                  <Input
-                                    type="number"
-                                    placeholder="Rest (s)"
-                                    value={ex.restTime}
-                                    onChange={(e) =>
-                                      updateExerciseInDay(
-                                        day,
-                                        ex.id,
-                                        "restTime",
-                                        parseInt(e.target.value) || 0
-                                      )
-                                    }
-                                    className="text-sm"
-                                  />
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeExerciseFromDay(day, ex.id)}
-                                  className="text-red-500 hover:text-red-600"
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              </div>
-                            ))}
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => addExerciseToDay(day)}
-                              className="w-full flex items-center justify-center gap-1.5"
-                            >
-                              <Plus className="w-4 h-4" /> Add Exercise to {day}
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    onClick={handleCreateProgram}
-                    disabled={createProgramMutation.isPending}
-                  >
-                    {createProgramMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      "Save Program"
-                    )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      resetForm();
-                      setShowAddForm(false);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {/* Edit Program Modal */}
-          <EditProgramModal
-            isOpen={showEditForm}
-            program={editingProgram}
-            dailyExercises={editingDailyExercises}
-            onClose={() => {
-              setShowEditForm(false);
-              setEditingProgram(null);
-            }}
-            onUpdate={handleUpdateProgram}
-            availableExercises={availableExercises}
-            updating={updateProgramMutation.isPending}
-          />
-
-          {/* Search Bar */}
-          <Card className="p-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Search className="w-5 h-5 text-muted-foreground" />
-              <Input
-                placeholder="Search by program name, difficulty or description..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
-              <p className="text-sm text-muted-foreground whitespace-nowrap">
-                {filteredPrograms.length} / {programs.length} programs
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => refetch()}
-                disabled={isFetching}
-                className="flex items-center gap-1.5"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`}
-                />
-                Refresh
-              </Button>
-            </div>
-          </Card>
-
-          {/* Programs Table */}
-          <Card className="overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Program Name</TableHead>
-                  <TableHead>Difficulty</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Sessions</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPrograms.length > 0 ? (
-                  filteredPrograms.map((program) => (
-                    <TableRow key={program.id}>
-                      <TableCell className="font-semibold">
-                        <div className="flex items-center gap-3">
-                          {program.imageUrl ? (
-                            <img
-                              src={program.imageUrl}
-                              alt=""
-                              className="h-9 w-14 shrink-0 rounded-md border border-border/70 object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/40">
-                              <ImagePlus className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                          )}
-                          <span>{program.name || "Untitled Program"}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`px-2 py-1 rounded-md text-sm ${
-                            program.difficulty === "beginner"
-                              ? "bg-success/15 text-success border border-success/30"
-                              : program.difficulty === "intermediate"
-                              ? "bg-warning/15 text-warning border border-warning/30"
-                              : "bg-destructive/10 text-destructive border border-destructive/30"
-                          }`}
-                        >
-                          {program.difficulty}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm text-muted-foreground">
-                          {program.totalDays || 30} Days (
-                          {program.durationWeeks || 4} wks)
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm">
-                          {program.sessionsPerWeek || 3} days / week
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedProgramId(program.id)}
-                            title="View details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditProgram(program)}
-                            title="Edit program"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() =>
-                              handleDeleteProgram(program.id, program.name)
-                            }
-                            disabled={deleteProgramMutation.isPending}
-                            title="Delete program"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No programs found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </Card>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={5} className="p-0">
+                  <AdminEmptyState
+                    title={t("admin.programs.empty")}
+                    description={t("admin.programs.emptyDescription")}
+                    className="border-0 bg-transparent shadow-none"
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
 
-          {/* Program Details Modal */}
-          {selectedProgramId && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-              <Card className="w-full max-w-3xl max-h-[90vh] overflow-y-auto">
-                <div className="p-6">
-                  <div className="flex items-center justify-between mb-4 sticky top-0 bg-background z-10 pb-2">
-                    <h2 className="text-2xl font-bold">
-                      {programDetail?.name || "Program Details"}
-                    </h2>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setSelectedProgramId(null)}
-                      className="h-8 w-8 p-0"
-                    >
-                      ✕
-                    </Button>
-                  </div>
+      <AddProgramModal
+        isOpen={showAddForm}
+        onClose={() => setShowAddForm(false)}
+        onCreate={handleCreateProgram}
+        availableExercises={availableExercises}
+        creating={createProgramMutation.isPending}
+      />
 
-                  {loadingDetail ? (
-                    <div className="flex items-center justify-center py-16">
-                      <Loader2 className="w-8 h-8 animate-spin text-primary-strong" />
-                    </div>
-                  ) : programDetail ? (
-                    <div className="space-y-6">
-                      {/* Description */}
-                      {programDetail.description && (
-                        <div>
-                          <p className="text-sm text-muted-foreground mb-1">
-                            Description
-                          </p>
-                          <p className="text-gray-700 dark:text-gray-300">
-                            {programDetail.description}
-                          </p>
-                        </div>
-                      )}
+      <EditProgramModal
+        isOpen={showEditForm}
+        program={editingProgram}
+        dailyExercises={editingDailyExercises}
+        onClose={() => {
+          setShowEditForm(false);
+          setEditingProgram(null);
+        }}
+        onUpdate={handleUpdateProgram}
+        availableExercises={availableExercises}
+        updating={updateProgramMutation.isPending}
+      />
 
-                      {/* Goals */}
-                      {programDetail.goals && programDetail.goals.length > 0 && (
-                        <div>
-                          <p className="text-sm text-muted-foreground mb-2">Goals</p>
-                          <div className="flex flex-wrap gap-2">
-                            {programDetail.goals.map((goal, index) => (
-                              <span
-                                key={index}
-                                className="px-2.5 py-1 bg-primary/10 rounded-md text-sm font-medium"
-                              >
-                                {goal}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+      <ProgramDetailDialog
+        programId={selectedProgramId}
+        onClose={() => setSelectedProgramId(null)}
+        onEdit={handleEditProgram}
+        onDelete={(program) =>
+          setDeleteTarget({ id: program.id, name: program.name })
+        }
+        deleting={deleteProgramMutation.isPending}
+      />
 
-                      {/* Program Stats Grid */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-muted/30 p-3 rounded-lg">
-                          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                            <Calendar className="w-4 h-4" />
-                            <p className="text-xs uppercase font-semibold">Duration</p>
-                          </div>
-                          <p className="font-bold text-lg">
-                            {programDetail.totalDays} Days
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            ({programDetail.durationWeeks} weeks)
-                          </p>
-                        </div>
-
-                        <div className="bg-muted/30 p-3 rounded-lg">
-                          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                            <Clock className="w-4 h-4" />
-                            <p className="text-xs uppercase font-semibold">
-                              Per Session
-                            </p>
-                          </div>
-                          <p className="font-bold text-lg">
-                            {programDetail.durationPerSession || "N/A"}
-                          </p>
-                        </div>
-
-                        <div className="bg-muted/30 p-3 rounded-lg">
-                          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                            <Flame className="w-4 h-4" />
-                            <p className="text-xs uppercase font-semibold">Calories</p>
-                          </div>
-                          <p className="font-bold text-lg">
-                            {programDetail.caloriesPerSession || 0} cal
-                          </p>
-                        </div>
-
-                        <div className="bg-muted/30 p-3 rounded-lg">
-                          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                            <Award className="w-4 h-4" />
-                            <p className="text-xs uppercase font-semibold">
-                              Difficulty
-                            </p>
-                          </div>
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded-md text-sm font-medium ${
-                              programDetail.difficulty === "beginner"
-                                ? "bg-success/15 text-success border border-success/30"
-                                : programDetail.difficulty === "intermediate"
-                                ? "bg-warning/15 text-warning border border-warning/30"
-                                : "bg-destructive/10 text-destructive border border-destructive/30"
-                            }`}
-                          >
-                            {programDetail.difficulty?.charAt(0).toUpperCase() +
-                              programDetail.difficulty?.slice(1)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Exercises by Day Schedule */}
-                      {programDetail.planExercises &&
-                        programDetail.planExercises.length > 0 && (
-                          <div>
-                            <div className="flex items-center gap-2 mb-4">
-                              <Dumbbell className="w-5 h-5" />
-                              <h3 className="text-lg font-semibold">
-                                Workout Schedule
-                              </h3>
-                            </div>
-
-                            {Object.entries(
-                              groupExercisesByDay(programDetail.planExercises)
-                            ).map(([day, dayExercises]) => (
-                              <div key={day} className="mb-6">
-                                <h4 className="font-semibold text-md mb-3 bg-primary/10 px-3 py-2 rounded-md">
-                                  {DAYS_VN[day] || day} ({day})
-                                </h4>
-                                <div className="space-y-3">
-                                  {dayExercises.map((pe, idx) => (
-                                    <div
-                                      key={pe.id || idx}
-                                      className="border border-border rounded-lg p-3"
-                                    >
-                                      <div className="flex items-start justify-between">
-                                        <div>
-                                          <p className="font-semibold">
-                                            {idx + 1}.{" "}
-                                            {pe.exercise?.name || "Exercise"}
-                                          </p>
-                                          <div className="flex flex-wrap gap-3 mt-1 text-sm text-muted-foreground">
-                                            <span>Sets: {pe.sets}</span>
-                                            <span>Reps: {pe.reps}</span>
-                                            <span>Rest: {pe.restTime}s</span>
-                                          </div>
-                                        </div>
-                                        {pe.exercise?.videoUrl && (
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() =>
-                                              window.open(
-                                                pe.exercise?.videoUrl,
-                                                "_blank"
-                                              )
-                                            }
-                                          >
-                                            Watch Demo
-                                          </Button>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                      {/* Meta Info */}
-                      <div className="pt-4 border-t border-border text-xs text-muted-foreground">
-                        {programDetail.createdAt && (
-                          <p>
-                            Created:{" "}
-                            {new Date(programDetail.createdAt).toLocaleDateString()}
-                          </p>
-                        )}
-                        {programDetail.updatedAt && (
-                          <p>
-                            Last Updated:{" "}
-                            {new Date(programDetail.updatedAt).toLocaleDateString()}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex gap-3 pt-4">
-                        <Button
-                          variant="outline"
-                          className="flex-1"
-                          onClick={() => setSelectedProgramId(null)}
-                        >
-                          Close
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          className="flex-1"
-                          onClick={() => {
-                            handleDeleteProgram(
-                              programDetail.id,
-                              programDetail.name
-                            );
-                            setSelectedProgramId(null);
-                          }}
-                        >
-                          Delete Program
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-center py-8 text-muted-foreground">
-                      Program details not found.
-                    </p>
-                  )}
-                </div>
-              </Card>
-            </div>
-          )}
+      <DeleteProgramDialog
+        target={deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        deleting={deleteProgramMutation.isPending}
+      />
     </div>
   );
 }
