@@ -1,24 +1,51 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { isAdmin, getCurrentUser } from "@/lib/user-store";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Trash2,
+  ChevronLeft,
+  ChevronRight,
   Eye,
-  Search,
-  Loader2,
   RefreshCw,
-  User,
-  ShieldCheck,
-  Calendar,
-  Activity,
-  Flame,
+  Search,
+  Trash2,
+  UserRound,
+  Users as UsersIcon,
 } from "lucide-react";
+import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/admin-states";
+import { useI18n } from "@/components/providers/language-provider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -27,387 +54,646 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "sonner";
+import { useDeleteUser, useUsers, type UserItem } from "@/hooks/useUsers";
 import {
-  useUsers,
-  useDeleteUser,
-  type UserItem,
-} from "@/hooks/useUsers";
+  formatDate,
+  formatNumber,
+  formatRelativeTime,
+} from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n";
+
+const PAGE_SIZE = 10;
+
+const ROLE_KEYS: Record<string, TranslationKey> = {
+  admin: "admin.role.admin",
+  user: "admin.role.user",
+};
+
+const GOAL_KEYS: Record<string, TranslationKey> = {
+  "weight-loss": "admin.goal.weightLoss",
+  "muscle-gain": "admin.goal.muscleGain",
+  endurance: "admin.goal.endurance",
+  flexibility: "admin.goal.flexibility",
+};
+
+const LEVEL_KEYS: Record<string, TranslationKey> = {
+  beginner: "admin.level.beginner",
+  intermediate: "admin.level.intermediate",
+  advanced: "admin.level.advanced",
+};
+
+const GOAL_VALUES = ["weight-loss", "muscle-gain", "endurance", "flexibility"];
+const LEVEL_VALUES = ["beginner", "intermediate", "advanced"];
+const SORT_VALUES = [
+  { value: "newest", key: "admin.users.sort.newest" },
+  { value: "oldest", key: "admin.users.sort.oldest" },
+  { value: "name", key: "admin.users.sort.name" },
+  { value: "sessions", key: "admin.users.sort.sessions" },
+  { value: "lastActive", key: "admin.users.sort.lastActive" },
+] as const;
+
+function statusOf(user: UserItem) {
+  if (!user.lastActive) return "never";
+  const last = new Date(user.lastActive).getTime();
+  if (Number.isNaN(last)) return "never";
+  const days = (Date.now() - last) / 86_400_000;
+  return days <= 30 ? "active" : "inactive";
+}
 
 export default function UsersManagement() {
-  const router = useRouter();
+  const { t, locale } = useI18n();
 
-  // TanStack Query Hooks
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("all");
+  const [fitnessGoal, setFitnessGoal] = useState("all");
+  const [fitnessLevel, setFitnessLevel] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
+  const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UserItem | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, role, fitnessGoal, fitnessLevel, sort]);
+
+  const params = useMemo(
+    () => ({
+      page,
+      limit: PAGE_SIZE,
+      search: search || undefined,
+      role: role === "all" ? undefined : role,
+      fitnessGoal: fitnessGoal === "all" ? undefined : fitnessGoal,
+      fitnessLevel: fitnessLevel === "all" ? undefined : fitnessLevel,
+      sort,
+    }),
+    [page, search, role, fitnessGoal, fitnessLevel, sort],
+  );
+
   const {
-    data: users = [],
+    data,
     isLoading,
     isError,
     error,
     refetch,
     isFetching,
-  } = useUsers();
-
+  } = useUsers(params);
   const deleteUserMutation = useDeleteUser();
 
-  // Local UI States
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
+  const users = data?.items ?? [];
+  const hasActiveFilters =
+    Boolean(search) ||
+    role !== "all" ||
+    fitnessGoal !== "all" ||
+    fitnessLevel !== "all";
 
-  // Kiểm tra quyền Admin
-  useEffect(() => {
-    const user = getCurrentUser();
-    if (!user || !isAdmin()) {
-      router.push("/login");
-    }
-  }, [router]);
+  const clearFilters = () => {
+    setSearchInput("");
+    setSearch("");
+    setRole("all");
+    setFitnessGoal("all");
+    setFitnessLevel("all");
+  };
 
-  // Tìm kiếm
-  const filteredUsers = useMemo(() => {
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) return users;
-    return users.filter(
-      (user) =>
-        (user.fullName || "").toLowerCase().includes(term) ||
-        (user.email || "").toLowerCase().includes(term) ||
-        (user.fitnessGoal || "").toLowerCase().includes(term) ||
-        (user.fitnessLevel || "").toLowerCase().includes(term)
-    );
-  }, [users, searchTerm]);
-
-  // Xóa user
-  const handleDeleteUser = async (user: UserItem) => {
-    const displayName = user.fullName || user.email || "this user";
-    if (!confirm(`Are you sure you want to delete ${displayName}?`)) return;
-
+  const handleDelete = async () => {
+    if (!pendingDelete) return;
     try {
-      await deleteUserMutation.mutateAsync(user.id);
-      toast.success("User deleted successfully");
-      if (selectedUser?.id === user.id) {
-        setSelectedUser(null);
-      }
-    } catch (err: any) {
-      console.error("Error deleting user:", err);
-      toast.error(err.message || "Failed to delete user");
+      await deleteUserMutation.mutateAsync(pendingDelete.id);
+      toast.success(t("admin.users.deleteSuccess"));
+      if (selectedUser?.id === pendingDelete.id) setSelectedUser(null);
+      setPendingDelete(null);
+    } catch (err) {
+      toast.error(
+        (err as Error)?.message || t("admin.users.deleteFailed"),
+      );
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
-          <p className="text-muted-foreground">Loading users...</p>
-        </div>
-      </div>
-    );
-  }
+  const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0;
+  const to = data ? Math.min(data.page * data.limit, data.total) : 0;
 
-  if (isError && users.length === 0) {
-    return (
-      <div className="flex min-h-screen bg-background">
-        <AdminSidebar />
-        <main className="flex-1">
-          <div className="p-8">
-            <Card className="p-8 text-center max-w-lg mx-auto mt-20">
-              <h2 className="text-2xl font-bold mb-4">Unable to Load Users</h2>
-              <p className="text-muted-foreground mb-6">
-                {(error as Error)?.message || "Failed to load users from server."}
-              </p>
-              <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
-                <RefreshCw className="w-4 h-4" /> Try Again
-              </Button>
-            </Card>
-          </div>
-        </main>
-      </div>
-    );
-  }
+  const statusLabel = (status: "active" | "inactive" | "never") =>
+    t(`admin.users.status.${status}` as TranslationKey);
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar />
+    <div>
+      <AdminPageHeader
+        title={t("admin.users.title")}
+        description={t("admin.users.subtitle")}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+            />
+            {t("admin.common.refresh")}
+          </Button>
+        }
+      />
 
-      <main className="flex-1">
-        <div className="p-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold">Users Management</h1>
-            <p className="text-muted-foreground mt-2">
-              Manage all member profiles, account roles and training activity
+      {isError && users.length === 0 ? (
+        <AdminErrorState
+          message={(error as Error)?.message}
+          onRetry={() => refetch()}
+          className="mx-auto max-w-xl"
+        />
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-border/60 p-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder={t("admin.users.searchPlaceholder")}
+                  className="pl-9"
+                  aria-label={t("admin.common.search")}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  value={role}
+                  onValueChange={setRole}
+                >
+                  <SelectTrigger className="w-full sm:w-[150px]" aria-label={t("admin.users.filterRole")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterRole")}: {t("admin.common.all")}
+                    </SelectItem>
+                    <SelectItem value="admin">{t("admin.role.admin")}</SelectItem>
+                    <SelectItem value="user">{t("admin.role.user")}</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={fitnessGoal}
+                  onValueChange={setFitnessGoal}
+                >
+                  <SelectTrigger className="w-full sm:w-[150px]" aria-label={t("admin.users.filterGoal")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterGoal")}: {t("admin.common.all")}
+                    </SelectItem>
+                    {GOAL_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(GOAL_KEYS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={fitnessLevel}
+                  onValueChange={setFitnessLevel}
+                >
+                  <SelectTrigger className="w-full sm:w-[150px]" aria-label={t("admin.users.filterLevel")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterLevel")}: {t("admin.common.all")}
+                    </SelectItem>
+                    {LEVEL_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(LEVEL_KEYS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={sort} onValueChange={setSort}>
+                  <SelectTrigger className="w-full sm:w-[170px]" aria-label={t("admin.users.sortBy")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SORT_VALUES.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.key)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {hasActiveFilters && (
+                  <Button variant="ghost" size="sm" onClick={clearFilters}>
+                    {t("admin.common.clearFilters")}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {data
+                ? t("admin.common.showing", {
+                    from,
+                    to,
+                    total: formatNumber(data.total, locale),
+                  })
+                : t("admin.common.loading")}
             </p>
           </div>
 
-          {/* Search Bar */}
-          <Card className="p-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Search className="w-5 h-5 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, email, fitness goal or level..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
-              <p className="text-sm text-muted-foreground whitespace-nowrap">
-                {filteredUsers.length} / {users.length} users
-              </p>
+          {isLoading ? (
+            <AdminTableSkeleton rows={PAGE_SIZE} cols={6} />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("admin.users.col.user")}</TableHead>
+                    <TableHead>{t("admin.users.col.role")}</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      {t("admin.users.col.goal")}
+                    </TableHead>
+                    <TableHead className="text-center">
+                      {t("admin.users.col.sessions")}
+                    </TableHead>
+                    <TableHead className="hidden lg:table-cell">
+                      {t("admin.users.col.program")}
+                    </TableHead>
+                    <TableHead className="hidden xl:table-cell">
+                      {t("admin.users.col.lastActive")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t("admin.common.actions")}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="p-0">
+                        <AdminEmptyState
+                          icon={UsersIcon}
+                          title={t("admin.users.emptyTitle")}
+                          description={t("admin.users.emptyDescription")}
+                          action={
+                            hasActiveFilters ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={clearFilters}
+                              >
+                                {t("admin.common.clearFilters")}
+                              </Button>
+                            ) : undefined
+                          }
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    users.map((user) => {
+                      const status = statusOf(user);
+                      const roleValue = user.role || user.account?.role || "user";
+                      return (
+                        <TableRow key={user.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary-strong">
+                                {(user.fullName || user.email || "U")
+                                  .charAt(0)
+                                  .toUpperCase()}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold">
+                                  {user.fullName || t("admin.common.notAvailable")}
+                                </p>
+                                <p className="truncate text-xs text-muted-foreground">
+                                  {user.email}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                roleValue === "admin"
+                                  ? "bg-primary/15 text-primary-strong"
+                                  : "bg-secondary text-secondary-foreground"
+                              }`}
+                            >
+                              {t(ROLE_KEYS[roleValue] || "admin.role.user")}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            {user.fitnessGoal ? (
+                              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                                {GOAL_KEYS[user.fitnessGoal]
+                                  ? t(GOAL_KEYS[user.fitnessGoal])
+                                  : user.fitnessGoal}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-center font-semibold">
+                            {formatNumber(user.workoutsSessions || 0, locale)}
+                          </TableCell>
+                          <TableCell className="hidden max-w-[200px] truncate lg:table-cell">
+                            {user.currentProgram ? (
+                              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary-strong">
+                                {user.currentProgram}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="hidden xl:table-cell">
+                            <div className="flex flex-col">
+                              <span className="text-sm">
+                                {user.lastActive
+                                  ? formatRelativeTime(user.lastActive, locale)
+                                  : t("admin.common.never")}
+                              </span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {t(`admin.users.status.${status}` as TranslationKey)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setSelectedUser(user)}
+                                aria-label={t("admin.common.view")}
+                                title={t("admin.common.view")}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setPendingDelete(user)}
+                                aria-label={t("admin.common.delete")}
+                                title={t("admin.common.delete")}
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3 border-t border-border/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">
+              {data
+                ? t("admin.common.pageOf", {
+                    page: data.page,
+                    total: data.totalPages,
+                  })
+                : ""}
+            </p>
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => refetch()}
-                disabled={isFetching}
-                className="flex items-center gap-1.5"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={!data || data.page <= 1 || isFetching}
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`}
-                />
-                Refresh
+                <ChevronLeft className="mr-1 h-4 w-4" />
+                {t("admin.common.previous")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setPage((current) =>
+                    Math.min(data?.totalPages ?? current, current + 1),
+                  )
+                }
+                disabled={
+                  !data || data.page >= data.totalPages || isFetching
+                }
+              >
+                {t("admin.common.next")}
+                <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </div>
-          </Card>
+          </div>
+        </Card>
+      )}
 
-          {/* Users Table */}
-          <Card className="overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Fitness Goal</TableHead>
-                  <TableHead>Sessions</TableHead>
-                  <TableHead>Current Program</TableHead>
-                  <TableHead>Last Active</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUsers.length > 0 ? (
-                  filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-semibold">{user.fullName || "N/A"}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs font-medium uppercase ${
-                            user.account?.role === "admin"
-                              ? "bg-primary/20 text-primary-strong border border-primary/40"
-                              : "bg-secondary text-secondary-foreground border border-border"
-                          }`}
-                        >
-                          {user.account?.role || "user"}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {user.fitnessGoal ? (
-                          <span className="px-2 py-0.5 rounded bg-muted text-xs capitalize">
-                            {user.fitnessGoal.replace("-", " ")}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {user.workoutsSessions || 0}
-                      </TableCell>
-                      <TableCell>
-                        {user.currentProgram ? (
-                          <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary-strong text-xs font-medium">
-                            {user.currentProgram}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {user.lastActive
-                          ? new Date(user.lastActive).toLocaleDateString()
-                          : "N/A"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedUser(user)}
-                            title="View user details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeleteUser(user)}
-                            disabled={deleteUserMutation.isPending}
-                            title="Delete user"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No users found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </Card>
-
-          {/* User Details Modal */}
+      {/* Detail modal */}
+      <Dialog
+        open={Boolean(selectedUser)}
+        onOpenChange={(open) => !open && setSelectedUser(null)}
+      >
+        <DialogContent className="max-w-lg">
           {selectedUser && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-              <Card className="w-full max-w-lg">
-                <div className="p-6">
-                  <div className="flex items-center justify-between mb-6 pb-2 border-b border-border">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary-strong font-bold">
-                        {selectedUser.fullName
-                          ? selectedUser.fullName.charAt(0).toUpperCase()
-                          : "U"}
-                      </div>
-                      <div>
-                        <h2 className="text-xl font-bold">
-                          {selectedUser.fullName}
-                        </h2>
-                        <p className="text-xs text-muted-foreground">
-                          {selectedUser.email}
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedUser(null)}
-                      className="h-8 w-8 p-0"
-                    >
-                      ✕
-                    </Button>
-                  </div>
+            <>
+              <DialogHeader>
+                <DialogTitle>{t("admin.users.detail.title")}</DialogTitle>
+                <DialogDescription className="sr-only">
+                  {t("admin.users.detail.title")}
+                </DialogDescription>
+              </DialogHeader>
 
-                  <div className="space-y-4">
-                    {/* User ID */}
-                    <div className="bg-muted/40 p-2.5 rounded-md">
-                      <p className="text-xs text-muted-foreground uppercase font-semibold">
-                        Account ID
-                      </p>
-                      <p className="font-mono text-xs mt-0.5">{selectedUser.id}</p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Role
-                        </p>
-                        <span
-                          className={`inline-block mt-1 px-2.5 py-0.5 rounded text-xs font-semibold uppercase ${
-                            selectedUser.account?.role === "admin"
-                              ? "bg-primary/20 text-primary-strong border border-primary/40"
-                              : "bg-secondary text-secondary-foreground border border-border"
-                          }`}
-                        >
-                          {selectedUser.account?.role || "user"}
-                        </span>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Fitness Level
-                        </p>
-                        <p className="font-semibold text-sm capitalize mt-1">
-                          {selectedUser.fitnessLevel || "Not set"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Height / Weight
-                        </p>
-                        <p className="font-semibold text-sm mt-1">
-                          {selectedUser.height ? `${selectedUser.height} cm` : "-"} /{" "}
-                          {selectedUser.weight ? `${selectedUser.weight} kg` : "-"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Fitness Goal
-                        </p>
-                        <p className="font-semibold text-sm capitalize mt-1">
-                          {selectedUser.fitnessGoal
-                            ? selectedUser.fitnessGoal.replace("-", " ")
-                            : "Not set"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Workout Sessions
-                        </p>
-                        <p className="font-semibold text-sm mt-1">
-                          {selectedUser.workoutsSessions || 0} sessions
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Current Program
-                        </p>
-                        <p className="font-semibold text-sm mt-1">
-                          {selectedUser.currentProgram || "No active program"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {selectedUser.lastActive && (
-                      <div>
-                        <p className="text-xs text-muted-foreground font-medium">
-                          Last Active
-                        </p>
-                        <p className="font-semibold text-sm mt-1">
-                          {new Date(selectedUser.lastActive).toLocaleDateString()}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex gap-3 mt-6 pt-4 border-t border-border">
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setSelectedUser(null)}
-                    >
-                      Close
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="flex-1"
-                      onClick={() => {
-                        handleDeleteUser(selectedUser);
-                      }}
-                      disabled={deleteUserMutation.isPending}
-                    >
-                      Delete User
-                    </Button>
-                  </div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-lg font-bold text-primary-strong">
+                  {(selectedUser.fullName || selectedUser.email || "U")
+                    .charAt(0)
+                    .toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-semibold">
+                    {selectedUser.fullName ||
+                      t("admin.common.notAvailable")}
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {selectedUser.email}
+                  </p>
                 </div>
-              </Card>
-            </div>
+                <span
+                  className={`ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    statusOf(selectedUser) === "active"
+                      ? "bg-emerald-500/12 text-emerald-700"
+                      : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {statusLabel(statusOf(selectedUser))}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.col.role")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {t(
+                      ROLE_KEYS[
+                        selectedUser.role ||
+                          selectedUser.account?.role ||
+                          "user"
+                      ] || "admin.role.user",
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.fitnessLevel")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedUser.fitnessLevel
+                      ? t(
+                          LEVEL_KEYS[selectedUser.fitnessLevel] ??
+                            "admin.common.notAvailable",
+                        )
+                      : t("admin.users.detail.notSet")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.fitnessGoal")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedUser.fitnessGoal
+                      ? t(
+                          GOAL_KEYS[selectedUser.fitnessGoal] ??
+                            "admin.common.notAvailable",
+                        )
+                      : t("admin.users.detail.notSet")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.body")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedUser.height ? `${selectedUser.height} cm` : "—"} /{" "}
+                    {selectedUser.weight ? `${selectedUser.weight} kg` : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.sessions")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {formatNumber(
+                      selectedUser.workoutsSessions || 0,
+                      locale,
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.joined")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {formatDate(selectedUser.createdAt, locale)}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.program")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedUser.currentProgram ||
+                      t("admin.users.detail.noProgram")}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("admin.users.detail.lastActive")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedUser.lastActive
+                      ? `${formatRelativeTime(
+                          selectedUser.lastActive,
+                          locale,
+                        )} · ${formatDate(selectedUser.lastActive, locale)}`
+                      : t("admin.common.never")}
+                  </p>
+                </div>
+                <div className="col-span-2 rounded-lg bg-muted/40 p-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("admin.users.detail.accountId")}
+                  </p>
+                  <p className="mt-0.5 break-all font-mono text-xs">
+                    {selectedUser.id}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedUser(null)}
+                >
+                  {t("admin.common.close")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => setPendingDelete(selectedUser)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {t("admin.users.detail.delete")}
+                </Button>
+              </div>
+            </>
           )}
-        </div>
-      </main>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("admin.users.deleteTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.users.deleteDescription", {
+                name:
+                  pendingDelete?.fullName ||
+                  pendingDelete?.email ||
+                  t("admin.common.unknownUser"),
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("admin.common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                handleDelete();
+              }}
+              disabled={deleteUserMutation.isPending}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {t("admin.common.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

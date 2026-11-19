@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { useState, useMemo } from 'react';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -21,9 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { isAdmin, getCurrentUser } from '@/lib/user-store';
+import { useI18n } from '@/components/providers/language-provider';
 import {
-  DollarSign,
   Edit,
   Save,
   X,
@@ -41,7 +39,7 @@ import {
 } from '@/hooks/usePricing';
 
 export default function AdminPricingPage() {
-  const router = useRouter();
+  const { t } = useI18n();
 
   // TanStack Query Hooks
   const {
@@ -59,14 +57,6 @@ export default function AdminPricingPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<ProgramPricingItem>>({});
   const [searchTerm, setSearchTerm] = useState('');
-
-  // Kiểm tra quyền admin
-  useEffect(() => {
-    const user = getCurrentUser();
-    if (!user || !isAdmin()) {
-      router.push('/login');
-    }
-  }, [router]);
 
   // Tìm kiếm theo tên hoặc cấp độ
   const filteredPricings = useMemo(() => {
@@ -114,74 +104,55 @@ export default function AdminPricingPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen bg-background">
-        <AdminSidebar />
-        <main className="flex-1 flex items-center justify-center min-h-screen">
-          <div className="flex items-center gap-3">
-            <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
-            <p className="text-muted-foreground">Loading pricing data...</p>
-          </div>
-        </main>
+      <div className="flex items-center justify-center py-24">
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
+          <p className="text-muted-foreground">Loading pricing data...</p>
+        </div>
       </div>
     );
   }
 
   if (isError && pricings.length === 0) {
     return (
-      <div className="flex min-h-screen bg-background">
-        <AdminSidebar />
-        <main className="flex-1">
-          <div className="p-8">
-            <Card className="p-8 text-center max-w-lg mx-auto mt-20">
-              <h2 className="text-2xl font-bold mb-4">Unable to Load Pricing</h2>
-              <p className="text-muted-foreground mb-6">
-                {(error as Error)?.message ||
-                  'Failed to load pricing data from server.'}
-              </p>
-              <Button
-                onClick={() => refetch()}
-                className="flex items-center gap-2 mx-auto"
-              >
-                <RefreshCw className="w-4 h-4" /> Try Again
-              </Button>
-            </Card>
-          </div>
-        </main>
+      <div className="mx-auto max-w-lg py-16">
+        <Card className="p-8 text-center">
+          <h2 className="text-2xl font-bold mb-4">Unable to Load Pricing</h2>
+          <p className="text-muted-foreground mb-6">
+            {(error as Error)?.message ||
+              'Failed to load pricing data from server.'}
+          </p>
+          <Button
+            onClick={() => refetch()}
+            className="flex items-center gap-2 mx-auto"
+          >
+            <RefreshCw className="w-4 h-4" /> Try Again
+          </Button>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar />
-
-      <main className="flex-1">
-        <div className="p-8 max-w-7xl mx-auto">
-          {/* Page header */}
-          <div className="mb-8 flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <DollarSign className="w-8 h-8 text-primary-strong" />
-                <h1 className="text-3xl font-bold">Pricing Management</h1>
-              </div>
-              <p className="text-muted-foreground">
-                Configure program pricing tier, purchase costs, and AI
-                monitoring subscription fees
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="flex items-center gap-1.5"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`}
-              />
-              Refresh
-            </Button>
-          </div>
+    <div>
+      <AdminPageHeader
+        title={t('admin.pricing.title')}
+        description={t('admin.pricing.subtitle')}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`}
+            />
+            {t('admin.common.refresh')}
+          </Button>
+        }
+      />
 
           {/* Search Bar */}
           <Card className="p-4 mb-6">
@@ -431,8 +402,6 @@ export default function AdminPricingPage() {
               </div>
             </CardContent>
           </Card>
-        </div>
-      </main>
     </div>
   );
 }

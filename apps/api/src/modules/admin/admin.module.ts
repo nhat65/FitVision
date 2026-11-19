@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { Enrollment } from '@/entities/enrollment.entity';
 import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
+import { Payment } from '@/entities/payment.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
 import { Subscription } from '@/entities/subscription.entity';
 import { UserProfile } from '@/entities/user-profile.entity';
@@ -21,6 +22,7 @@ import { AdminService } from './admin.service';
       EnrollmentSession,
       PlanExercise,
       Subscription,
+      Payment,
     ]),
     JwtModule.register({}),
   ],

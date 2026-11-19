@@ -20,9 +20,10 @@ export interface UserItem {
   fitnessGoal?: string;
   accountId?: string;
   account?: UserAccount;
+  role?: string;
   createdAt?: string;
   updatedAt?: string;
-  lastActive?: string | Date;
+  lastActive?: string | Date | null;
   workoutsSessions?: number;
   currentProgram?: string | null;
 }
@@ -53,31 +54,74 @@ export interface ChangePasswordInput {
   newPassword: string;
 }
 
-// 1. Hook lấy danh sách tất cả users (dành cho Admin)
-export function useUsers() {
-  return useQuery<UserItem[]>({
-    queryKey: ['users'],
+// 1. Hook lấy danh sách users (dành cho Admin, phân trang + lọc server-side)
+export interface UserListParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: string;
+  fitnessGoal?: string;
+  fitnessLevel?: string;
+  sort?: string;
+}
+
+export interface UserListResponse {
+  items: UserItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+function mapUser(u: any): UserItem {
+  return {
+    id: u.id || u.userId,
+    fullName: u.fullName || u.userName || 'N/A',
+    name: u.fullName || u.userName || 'N/A',
+    email: u.account?.email || u.email || 'N/A',
+    weight: u.weight,
+    height: u.height,
+    avatarUrl: u.avatarUrl,
+    dateOfBirth: u.dateOfBirth,
+    fitnessLevel: u.fitnessLevel,
+    fitnessGoal: u.fitnessGoal,
+    accountId: u.accountId || u.account?.id,
+    account: u.account,
+    role: u.role || u.account?.role,
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+    lastActive: u.lastActive || null,
+    workoutsSessions: u.workoutsSessions || 0,
+    currentProgram: u.currentProgram || null,
+  };
+}
+
+export function useUsers(params: UserListParams = {}) {
+  const searchParams = new URLSearchParams();
+  searchParams.set('page', String(params.page ?? 1));
+  searchParams.set('limit', String(params.limit ?? 20));
+  if (params.search?.trim()) searchParams.set('search', params.search.trim());
+  if (params.role) searchParams.set('role', params.role);
+  if (params.fitnessGoal) searchParams.set('fitnessGoal', params.fitnessGoal);
+  if (params.fitnessLevel)
+    searchParams.set('fitnessLevel', params.fitnessLevel);
+  if (params.sort) searchParams.set('sort', params.sort);
+
+  return useQuery<UserListResponse>({
+    queryKey: ['users', 'list', params],
     queryFn: async () => {
-      const users = await fetchApi<any[]>('/users');
-      return (users || []).map((u: any) => ({
-        id: u.id || u.userId,
-        fullName: u.fullName || u.userName || 'N/A',
-        name: u.fullName || u.userName || 'N/A',
-        email: u.account?.email || u.email || 'N/A',
-        weight: u.weight,
-        height: u.height,
-        avatarUrl: u.avatarUrl,
-        dateOfBirth: u.dateOfBirth,
-        fitnessLevel: u.fitnessLevel,
-        fitnessGoal: u.fitnessGoal,
-        account: u.account,
-        createdAt: u.createdAt,
-        updatedAt: u.updatedAt,
-        lastActive: u.lastActive || u.updatedAt || u.createdAt || new Date(),
-        workoutsSessions: u.workoutsSessions || 0,
-        currentProgram: u.currentProgram || null,
-      }));
+      const response = await fetchApi<UserListResponse>(
+        `/users?${searchParams.toString()}`,
+      );
+      return {
+        items: (response?.items || []).map(mapUser),
+        total: response?.total ?? 0,
+        page: response?.page ?? params.page ?? 1,
+        limit: response?.limit ?? params.limit ?? 20,
+        totalPages: response?.totalPages ?? 1,
+      };
     },
+    placeholderData: (previous) => previous,
   });
 }
 

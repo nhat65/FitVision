@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   UploadedFile,
   UseGuards,
@@ -20,6 +21,7 @@ import { UploadImageInterceptor } from '@/common/interceptors/upload-file.interc
 import { FileSizeValidationPipe } from '@/common/pipes/file-validation.pipe';
 import { UploadFolder } from '@/constants/upload.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ListUsersQueryDto } from './dto/list-users.query.dto';
 import { ProfileDto } from './dto/profile.dto';
 import { UsersService } from './users.service';
 
@@ -31,8 +33,8 @@ export class UsersController {
   @Get()
   @Roles(AccountRole.ADMIN)
   @UseGuards(RolesGuard)
-  async findAll() {
-    return this.usersService.findAll();
+  async findAll(@Query() query: ListUsersQueryDto) {
+    return this.usersService.findAll(query);
   }
 
   @Get('me')

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isAdmin, getCurrentUser } from "@/lib/user-store";
+import { useI18n } from "@/components/providers/language-provider";
 import {
   useExercises,
   useCreateExercise,
@@ -38,7 +37,7 @@ import { EditExerciseModal } from "./edit-exercise-modal";
 import { uploadVideoToCloudinary } from "@/lib/uploadVideo";
 
 export default function ExercisesManagement() {
-  const router = useRouter();
+  const { t } = useI18n();
 
   // TanStack Query Hooks
   const {
@@ -73,14 +72,6 @@ export default function ExercisesManagement() {
     videoFile: null as File | null,
     videoPreviewUrl: "",
   });
-
-  // Kiểm tra quyền Admin
-  useEffect(() => {
-    const user = getCurrentUser();
-    if (!user || !isAdmin()) {
-      router.push("/login");
-    }
-  }, [router]);
 
   // Cleanup preview url khi unmount
   useEffect(() => {
@@ -295,7 +286,7 @@ export default function ExercisesManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center py-24">
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
           <p className="text-muted-foreground">Loading exercises...</p>
@@ -306,47 +297,36 @@ export default function ExercisesManagement() {
 
   if (isError && exercises.length === 0) {
     return (
-      <div className="flex min-h-screen bg-background">
-        <AdminSidebar />
-        <main className="flex-1">
-          <div className="p-8">
-            <Card className="p-8 text-center max-w-lg mx-auto mt-20">
-              <h2 className="text-2xl font-bold mb-4">Unable to Load Exercises</h2>
-              <p className="text-muted-foreground mb-6">
-                {(error as Error)?.message || "Failed to load exercises from server."}
-              </p>
-              <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
-                <RefreshCw className="w-4 h-4" /> Try Again
-              </Button>
-            </Card>
-          </div>
-        </main>
+      <div className="mx-auto max-w-lg py-16">
+        <Card className="p-8 text-center">
+          <h2 className="text-2xl font-bold mb-4">Unable to Load Exercises</h2>
+          <p className="text-muted-foreground mb-6">
+            {(error as Error)?.message || "Failed to load exercises from server."}
+          </p>
+          <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
+            <RefreshCw className="w-4 h-4" /> Try Again
+          </Button>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar />
-
-      <main className="flex-1">
-        <div className="p-8">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-3xl font-bold">Exercises Management</h1>
-              <p className="text-muted-foreground mt-2">
-                Manage exercise library, instructions and demonstration videos
-              </p>
-            </div>
-            <Button
-              className="flex items-center gap-2"
-              onClick={() => setShowAddForm(!showAddForm)}
-            >
-              <Plus className="w-5 h-5" />
-              {showAddForm ? "Close Form" : "Add Exercise"}
-            </Button>
-          </div>
+    <div>
+      {/* Header */}
+      <AdminPageHeader
+        title={t("admin.exercises.title")}
+        description={t("admin.exercises.subtitle")}
+        actions={
+          <Button
+            className="flex items-center gap-2"
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
+            <Plus className="w-5 h-5" />
+            {showAddForm ? "Close Form" : "Add Exercise"}
+          </Button>
+        }
+      />
 
           {/* Add Exercise Form */}
           {showAddForm && (
@@ -780,9 +760,6 @@ export default function ExercisesManagement() {
               </Card>
             </div>
           )}
-        </div>
-      </main>
-
       <EditExerciseModal
         isOpen={!!editingExercise}
         exercise={editingExercise}

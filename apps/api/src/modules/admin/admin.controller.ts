@@ -16,6 +16,16 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  @Get('activity')
+  async getActivityTrend(@Query('days') days = 14) {
+    const parsed = Number(days);
+    const safeDays = Number.isFinite(parsed)
+      ? Math.min(Math.max(Math.trunc(parsed), 7), 90)
+      : 14;
+
+    return this.adminService.getActivityTrend(safeDays);
+  }
+
   @Get('analytics')
   getDashboard(
     @Query('activityLimit') activityLimit = 10,

@@ -3,29 +3,57 @@ import { fetchApi } from '@/lib/api';
 
 // --- Types ---
 
-export interface DashboardStats {
+export interface DashboardOverviewStats {
   totalUsers: number;
   activeUsers: number;
   totalPrograms: number;
   totalExercises: number;
   totalWorkoutsSessions: number;
+  newUsers7d: number;
+  newUsers30d: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+  engagedUsers30d: number;
 }
 
-export interface UserActivity {
-  userName: string;
-  email: string;
-  workoutsSessions: number;
-  lastActive: string;
+export type RecentActivityType =
+  | 'workout_completed'
+  | 'program_joined'
+  | 'program_completed'
+  | 'user_joined';
+
+export interface RecentActivityItem {
+  id: string;
+  userId: string | null;
+  fullName: string;
+  type: RecentActivityType;
+  details: string | null;
+  timestamp: string;
 }
 
-export interface ProgramStat {
+export interface TopProgram {
+  programId: string;
   programName: string;
   enrolledUsers: number;
+  completionRate: number;
 }
 
-export interface DashboardData extends DashboardStats {
-  recentActivity: UserActivity[];
-  topPrograms: ProgramStat[];
+export interface DashboardOverview {
+  stats: DashboardOverviewStats;
+  recentActivity: RecentActivityItem[];
+  topPrograms: TopProgram[];
+}
+
+export interface ActivityTrendPoint {
+  date: string;
+  sessions: number;
+}
+
+export interface ActivityTrend {
+  days: number;
+  totalSessions: number;
+  averagePerDay: number;
+  points: ActivityTrendPoint[];
 }
 
 // --- Analytics Types ---
@@ -68,9 +96,17 @@ export interface AnalyticsData {
 
 /** Lấy thống kê tổng quan admin dashboard */
 export function useAdminDashboard() {
-  return useQuery<DashboardData>({
+  return useQuery<DashboardOverview>({
     queryKey: ['admin', 'dashboard-stats'],
     queryFn: () => fetchApi('/admin/stats'),
+  });
+}
+
+/** Chuỗi hoạt động tập luyện theo ngày (mặc định 14 ngày) */
+export function useAdminActivity(days = 14) {
+  return useQuery<ActivityTrend>({
+    queryKey: ['admin', 'activity', days],
+    queryFn: () => fetchApi(`/admin/activity?days=${days}`),
   });
 }
 
@@ -81,9 +117,12 @@ export function useAdminAnalytics(params?: {
   exerciseLimit?: number;
 }) {
   const searchParams = new URLSearchParams();
-  if (params?.activityLimit != null) searchParams.set('activityLimit', String(params.activityLimit));
-  if (params?.programLimit != null) searchParams.set('programLimit', String(params.programLimit));
-  if (params?.exerciseLimit != null) searchParams.set('exerciseLimit', String(params.exerciseLimit));
+  if (params?.activityLimit != null)
+    searchParams.set('activityLimit', String(params.activityLimit));
+  if (params?.programLimit != null)
+    searchParams.set('programLimit', String(params.programLimit));
+  if (params?.exerciseLimit != null)
+    searchParams.set('exerciseLimit', String(params.exerciseLimit));
 
   const query = searchParams.toString();
   const url = query ? `/admin/analytics?${query}` : '/admin/analytics';
@@ -93,4 +132,3 @@ export function useAdminAnalytics(params?: {
     queryFn: () => fetchApi(url),
   });
 }
-

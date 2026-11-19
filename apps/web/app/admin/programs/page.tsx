@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { useRef, useState, useMemo } from "react";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isAdmin, getCurrentUser } from "@/lib/user-store";
+import { useI18n } from "@/components/providers/language-provider";
 import {
   Trash2,
   Eye,
@@ -99,7 +98,7 @@ interface NewProgram {
 }
 
 export default function ProgramsManagement() {
-  const router = useRouter();
+  const { t } = useI18n();
 
   // TanStack Query Hooks
   const {
@@ -204,14 +203,6 @@ export default function ProgramsManagement() {
     Saturday: false,
     Sunday: false,
   });
-
-  // Kiểm tra quyền Admin
-  useEffect(() => {
-    const user = getCurrentUser();
-    if (!user || !isAdmin()) {
-      router.push("/login");
-    }
-  }, [router]);
 
   // Lọc programs theo search term
   const filteredPrograms = useMemo(() => {
@@ -573,7 +564,7 @@ export default function ProgramsManagement() {
 
   if (loadingPrograms) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center py-24">
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
           <p className="text-muted-foreground">Loading programs...</p>
@@ -584,47 +575,36 @@ export default function ProgramsManagement() {
 
   if (isError && programs.length === 0) {
     return (
-      <div className="flex min-h-screen bg-background">
-        <AdminSidebar />
-        <main className="flex-1">
-          <div className="p-8">
-            <Card className="p-8 text-center max-w-lg mx-auto mt-20">
-              <h2 className="text-2xl font-bold mb-4">Unable to Load Programs</h2>
-              <p className="text-muted-foreground mb-6">
-                {(error as Error)?.message || "Failed to load workout programs from server."}
-              </p>
-              <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
-                <RefreshCw className="w-4 h-4" /> Try Again
-              </Button>
-            </Card>
-          </div>
-        </main>
+      <div className="mx-auto max-w-lg py-16">
+        <Card className="p-8 text-center">
+          <h2 className="text-2xl font-bold mb-4">Unable to Load Programs</h2>
+          <p className="text-muted-foreground mb-6">
+            {(error as Error)?.message || "Failed to load workout programs from server."}
+          </p>
+          <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
+            <RefreshCw className="w-4 h-4" /> Try Again
+          </Button>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar />
-
-      <main className="flex-1">
-        <div className="p-8">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-3xl font-bold">Workout Programs</h1>
-              <p className="text-muted-foreground mt-2">
-                Manage all workout programs, training schedules and assigned exercises
-              </p>
-            </div>
-            <Button
-              className="flex items-center gap-2"
-              onClick={() => setShowAddForm(!showAddForm)}
-            >
-              <Plus className="w-5 h-5" />
-              {showAddForm ? "Close Form" : "Add Program"}
-            </Button>
-          </div>
+    <div>
+      {/* Header */}
+      <AdminPageHeader
+        title={t("admin.programs.title")}
+        description={t("admin.programs.subtitle")}
+        actions={
+          <Button
+            className="flex items-center gap-2"
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
+            <Plus className="w-5 h-5" />
+            {showAddForm ? "Close Form" : "Add Program"}
+          </Button>
+        }
+      />
 
           {/* Add Program Form */}
           {showAddForm && (
@@ -1393,8 +1373,6 @@ export default function ProgramsManagement() {
               </Card>
             </div>
           )}
-        </div>
-      </main>
     </div>
   );
 }
