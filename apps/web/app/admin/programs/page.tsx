@@ -47,6 +47,7 @@ import {
 } from "@/hooks/usePrograms";
 import { useExercises } from "@/hooks/useExercises";
 import { uploadImageToCloudinary } from "@/lib/uploadImage";
+import { getProgramCover } from "@/lib/program-media";
 
 const DAYS_OF_WEEK = [
   "Monday",
@@ -1064,13 +1065,15 @@ export default function ProgramsManagement() {
               </TableHeader>
               <TableBody>
                 {filteredPrograms.length > 0 ? (
-                  filteredPrograms.map((program) => (
+                  filteredPrograms.map((program) => {
+                    const cover = getProgramCover(program);
+                    return (
                     <TableRow key={program.id}>
                       <TableCell className="font-semibold">
                         <div className="flex items-center gap-3">
-                          {program.imageUrl ? (
+                          {cover ? (
                             <img
-                              src={program.imageUrl}
+                              src={cover}
                               alt=""
                               className="h-9 w-14 shrink-0 rounded-md border border-border/70 object-cover"
                             />
@@ -1138,7 +1141,8 @@ export default function ProgramsManagement() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 ) : (
                   <TableRow>
                     <TableCell
