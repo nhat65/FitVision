@@ -34,9 +34,7 @@ import {
   RefreshCw,
   ImagePlus,
   Layers,
-  Gauge,
-  CalendarDays,
-  Images,
+  TriangleAlert,
   ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -112,46 +110,6 @@ function emptyDailyExercises(): Record<string, ScheduleExercise[]> {
   return Object.fromEntries(DAYS_OF_WEEK.map((day) => [day, []]));
 }
 
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone = "default",
-}: {
-  icon: typeof Layers;
-  label: string;
-  value: string | number;
-  hint?: string;
-  tone?: "default" | "primary";
-}) {
-  return (
-    <Card className="gap-0 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-h-[2.2em] text-[11px] font-semibold uppercase leading-snug tracking-wide text-muted-foreground sm:min-h-0">
-          {label}
-        </p>
-        <span
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9",
-            tone === "primary"
-              ? "bg-primary/15 text-primary-strong"
-              : "bg-secondary text-muted-foreground",
-          )}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-      </div>
-      <p className="mt-1 text-2xl font-bold leading-tight">{value}</p>
-      {hint && (
-        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground sm:line-clamp-1">
-          {hint}
-        </p>
-      )}
-    </Card>
-  );
-}
-
 export default function ProgramsManagement() {
   const { t, locale } = useI18n();
 
@@ -201,33 +159,16 @@ export default function ProgramsManagement() {
 
   const stats = useMemo(() => {
     const total = programs.length;
-    const withCover = programs.filter((p) => Boolean(p.imageUrl)).length;
-    const byDifficulty = {
-      beginner: 0,
-      intermediate: 0,
-      advanced: 0,
-    } as Record<string, number>;
-
-    programs.forEach((program) => {
-      if (byDifficulty[program.difficulty] !== undefined) {
-        byDifficulty[program.difficulty] += 1;
-      }
-    });
-
-    const top = Object.entries(byDifficulty).sort((a, b) => b[1] - a[1])[0];
-    const avgDays = total
-      ? Math.round(
-          programs.reduce((sum, p) => sum + (p.totalDays || 0), 0) / total,
-        )
-      : 0;
+    const premiumCount = programs.filter((p) => Boolean(p.isPremium)).length;
+    const missingExercises = programs.filter(
+      (p) => typeof p.exerciseCount === "number" && p.exerciseCount === 0,
+    ).length;
 
     return {
       total,
-      withCover,
-      byDifficulty,
-      topDifficulty: (top?.[0] ?? "beginner") as keyof typeof DIFFICULTY_KEYS,
-      topCount: top?.[1] ?? 0,
-      avgDays,
+      premiumCount,
+      freeCount: total - premiumCount,
+      missingExercises,
     };
   }, [programs]);
 
@@ -447,11 +388,7 @@ export default function ProgramsManagement() {
     return (
       <div>
         {header}
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Card key={index} className="h-[92px] animate-pulse bg-muted/40" />
-          ))}
-        </div>
+        <div className="mb-4 h-[46px] animate-pulse rounded-2xl bg-muted/40" />
         <Card className="overflow-hidden">
           <AdminTableSkeleton rows={5} cols={5} />
         </Card>
@@ -479,55 +416,34 @@ export default function ProgramsManagement() {
   const from = filteredPrograms.length ? 1 : 0;
   const to = filteredPrograms.length;
 
-  const difficultySummary = (
-    ["beginner", "intermediate", "advanced"] as const
-  )
-    .filter((level) => stats.byDifficulty[level] > 0)
-    .map(
-      (level) =>
-        `${stats.byDifficulty[level]} ${t(DIFFICULTY_KEYS[level]).toLowerCase()}`,
-    )
-    .join(" · ");
-
   return (
     <div>
       {header}
 
-      {/* KPI */}
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          icon={Layers}
-          label={t("admin.programs.stat.total")}
-          value={stats.total}
-          hint={difficultySummary}
-          tone="primary"
+      {/* Summary */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border/70 bg-card/80 px-4 py-3 shadow-sm">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Layers className="h-4 w-4 text-primary-strong" />
+          {t("admin.programs.summary.total", { count: stats.total })}
+        </span>
+        <span
+          className="hidden h-4 w-px bg-border sm:block"
+          aria-hidden="true"
         />
-        <StatTile
-          icon={Images}
-          label={t("admin.programs.stat.withCover")}
-          value={`${stats.withCover}/${stats.total}`}
-          hint={
-            stats.total - stats.withCover > 0
-              ? t("admin.programs.stat.withCoverHint", {
-                  missing: stats.total - stats.withCover,
-                })
-              : t("admin.programs.stat.allCovered")
-          }
-        />
-        <StatTile
-          icon={Gauge}
-          label={t("admin.programs.stat.topDifficulty")}
-          value={t(DIFFICULTY_KEYS[stats.topDifficulty])}
-          hint={t("admin.programs.stat.topDifficultyHint", {
-            count: stats.topCount,
+        <span className="text-sm text-muted-foreground">
+          {t("admin.programs.summary.pricing", {
+            premium: stats.premiumCount,
+            free: stats.freeCount,
           })}
-        />
-        <StatTile
-          icon={CalendarDays}
-          label={t("admin.programs.stat.avgDays")}
-          value={t("admin.programDetail.days", { count: stats.avgDays })}
-          hint={t("admin.programs.stat.avgDaysHint")}
-        />
+        </span>
+        {stats.missingExercises > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning sm:ml-auto">
+            <TriangleAlert className="h-3.5 w-3.5" />
+            {t("admin.programs.summary.missingExercises", {
+              count: stats.missingExercises,
+            })}
+          </span>
+        )}
       </div>
 
       <Card className="overflow-hidden">

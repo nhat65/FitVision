@@ -36,7 +36,10 @@ export class ProgramsService {
 
   async findAll() {
     try {
-      const plans = await this.workoutPlanRepository.find();
+      const plans = await this.workoutPlanRepository
+        .createQueryBuilder('plan')
+        .loadRelationCountAndMap('plan.exerciseCount', 'plan.planExercises')
+        .getMany();
       return {
         status: true,
         message: plans.length ? 'Get all programs successfully' : 'No program found',

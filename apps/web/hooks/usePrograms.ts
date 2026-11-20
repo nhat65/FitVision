@@ -37,6 +37,7 @@ export interface ProgramItem {
   createdBy?: string | null;
   updatedBy?: string | null;
   planExercises?: PlanExerciseItem[];
+  exerciseCount?: number;
   createdAt?: string;
   updatedAt?: string;
   enrolledUsers?: number;
