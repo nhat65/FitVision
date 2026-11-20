@@ -306,7 +306,7 @@ export function ProgramDetailDialog({
             {updatedAt &&
               t("admin.programDetail.updated", { date: updatedAt })}
           </p>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
+          <div className="flex flex-col gap-2 [&>button]:w-full sm:flex-row sm:flex-wrap sm:justify-end sm:[&>button]:w-auto">
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("admin.programDetail.close")}
             </Button>
