@@ -34,11 +34,27 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: '/dumbbell-icon.svg',
+        url: '/favicon.ico',
+        sizes: '16x16 32x32 48x48',
+        type: 'image/x-icon',
+      },
+      {
+        url: '/favicon.svg',
         type: 'image/svg+xml',
       },
+      {
+        url: '/icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
     ],
-    apple: '/dumbbell.png',
+    apple: [
+      {
+        url: '/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
   },
 };
 
