@@ -1,29 +1,35 @@
 "use client";
 
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useMemo, useState } from "react";
+import {
+  ChevronRight,
+  Dumbbell,
+  Eye,
+  Film,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
+import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/admin-states";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useI18n } from "@/components/providers/language-provider";
 import {
-  useExercises,
-  useCreateExercise,
-  useUpdateExercise,
-  useDeleteExercise,
-  type ExerciseItem,
-} from "@/hooks/useExercises";
-import {
-  Trash2,
-  Eye,
-  Plus,
-  Edit2,
-  Search,
-  Loader2,
-  Upload,
-  X,
-  RefreshCw,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -32,14 +38,42 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/components/ui/use-toast";
-import { EditExerciseModal } from "./edit-exercise-modal";
+import { useI18n } from "@/components/providers/language-provider";
+import {
+  useCreateExercise,
+  useDeleteExercise,
+  useExercises,
+  useUpdateExercise,
+  type ExerciseItem,
+} from "@/hooks/useExercises";
 import { uploadVideoToCloudinary } from "@/lib/uploadVideo";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/lib/i18n";
+import { ExerciseFormDialog, type ExerciseFormPayload } from "./exercise-form-dialog";
+import { ExerciseDetailDialog } from "./exercise-detail-dialog";
+import { DeleteExerciseDialog } from "./delete-exercise-dialog";
+import {
+  DIFFICULTY_KEYS,
+  DIFFICULTY_OPTIONS,
+  difficultyBadgeClass,
+} from "./exercise-form-ui";
+
+const SORT_OPTIONS = ["newest", "name", "usage"] as const;
+
+type SortOption = (typeof SORT_OPTIONS)[number];
+
+const SORT_KEYS: Record<SortOption, TranslationKey> = {
+  newest: "admin.exercises.sort.newest",
+  name: "admin.exercises.sort.name",
+  usage: "admin.exercises.sort.usage",
+};
+
+const NONE_MUSCLE = "__none__";
 
 export default function ExercisesManagement() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
-  // TanStack Query Hooks
   const {
     data: exercises = [],
     isLoading,
@@ -53,719 +87,613 @@ export default function ExercisesManagement() {
   const updateExerciseMutation = useUpdateExercise();
   const deleteExerciseMutation = useDeleteExercise();
 
-  // Local UI States
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedExercise, setSelectedExercise] = useState<ExerciseItem | null>(null);
-  const [editingExercise, setEditingExercise] = useState<ExerciseItem | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [muscleFilter, setMuscleFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
+  const [sort, setSort] = useState<SortOption>("newest");
+
+  const [detailExercise, setDetailExercise] = useState<ExerciseItem | null>(null);
+  const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
+  const [editingExercise, setEditingExercise] = useState<ExerciseItem | null>(
+    null,
+  );
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name?: string | null;
+    planCount?: number;
+  } | null>(null);
+
+  const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const videoInputRef = useRef<HTMLInputElement>(null);
 
-  // Form State cho tạo mới Exercise
-  const [newExercise, setNewExercise] = useState({
-    name: "",
-    description: "",
-    muscleGroup: "General",
-    difficulty: "intermediate",
-    instructions: "",
-    videoFile: null as File | null,
-    videoPreviewUrl: "",
-  });
+  const muscleGroups = useMemo(() => {
+    const groups = new Set<string>();
+    exercises.forEach((exercise) => {
+      const group = (exercise.muscleGroup || "").trim();
+      if (group) groups.add(group);
+    });
+    return [...groups].sort((a, b) => a.localeCompare(b, locale));
+  }, [exercises, locale]);
 
-  // Cleanup preview url khi unmount
-  useEffect(() => {
-    return () => {
-      if (newExercise.videoPreviewUrl) {
-        URL.revokeObjectURL(newExercise.videoPreviewUrl);
-      }
-    };
-  }, [newExercise.videoPreviewUrl]);
+  const hasUnassignedMuscle = useMemo(
+    () => exercises.some((exercise) => !(exercise.muscleGroup || "").trim()),
+    [exercises],
+  );
 
-  // Filter exercises theo tìm kiếm
+  const stats = useMemo(() => {
+    const total = exercises.length;
+    const withVideo = exercises.filter((exercise) => Boolean(exercise.videoUrl))
+      .length;
+    const used = exercises.filter((exercise) => (exercise.planCount ?? 0) > 0)
+      .length;
+    const missingInstructions = exercises.filter(
+      (exercise) => !(exercise.instructions || "").trim(),
+    ).length;
+
+    return { total, withVideo, used, missingInstructions };
+  }, [exercises]);
+
   const filteredExercises = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
-    if (!term) return exercises;
-    return exercises.filter(
-      (exercise) =>
+
+    const result = exercises.filter((exercise) => {
+      const matchesTerm =
+        !term ||
         (exercise.name || "").toLowerCase().includes(term) ||
         (exercise.muscleGroup || "").toLowerCase().includes(term) ||
-        (exercise.difficulty || "").toLowerCase().includes(term)
-    );
-  }, [exercises, searchTerm]);
+        (exercise.description || "").toLowerCase().includes(term) ||
+        (exercise.difficulty || "").toLowerCase().includes(term);
 
-  // Xử lý chọn video file
-  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const validTypes = [
-        "video/mp4",
-        "video/webm",
-        "video/ogg",
-        "video/quicktime",
-      ];
-      if (!validTypes.includes(file.type)) {
-        toast({
-          title: "Error",
-          description: "Please upload a valid video file (MP4, WebM, OGG, or MOV)",
-          variant: "destructive",
-        });
-        return;
+      const group = (exercise.muscleGroup || "").trim();
+      const matchesMuscle =
+        muscleFilter === "all" ||
+        (muscleFilter === NONE_MUSCLE ? !group : group === muscleFilter);
+
+      const matchesDifficulty =
+        difficultyFilter === "all" || exercise.difficulty === difficultyFilter;
+
+      return matchesTerm && matchesMuscle && matchesDifficulty;
+    });
+
+    return [...result].sort((a, b) => {
+      switch (sort) {
+        case "name":
+          return (a.name || "").localeCompare(b.name || "", locale);
+        case "usage":
+          return (b.planCount ?? 0) - (a.planCount ?? 0);
+        default:
+          return (
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime()
+          );
       }
+    });
+  }, [exercises, searchTerm, muscleFilter, difficultyFilter, sort, locale]);
 
-      if (file.size > 200 * 1024 * 1024) {
-        toast({
-          title: "Error",
-          description: "Video file size must be less than 200MB",
-          variant: "destructive",
-        });
-        return;
-      }
+  const hasActiveFilters =
+    Boolean(searchTerm) ||
+    muscleFilter !== "all" ||
+    difficultyFilter !== "all";
 
-      const previewUrl = URL.createObjectURL(file);
-      setNewExercise((prev) => ({
-        ...prev,
-        videoFile: file,
-        videoPreviewUrl: previewUrl,
-      }));
-    }
+  const clearFilters = () => {
+    setSearchTerm("");
+    setMuscleFilter("all");
+    setDifficultyFilter("all");
+    setSort("newest");
   };
 
-  // Xóa video đã chọn
-  const clearVideoFile = () => {
-    if (newExercise.videoPreviewUrl) {
-      URL.revokeObjectURL(newExercise.videoPreviewUrl);
-    }
-    setNewExercise((prev) => ({
-      ...prev,
-      videoFile: null,
-      videoPreviewUrl: "",
-    }));
-    if (videoInputRef.current) {
-      videoInputRef.current.value = "";
-    }
+  /* ------------------------------- Upload -------------------------------- */
+
+  const uploadVideo = async (file: File) => {
+    const toastId = "exercise-video";
+    toast.loading(t("admin.exercises.toast.uploadingVideo"), { id: toastId });
+    setUploadProgress(1);
+    const data = await uploadVideoToCloudinary(file, (percent) => {
+      setUploadProgress(percent);
+      toast.loading(
+        `${t("admin.exercises.toast.uploadingVideo")} ${percent}%`,
+        { id: toastId },
+      );
+    });
+    toast.success(t("admin.exercises.toast.uploadedVideo"), { id: toastId });
+    return data;
   };
 
-  // Thêm Exercise mới
-  const handleAddExercise = async () => {
-    if (!newExercise.name.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Exercise name is required",
-        variant: "destructive",
-      });
-      return;
-    }
+  /* ------------------------------- Create -------------------------------- */
 
+  const handleCreate = async (payload: ExerciseFormPayload) => {
     try {
-      setUploading(true);
-      let videoData: {
-        url: string;
-        publicId: string;
-        duration: number;
-      } | null = null;
+      setSaving(true);
+      const videoData = payload.videoFile
+        ? await uploadVideo(payload.videoFile)
+        : null;
 
-      // Bước 1: Upload video lên Cloudinary nếu có
-      if (newExercise.videoFile) {
-        videoData = await uploadVideoToCloudinary(
-          newExercise.videoFile,
-          (percent) => setUploadProgress(percent)
-        );
-      }
-
-      // Bước 2: Gọi mutation qua React Query
       await createExerciseMutation.mutateAsync({
-        name: newExercise.name.trim(),
-        description: newExercise.description.trim(),
-        muscleGroup: newExercise.muscleGroup,
-        difficulty: newExercise.difficulty,
-        instructions: newExercise.instructions.trim(),
+        name: payload.name,
+        description: payload.description,
+        muscleGroup: payload.muscleGroup,
+        difficulty: payload.difficulty,
+        instructions: payload.instructions,
         videoUrl: videoData?.url,
         videoPublicId: videoData?.publicId,
         videoDuration: videoData?.duration,
       });
 
-      toast({
-        title: "Success",
-        description: "Exercise created successfully!",
-      });
-
-      // Reset form
-      clearVideoFile();
-      setNewExercise({
-        name: "",
-        description: "",
-        muscleGroup: "General",
-        difficulty: "intermediate",
-        instructions: "",
-        videoFile: null,
-        videoPreviewUrl: "",
-      });
-      setShowAddForm(false);
+      toast.success(t("admin.exercises.toast.created"));
+      setFormMode(null);
     } catch (err: any) {
-      console.error("Add exercise error:", err);
-      toast({
-        title: "Error",
-        description: err.message || "Failed to create exercise. Please try again.",
-        variant: "destructive",
-      });
+      toast.dismiss("exercise-video");
+      toast.error(err?.message || t("admin.common.errorDescription"));
     } finally {
-      setUploading(false);
+      setSaving(false);
       setUploadProgress(0);
     }
   };
 
-  // Cập nhật Exercise
-  const handleUpdateExercise = async (id: string, data: any) => {
-    try {
-      setUploading(true);
-      let videoData: {
-        url: string;
-        publicId: string;
-        duration: number;
-      } | null = null;
+  /* -------------------------------- Update ------------------------------- */
 
-      if (data.videoFile) {
-        videoData = await uploadVideoToCloudinary(data.videoFile);
-      }
+  const handleUpdate = async (payload: ExerciseFormPayload) => {
+    if (!editingExercise) return;
+    try {
+      setSaving(true);
+      const videoData = payload.videoFile
+        ? await uploadVideo(payload.videoFile)
+        : null;
 
       await updateExerciseMutation.mutateAsync({
-        id,
-        name: data.name,
-        description: data.description,
-        muscleGroup: data.muscleGroup,
-        difficulty: data.difficulty,
-        instructions: data.instructions,
+        id: editingExercise.id,
+        name: payload.name,
+        description: payload.description,
+        muscleGroup: payload.muscleGroup,
+        difficulty: payload.difficulty,
+        instructions: payload.instructions,
         ...(videoData
           ? {
               videoUrl: videoData.url,
               videoPublicId: videoData.publicId,
               videoDuration: videoData.duration,
             }
-          : data.removeVideo
-          ? { videoUrl: "", videoPublicId: "" }
-          : {}),
+          : payload.removeVideo
+            ? { videoUrl: "", videoPublicId: "" }
+            : {}),
       });
 
-      toast({
-        title: "Success",
-        description: "Exercise updated successfully!",
-      });
+      toast.success(t("admin.exercises.toast.updated"));
+      setFormMode(null);
       setEditingExercise(null);
     } catch (err: any) {
-      console.error("Update exercise error:", err);
-      toast({
-        title: "Error",
-        description: err.message || "Failed to update exercise.",
-        variant: "destructive",
-      });
+      toast.dismiss("exercise-video");
+      toast.error(err?.message || t("admin.common.errorDescription"));
     } finally {
-      setUploading(false);
+      setSaving(false);
+      setUploadProgress(0);
     }
   };
 
-  // Xóa Exercise
-  const handleDeleteExercise = async (exercise: ExerciseItem) => {
-    if (confirm(`Are you sure you want to delete "${exercise.name}"?`)) {
-      try {
-        await deleteExerciseMutation.mutateAsync(exercise.id);
-        toast({
-          title: "Success",
-          description: `Exercise "${exercise.name}" deleted successfully`,
-        });
-      } catch (err: any) {
-        console.error("Delete exercise error:", err);
-        toast({
-          title: "Cannot Delete Exercise",
-          description: err.message || "Failed to delete exercise.",
-          variant: "destructive",
-        });
+  /* -------------------------------- Delete ------------------------------- */
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteExerciseMutation.mutateAsync(deleteTarget.id);
+      toast.success(t("admin.exercises.toast.deleted"));
+      if (detailExercise?.id === deleteTarget.id) setDetailExercise(null);
+      if (editingExercise?.id === deleteTarget.id) {
+        setEditingExercise(null);
+        setFormMode(null);
       }
+      setDeleteTarget(null);
+    } catch (err: any) {
+      toast.error(err?.message || t("admin.common.errorDescription"));
     }
   };
+
+  /* -------------------------------- Render ------------------------------- */
+
+  const header = (
+    <AdminPageHeader
+      title={t("admin.exercises.title")}
+      description={t("admin.exercises.subtitle")}
+      actions={
+        <>
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching || isLoading}
+          >
+            <RefreshCw
+              className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")}
+            />
+            {t("admin.exercises.refresh")}
+          </Button>
+          <Button
+            className="flex items-center gap-2"
+            onClick={() => {
+              setEditingExercise(null);
+              setFormMode("create");
+            }}
+          >
+            <Plus className="h-5 w-5" />
+            {t("admin.exercises.add")}
+          </Button>
+        </>
+      }
+    />
+  );
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
-          <p className="text-muted-foreground">Loading exercises...</p>
-        </div>
+      <div>
+        {header}
+        <div className="mb-4 h-[46px] animate-pulse rounded-2xl bg-muted/40" />
+        <Card className="overflow-hidden">
+          <AdminTableSkeleton rows={6} cols={5} />
+        </Card>
       </div>
     );
   }
 
   if (isError && exercises.length === 0) {
     return (
-      <div className="mx-auto max-w-lg py-16">
-        <Card className="p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Unable to Load Exercises</h2>
-          <p className="text-muted-foreground mb-6">
-            {(error as Error)?.message || "Failed to load exercises from server."}
-          </p>
-          <Button onClick={() => refetch()} className="flex items-center gap-2 mx-auto">
-            <RefreshCw className="w-4 h-4" /> Try Again
-          </Button>
-        </Card>
+      <div>
+        {header}
+        <AdminErrorState
+          title={t("admin.exercises.loadErrorTitle")}
+          message={
+            (error as Error)?.message ||
+            t("admin.exercises.loadErrorDescription")
+          }
+          onRetry={() => refetch()}
+          className="mx-auto max-w-lg"
+        />
       </div>
     );
   }
 
+  const from = filteredExercises.length ? 1 : 0;
+  const to = filteredExercises.length;
+
   return (
     <div>
-      {/* Header */}
-      <AdminPageHeader
-        title={t("admin.exercises.title")}
-        description={t("admin.exercises.subtitle")}
-        actions={
-          <Button
-            className="flex items-center gap-2"
-            onClick={() => setShowAddForm(!showAddForm)}
-          >
-            <Plus className="w-5 h-5" />
-            {showAddForm ? "Close Form" : "Add Exercise"}
-          </Button>
-        }
-      />
+      {header}
 
-          {/* Add Exercise Form */}
-          {showAddForm && (
-            <Card className="p-6 mb-6">
-              <h3 className="font-semibold mb-4 text-lg">Add New Exercise</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    Exercise Name *
-                  </label>
-                  <Input
-                    placeholder="e.g., Bench Press, Squat, Pull-up..."
-                    value={newExercise.name}
-                    onChange={(e) =>
-                      setNewExercise((prev) => ({ ...prev, name: e.target.value }))
-                    }
-                  />
-                </div>
+      {/* Summary */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border/70 bg-card/80 px-4 py-3 shadow-sm">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Dumbbell className="h-4 w-4 text-primary-strong" />
+          {t("admin.exercises.summary.total", { count: stats.total })}
+        </span>
+        <span
+          className="hidden h-4 w-px bg-border sm:block"
+          aria-hidden="true"
+        />
+        <span className="text-sm text-muted-foreground">
+          {t("admin.exercises.summary.meta", {
+            video: stats.withVideo,
+            used: stats.used,
+          })}
+        </span>
+        {stats.missingInstructions > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning sm:ml-auto">
+            <TriangleAlert className="h-3.5 w-3.5" />
+            {t("admin.exercises.summary.missingInstructions", {
+              count: stats.missingInstructions,
+            })}
+          </span>
+        )}
+      </div>
 
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Description</label>
-                  <textarea
-                    className="w-full p-2 border rounded-md bg-background min-h-20"
-                    placeholder="Describe the exercise..."
-                    value={newExercise.description}
-                    onChange={(e) =>
-                      setNewExercise((prev) => ({
-                        ...prev,
-                        description: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Muscle Group</label>
-                    <select
-                      className="w-full p-2 border rounded-md bg-background"
-                      value={newExercise.muscleGroup}
-                      onChange={(e) =>
-                        setNewExercise((prev) => ({
-                          ...prev,
-                          muscleGroup: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="General">General</option>
-                      <option value="Chest">Chest</option>
-                      <option value="Back">Back</option>
-                      <option value="Legs">Legs</option>
-                      <option value="Shoulders">Shoulders</option>
-                      <option value="Arms">Arms</option>
-                      <option value="Core">Core</option>
-                      <option value="Cardio">Cardio</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Difficulty</label>
-                    <select
-                      className="w-full p-2 border rounded-md bg-background"
-                      value={newExercise.difficulty}
-                      onChange={(e) =>
-                        setNewExercise((prev) => ({
-                          ...prev,
-                          difficulty: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="beginner">Beginner</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Instructions</label>
-                  <textarea
-                    className="w-full p-2 border rounded-md bg-background min-h-28"
-                    placeholder="Step-by-step instructions..."
-                    value={newExercise.instructions}
-                    onChange={(e) =>
-                      setNewExercise((prev) => ({
-                        ...prev,
-                        instructions: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-
-                {/* Video Upload Section */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    Demo Video (optional)
-                  </label>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <input
-                        ref={videoInputRef}
-                        type="file"
-                        accept="video/mp4,video/webm,video/ogg,video/quicktime"
-                        onChange={handleVideoFileChange}
-                        className="hidden"
-                        id="video-upload"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => videoInputRef.current?.click()}
-                        className="flex items-center gap-2"
-                      >
-                        <Upload className="w-4 h-4" />
-                        Choose Video File
-                      </Button>
-                      {newExercise.videoFile && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={clearVideoFile}
-                          className="text-red-500 hover:text-red-600"
-                        >
-                          <X className="w-4 h-4 mr-1" /> Remove
-                        </Button>
-                      )}
-                    </div>
-
-                    {newExercise.videoFile && (
-                      <div className="space-y-2">
-                        <p className="text-sm text-primary-strong">
-                          Selected: {newExercise.videoFile.name} (
-                          {(newExercise.videoFile.size / (1024 * 1024)).toFixed(2)} MB)
-                        </p>
-                        {newExercise.videoPreviewUrl && (
-                          <div className="relative aspect-video max-w-md rounded-lg overflow-hidden bg-black">
-                            <video
-                              src={newExercise.videoPreviewUrl}
-                              controls
-                              className="absolute inset-0 w-full h-full"
-                              controlsList="nodownload"
-                            >
-                              Your browser does not support the video tag.
-                            </video>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {uploading && uploadProgress > 0 && (
-                      <div className="space-y-1">
-                        <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-primary h-full transition-all duration-300"
-                            style={{ width: `${uploadProgress}%` }}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Uploading video: {uploadProgress}%
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <Button
-                    onClick={handleAddExercise}
-                    disabled={uploading || createExerciseMutation.isPending}
-                  >
-                    {uploading || createExerciseMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      "Save Exercise"
-                    )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      clearVideoFile();
-                      setShowAddForm(false);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {/* Search Bar */}
-          <Card className="p-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Search className="w-5 h-5 text-muted-foreground" />
+      <Card className="overflow-hidden">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-border/60 p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by exercise name, muscle group or difficulty..."
+                placeholder={t("admin.exercises.searchPlaceholder")}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
+                onChange={(event) => setSearchTerm(event.target.value)}
+                className="pl-9"
+                aria-label={t("admin.common.search")}
               />
-              <p className="text-sm text-muted-foreground whitespace-nowrap">
-                {filteredExercises.length} / {exercises.length} exercises
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => refetch()}
-                disabled={isFetching}
-                className="flex items-center gap-1.5"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
-                Refresh
-              </Button>
             </div>
-          </Card>
 
-          {/* Exercises Table */}
-          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={muscleFilter} onValueChange={setMuscleFilter}>
+                <SelectTrigger
+                  className="w-full sm:w-[190px]"
+                  aria-label={t("admin.exercises.filterMuscle")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {t("admin.exercises.filterMuscle")}:{" "}
+                    {t("admin.common.all")}
+                  </SelectItem>
+                  {muscleGroups.map((group) => (
+                    <SelectItem key={group} value={group}>
+                      {group}
+                    </SelectItem>
+                  ))}
+                  {hasUnassignedMuscle && (
+                    <SelectItem value={NONE_MUSCLE}>
+                      {t("admin.exercises.muscleNone")}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={difficultyFilter}
+                onValueChange={setDifficultyFilter}
+              >
+                <SelectTrigger
+                  className="w-full sm:w-[168px]"
+                  aria-label={t("admin.exercises.filterDifficulty")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {t("admin.exercises.filterDifficulty")}:{" "}
+                    {t("admin.common.all")}
+                  </SelectItem>
+                  {DIFFICULTY_OPTIONS.map((level) => (
+                    <SelectItem key={level} value={level}>
+                      {t(DIFFICULTY_KEYS[level])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={sort}
+                onValueChange={(value) => setSort(value as SortOption)}
+              >
+                <SelectTrigger
+                  className="w-full sm:w-[180px]"
+                  aria-label={t("admin.exercises.sortBy")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {t(SORT_KEYS[option])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  {t("admin.common.clearFilters")}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            {filteredExercises.length === 0
+              ? t("admin.exercises.empty")
+              : t("admin.common.showing", {
+                  from,
+                  to,
+                  total: exercises.length,
+                })}
+          </p>
+        </div>
+
+        {filteredExercises.length === 0 ? (
+          <AdminEmptyState
+            title={
+              hasActiveFilters
+                ? t("admin.exercises.empty")
+                : t("admin.exercises.emptyTitle")
+            }
+            description={
+              hasActiveFilters
+                ? t("admin.exercises.emptyDescription")
+                : t("admin.exercises.emptyCreate")
+            }
+            className="border-0 bg-transparent shadow-none"
+            action={
+              hasActiveFilters ? (
+                <Button variant="outline" onClick={clearFilters}>
+                  {t("admin.common.clearFilters")}
+                </Button>
+              ) : (
+                <Button onClick={() => setFormMode("create")}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  {t("admin.exercises.add")}
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Exercise Name</TableHead>
-                  <TableHead>Muscle Group</TableHead>
-                  <TableHead>Difficulty</TableHead>
-                  <TableHead>Video Demo</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("admin.exercises.col.name")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    {t("admin.exercises.col.muscle")}
+                  </TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    {t("admin.exercises.col.difficulty")}
+                  </TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {t("admin.exercises.col.video")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {t("admin.exercises.col.used")}
+                  </TableHead>
+                  <TableHead className="hidden xl:table-cell">
+                    {t("admin.exercises.col.updated")}
+                  </TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">
+                    {t("admin.exercises.col.actions")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredExercises.length > 0 ? (
-                  filteredExercises.map((exercise) => (
-                    <TableRow key={exercise.id}>
-                      <TableCell className="font-semibold">
-                        {exercise.name}
-                      </TableCell>
-                      <TableCell>
-                        <span className="px-2 py-1 bg-muted rounded-md text-sm">
-                          {exercise.muscleGroup || "General"}
+                {filteredExercises.map((exercise) => (
+                  <TableRow
+                    key={exercise.id}
+                    className="cursor-pointer"
+                    onClick={() => setDetailExercise(exercise)}
+                  >
+                    <TableCell className="font-semibold">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-muted-foreground">
+                          <Dumbbell className="h-4 w-4" />
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`px-2 py-1 rounded-md text-sm ${
-                            exercise.difficulty === "beginner"
-                              ? "bg-success/15 text-success border border-success/30"
-                              : exercise.difficulty === "intermediate"
-                              ? "bg-warning/15 text-warning border border-warning/30"
-                              : "bg-destructive/10 text-destructive border border-destructive/30"
-                          }`}
-                        >
-                          {exercise.difficulty}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {exercise.videoUrl ? (
-                          <span className="text-xs text-primary-strong font-medium">Available</span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">None</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedExercise(exercise)}
-                            title="View details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditingExercise(exercise)}
-                            title="Edit exercise"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeleteExercise(exercise)}
-                            disabled={deleteExerciseMutation.isPending}
-                            title="Delete exercise"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 font-semibold sm:line-clamp-1">
+                            {exercise.name || "—"}
+                          </p>
+                          {exercise.description && (
+                            <p className="mt-0.5 hidden max-w-md truncate text-xs font-normal text-muted-foreground sm:block">
+                              {exercise.description}
+                            </p>
+                          )}
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No exercises found
+                        <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground sm:hidden" />
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {exercise.muscleGroup || t("admin.exercises.muscleNone")}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold",
+                          difficultyBadgeClass(exercise.difficulty),
+                        )}
+                      >
+                        {t(
+                          DIFFICULTY_KEYS[
+                            (exercise.difficulty ||
+                              "beginner") as keyof typeof DIFFICULTY_KEYS
+                          ] ?? DIFFICULTY_KEYS.beginner,
+                        )}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      {exercise.videoUrl ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-strong">
+                          <Film className="h-3.5 w-3.5" />
+                          {t("admin.exercises.video.yes")}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          {t("admin.exercises.video.no")}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground xl:table-cell">
+                      {t("admin.exercises.usedIn", {
+                        count: exercise.planCount ?? 0,
+                      })}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground xl:table-cell">
+                      {formatDate(exercise.updatedAt, locale)}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <div
+                        className="flex items-center justify-end gap-1.5"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => setDetailExercise(exercise)}
+                          title={t("admin.exercises.view")}
+                          aria-label={t("admin.exercises.view")}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => {
+                            setEditingExercise(exercise);
+                            setFormMode("edit");
+                          }}
+                          title={t("admin.exercises.edit")}
+                          aria-label={t("admin.exercises.edit")}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() =>
+                            setDeleteTarget({
+                              id: exercise.id,
+                              name: exercise.name,
+                              planCount: exercise.planCount ?? 0,
+                            })
+                          }
+                          disabled={deleteExerciseMutation.isPending}
+                          title={t("admin.exercises.delete")}
+                          aria-label={t("admin.exercises.delete")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
-                )}
+                ))}
               </TableBody>
             </Table>
-          </Card>
+          </div>
+        )}
+      </Card>
 
-          {/* Exercise Details Modal */}
-          {selectedExercise && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-              <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                <div className="p-6">
-                  <div className="flex items-center justify-between mb-4 sticky top-0 bg-background z-10 pb-2">
-                    <h2 className="text-2xl font-bold">Exercise Details</h2>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setSelectedExercise(null)}
-                      className="h-8 w-8 p-0"
-                    >
-                      ✕
-                    </Button>
-                  </div>
+      <ExerciseFormDialog
+        open={formMode !== null}
+        mode={formMode === "edit" ? "edit" : "create"}
+        exercise={formMode === "edit" ? editingExercise : null}
+        onClose={() => {
+          if (saving) return;
+          setFormMode(null);
+          setEditingExercise(null);
+        }}
+        onSubmit={formMode === "edit" ? handleUpdate : handleCreate}
+        saving={saving}
+        uploadProgress={uploadProgress}
+      />
 
-                  <div className="space-y-6">
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">
-                        ID
-                      </p>
-                      <p className="font-mono text-sm">{selectedExercise.id}</p>
-                    </div>
+      <ExerciseDetailDialog
+        exercise={detailExercise}
+        onClose={() => setDetailExercise(null)}
+        onEdit={(exercise) => {
+          setDetailExercise(null);
+          setEditingExercise(exercise);
+          setFormMode("edit");
+        }}
+        onDelete={(exercise) =>
+          setDeleteTarget({
+            id: exercise.id,
+            name: exercise.name,
+            planCount: exercise.planCount ?? 0,
+          })
+        }
+        deleting={deleteExerciseMutation.isPending}
+      />
 
-                    <div>
-                      <p className="text-sm text-muted-foreground font-medium mb-1">
-                        Exercise Name
-                      </p>
-                      <p className="text-xl font-bold">{selectedExercise.name}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-sm text-muted-foreground font-medium mb-1">
-                        Description
-                      </p>
-                      <p className="text-gray-700 dark:text-gray-300">
-                        {selectedExercise.description || "No description available"}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground font-medium mb-1">
-                          Muscle Group
-                        </p>
-                        <span className="inline-block px-3 py-1 bg-muted rounded-md text-sm font-medium">
-                          {selectedExercise.muscleGroup || "General"}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground font-medium mb-1">
-                          Difficulty
-                        </p>
-                        <span
-                          className={`inline-block px-3 py-1 rounded-md text-sm font-medium ${
-                            selectedExercise.difficulty === "beginner"
-                              ? "bg-success/15 text-success border border-success/30"
-                              : selectedExercise.difficulty === "intermediate"
-                              ? "bg-warning/15 text-warning border border-warning/30"
-                              : "bg-destructive/10 text-destructive border border-destructive/30"
-                          }`}
-                        >
-                          {selectedExercise.difficulty}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-sm text-muted-foreground font-medium mb-2">
-                        Instructions
-                      </p>
-                      {selectedExercise.instructions ? (
-                        <div className="prose prose-sm dark:prose-invert max-w-none">
-                          <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300">
-                            {selectedExercise.instructions}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-gray-500 italic">No instructions provided</p>
-                      )}
-                    </div>
-
-                    {selectedExercise.videoUrl && (
-                      <div>
-                        <p className="text-sm text-muted-foreground font-medium mb-2">
-                          Demo Video
-                        </p>
-                        <div className="relative aspect-video rounded-lg overflow-hidden bg-black">
-                          <video
-                            src={selectedExercise.videoUrl}
-                            controls
-                            className="absolute inset-0 w-full h-full"
-                            controlsList="nodownload"
-                          >
-                            Your browser does not support the video tag.
-                          </video>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="pt-4 border-t border-border flex gap-3">
-                      <Button
-                        variant="outline"
-                        className="flex-1"
-                        onClick={() => setSelectedExercise(null)}
-                      >
-                        Close
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        className="flex-1"
-                        onClick={() => {
-                          handleDeleteExercise(selectedExercise);
-                          setSelectedExercise(null);
-                        }}
-                      >
-                        Delete Exercise
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          )}
-      <EditExerciseModal
-        isOpen={!!editingExercise}
-        exercise={editingExercise}
-        onClose={() => setEditingExercise(null)}
-        onUpdate={handleUpdateExercise}
-        uploading={uploading || updateExerciseMutation.isPending}
+      <DeleteExerciseDialog
+        target={deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        deleting={deleteExerciseMutation.isPending}
       />
     </div>
   );

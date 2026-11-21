@@ -26,13 +26,29 @@ export class ExercisesService {
 
   async findAll() {
     try {
-      const exercises = await this.exerciseRepository.find();
+      const [exercises, usageRows] = await Promise.all([
+        this.exerciseRepository.find(),
+        this.planExerciseRepository
+          .createQueryBuilder('pe')
+          .select('pe.exerciseId', 'exerciseId')
+          .addSelect('COUNT(DISTINCT pe.planId)', 'planCount')
+          .groupBy('pe.exerciseId')
+          .getRawMany<{ exerciseId: string; planCount: string }>(),
+      ]);
+
+      const usage = new Map(
+        usageRows.map((row) => [row.exerciseId, Number(row.planCount) || 0]),
+      );
+
       return {
         status: true,
         message: exercises.length
           ? 'Get all exercises successfully'
           : 'No exercise found',
-        data: exercises,
+        data: exercises.map((exercise) => ({
+          ...exercise,
+          planCount: usage.get(exercise.id) ?? 0,
+        })),
       };
     } catch (error) {
       this.logger.error(`Get all exercises error: ${error.message}`, error.stack);

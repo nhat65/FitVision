@@ -13,6 +13,7 @@ export interface ExerciseItem {
   videoUrl?: string;
   videoPublicId?: string;
   videoDuration?: number;
+  planCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
