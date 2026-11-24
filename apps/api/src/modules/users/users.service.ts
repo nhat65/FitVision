@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { DataSource, IsNull, Repository, SelectQueryBuilder } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { Account } from '@/entities/account.entity';
 import { Enrollment } from '@/entities/enrollment.entity';
@@ -14,11 +14,16 @@ import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { RefreshToken } from '@/entities/refresh-token.entity';
 import { UserProfile } from '@/entities/user-profile.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
-import { EnrollmentStatus } from '@/common/enums';
+import { AccountRole, EnrollmentStatus } from '@/common/enums';
 import { UploadFolder } from '@/constants/upload.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ListUsersQueryDto } from './dto/list-users.query.dto';
 import { ProfileDto } from './dto/profile.dto';
+import { UpdateRoleDto } from './dto/update-role.dto';
+import { LockAccountDto } from './dto/lock-account.dto';
+import { AdminResetPasswordDto } from './dto/admin-reset-password.dto';
+
+const PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 @Injectable()
 export class UsersService {
@@ -42,7 +47,7 @@ export class UsersService {
       const limit = query.limit ?? 20;
       const skip = (page - 1) * limit;
 
-      const applyFilters = (qb: SelectQueryBuilder<UserProfile>) => {
+      const applyFilters = (qb: SelectQueryBuilder<Account>) => {
         if (query.search?.trim()) {
           qb.andWhere(
             '(profile.fullName ILIKE :search OR account.email ILIKE :search)',
@@ -51,6 +56,12 @@ export class UsersService {
         }
         if (query.role) {
           qb.andWhere('account.role = :role', { role: query.role });
+        }
+        if (query.status === 'locked') {
+          qb.andWhere('account.lockedAt IS NOT NULL');
+        }
+        if (query.status === 'active') {
+          qb.andWhere('account.lockedAt IS NULL');
         }
         if (query.fitnessGoal) {
           qb.andWhere('profile.fitnessGoal = :fitnessGoal', {
@@ -67,9 +78,9 @@ export class UsersService {
 
       const baseQuery = () =>
         applyFilters(
-          this.userRepository
-            .createQueryBuilder('profile')
-            .innerJoin('profile.account', 'account'),
+          this.accountRepository
+            .createQueryBuilder('account')
+            .leftJoin('account.profile', 'profile'),
         );
 
       const total = await baseQuery().getCount();
@@ -112,7 +123,8 @@ export class UsersService {
           .limit(1);
 
       const qb = baseQuery()
-        .select('profile.id', 'id')
+        .select('account.id', 'accountId')
+        .addSelect('profile.id', 'id')
         .addSelect('profile.fullName', 'fullName')
         .addSelect('profile.avatarUrl', 'avatarUrl')
         .addSelect('profile.height', 'height')
@@ -120,23 +132,25 @@ export class UsersService {
         .addSelect('profile.dateOfBirth', 'dateOfBirth')
         .addSelect('profile.fitnessGoal', 'fitnessGoal')
         .addSelect('profile.fitnessLevel', 'fitnessLevel')
-        .addSelect('profile.createdAt', 'createdAt')
-        .addSelect('account.id', 'accountId')
+        .addSelect('profile.createdAt', 'profileCreatedAt')
         .addSelect('account.email', 'email')
         .addSelect('account.role', 'role')
+        .addSelect('account.lockedAt', 'lockedAt')
+        .addSelect('account.lockedReason', 'lockedReason')
+        .addSelect('account.createdAt', 'createdAt')
         .addSelect((sub) => sessionsSubQuery(sub), 'workoutsSessions')
         .addSelect((sub) => lastActiveSubQuery(sub), 'lastActive')
         .addSelect((sub) => currentProgramSubQuery(sub), 'currentProgram')
         .setParameter('activeStatus', EnrollmentStatus.ACTIVE)
-        .groupBy('profile.id')
-        .addGroupBy('account.id');
+        .groupBy('account.id')
+        .addGroupBy('profile.id');
 
       switch (query.sort) {
         case 'oldest':
-          qb.orderBy('profile.createdAt', 'ASC');
+          qb.orderBy('COALESCE(profile.createdAt, account.createdAt)', 'ASC');
           break;
         case 'name':
-          qb.orderBy('profile.fullName', 'ASC');
+          qb.orderBy('COALESCE(profile.fullName, account.email)', 'ASC');
           break;
         case 'sessions':
           qb.orderBy('"workoutsSessions"', 'DESC');
@@ -145,28 +159,54 @@ export class UsersService {
           qb.orderBy('"lastActive"', 'DESC', 'NULLS LAST');
           break;
         default:
-          qb.orderBy('profile.createdAt', 'DESC');
+          qb.orderBy('COALESCE(profile.createdAt, account.createdAt)', 'DESC');
       }
 
       const rows = await qb.offset(skip).limit(limit).getRawMany();
 
+      const since30d = new Date();
+      since30d.setDate(since30d.getDate() - 30);
+
+      const [globalTotal, admins, locked, activeRow, newRow] =
+        await Promise.all([
+          this.accountRepository.count(),
+          this.accountRepository.count({ where: { role: AccountRole.ADMIN } }),
+          this.accountRepository
+            .createQueryBuilder('account')
+            .where('account.lockedAt IS NOT NULL')
+            .getCount(),
+          this.enrollmentRepository
+            .createQueryBuilder('enrollment')
+            .innerJoin('enrollment.sessions', 'session')
+            .select('COUNT(DISTINCT enrollment.accountId)', 'count')
+            .where('session.completedAt >= :since', { since: since30d })
+            .getRawOne<{ count: string }>(),
+          this.accountRepository
+            .createQueryBuilder('account')
+            .where('account.createdAt >= :since', { since: since30d })
+            .getCount(),
+        ]);
+
       const items = rows.map((row) => ({
         id: row.id,
-        fullName: row.fullName,
+        accountId: row.accountId,
+        fullName: row.fullName ?? null,
         avatarUrl: row.avatarUrl ?? null,
         height: row.height != null ? Number(row.height) : null,
         weight: row.weight != null ? Number(row.weight) : null,
         dateOfBirth: row.dateOfBirth ?? null,
         fitnessGoal: row.fitnessGoal ?? null,
         fitnessLevel: row.fitnessLevel ?? null,
-        createdAt: row.createdAt,
-        accountId: row.accountId,
+        createdAt: row.profileCreatedAt ?? row.createdAt,
         email: row.email,
         role: row.role,
+        lockedAt: row.lockedAt ?? null,
+        lockedReason: row.lockedReason ?? null,
         account: {
           id: row.accountId,
           email: row.email,
           role: row.role,
+          lockedAt: row.lockedAt ?? null,
         },
         workoutsSessions: Number(row.workoutsSessions || 0),
         lastActive: row.lastActive ?? null,
@@ -182,6 +222,13 @@ export class UsersService {
           page,
           limit,
           totalPages: Math.max(1, Math.ceil(total / limit)),
+          stats: {
+            total: globalTotal,
+            admins,
+            locked,
+            active30d: Number(activeRow?.count || 0),
+            new30d: newRow,
+          },
         },
       };
     } catch (error) {
@@ -403,20 +450,208 @@ export class UsersService {
     }
   }
 
-  async remove(profileId: string) {
+  /* ------------------------- Quản trị tài khoản -------------------------- */
+
+  async updateRole(accountId: string, dto: UpdateRoleDto, actorId: string) {
     try {
-      const profile = await this.userRepository.findOne({
-        where: { id: profileId },
+      if (accountId === actorId) {
+        throw new BadRequestException(
+          'You cannot change the role of your own account',
+        );
+      }
+
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
       });
-      if (!profile) {
-        throw new NotFoundException('Profile not found');
+      if (!account) {
+        throw new NotFoundException('Account not found');
+      }
+
+      if (account.role === dto.role) {
+        return {
+          status: true,
+          message: 'Role unchanged',
+          data: { id: account.id, role: account.role },
+        };
+      }
+
+      if (account.role === AccountRole.ADMIN) {
+        const adminCount = await this.accountRepository.count({
+          where: { role: AccountRole.ADMIN },
+        });
+        if (adminCount <= 1) {
+          throw new BadRequestException(
+            'Cannot demote the last remaining administrator',
+          );
+        }
+      }
+
+      account.role = dto.role;
+      await this.accountRepository.save(account);
+      // Vai trò nằm trong token → buộc đăng nhập lại.
+      await this.refreshTokenRepository.delete({ accountId });
+
+      return {
+        status: true,
+        message: 'Role updated successfully',
+        data: { id: account.id, role: account.role },
+      };
+    } catch (error) {
+      this.logger.error(`Update role error: ${error.message}`, error.stack);
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException('Cannot update role');
+    }
+  }
+
+  async setLocked(accountId: string, dto: LockAccountDto, actorId: string) {
+    try {
+      if (accountId === actorId && dto.locked) {
+        throw new BadRequestException('You cannot lock your own account');
+      }
+
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
+      });
+      if (!account) {
+        throw new NotFoundException('Account not found');
+      }
+
+      if (dto.locked && account.role === AccountRole.ADMIN) {
+        const activeAdmins = await this.accountRepository.count({
+          where: { role: AccountRole.ADMIN, lockedAt: IsNull() },
+        });
+        if (activeAdmins <= 1) {
+          throw new BadRequestException(
+            'Cannot lock the last active administrator',
+          );
+        }
+      }
+
+      account.lockedAt = dto.locked ? new Date() : null;
+      account.lockedReason = dto.locked
+        ? dto.reason?.trim() || null
+        : null;
+      await this.accountRepository.save(account);
+
+      if (dto.locked) {
+        await this.refreshTokenRepository.delete({ accountId });
+      }
+
+      return {
+        status: true,
+        message: dto.locked
+          ? 'Account locked successfully'
+          : 'Account unlocked successfully',
+        data: {
+          id: account.id,
+          lockedAt: account.lockedAt,
+          lockedReason: account.lockedReason,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`Lock account error: ${error.message}`, error.stack);
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException('Cannot update account status');
+    }
+  }
+
+  async adminResetPassword(accountId: string, dto: AdminResetPasswordDto) {
+    try {
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
+      });
+      if (!account) {
+        throw new NotFoundException('Account not found');
+      }
+
+      let tempPassword: string | null = null;
+      let password = dto.password?.trim();
+
+      if (password && password.length < 6) {
+        throw new BadRequestException(
+          'Password must be at least 6 characters',
+        );
+      }
+      if (!password) {
+        tempPassword = this.generatePassword();
+        password = tempPassword;
+      }
+
+      account.password = await bcrypt.hash(password, 10);
+      await this.accountRepository.save(account);
+      await this.refreshTokenRepository.delete({ accountId });
+
+      return {
+        status: true,
+        message: 'Password reset successfully',
+        data: { email: account.email, tempPassword },
+      };
+    } catch (error) {
+      this.logger.error(
+        `Admin reset password error: ${error.message}`,
+        error.stack,
+      );
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException('Cannot reset password');
+    }
+  }
+
+  private generatePassword(length = 10) {
+    let result = '';
+    for (let index = 0; index < length; index += 1) {
+      result += PASSWORD_ALPHABET.charAt(
+        Math.floor(Math.random() * PASSWORD_ALPHABET.length),
+      );
+    }
+    return result;
+  }
+
+  async remove(id: string) {
+    try {
+      // Hỗ trợ cả profile id (FE cũ) và account id.
+      const profileById = await this.userRepository.findOne({
+        where: { id },
+      });
+      const accountId = profileById?.accountId ?? id;
+
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
+      });
+      if (!account) {
+        throw new NotFoundException('User not found');
+      }
+
+      if (account.role === AccountRole.ADMIN) {
+        const adminCount = await this.accountRepository.count({
+          where: { role: AccountRole.ADMIN },
+        });
+        if (adminCount <= 1) {
+          throw new BadRequestException(
+            'Cannot delete the last remaining administrator',
+          );
+        }
       }
 
       await this.dataSource.transaction(async (manager) => {
-        await manager.delete(Enrollment, { accountId: profile.accountId });
-        await manager.delete(RefreshToken, { accountId: profile.accountId });
-        await manager.delete(UserProfile, { id: profile.id });
-        await manager.delete(Account, { id: profile.accountId });
+        await manager.delete(Enrollment, { accountId });
+        await manager.delete(RefreshToken, { accountId });
+        await manager.delete(UserProfile, { accountId });
+        await manager.delete(Account, { id: accountId });
       });
 
       return { status: true, message: 'Delete user successfully' };

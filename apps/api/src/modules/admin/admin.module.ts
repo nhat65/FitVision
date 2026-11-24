@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
+import { Account } from '@/entities/account.entity';
 import { Enrollment } from '@/entities/enrollment.entity';
 import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
@@ -23,6 +24,7 @@ import { AdminService } from './admin.service';
       PlanExercise,
       Subscription,
       Payment,
+      Account,
     ]),
     JwtModule.register({}),
   ],

@@ -1,10 +1,16 @@
+import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
-import { databaseConfig } from './database.config';
+import { config } from 'dotenv';
+import { createDatabaseConfig } from './database.config';
 
-const config = {
-  ...databaseConfig,
+config();
+
+const configService = new ConfigService();
+
+const databaseOptions = createDatabaseConfig(configService);
+
+export default new DataSource({
+  ...databaseOptions,
   migrations: ['src/migrations/*.ts'],
   entities: ['src/**/*.entity.ts'],
-};
-
-export default new DataSource(config as any);
+} as any);

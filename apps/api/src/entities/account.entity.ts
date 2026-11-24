@@ -34,6 +34,12 @@ export class Account {
   })
   role: AccountRole;
 
+  @Column({ name: 'locked_at', type: 'timestamp', nullable: true })
+  lockedAt: Date | null;
+
+  @Column({ name: 'locked_reason', type: 'varchar', length: 255, nullable: true })
+  lockedReason: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

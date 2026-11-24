@@ -132,3 +132,108 @@ export function useAdminAnalytics(params?: {
     queryFn: () => fetchApi(url),
   });
 }
+
+/* ---------------------------- Analytics nâng cao --------------------------- */
+
+export type AnalyticsGranularity = 'day' | 'week' | 'month';
+
+export interface AnalyticsRangeParams {
+  from?: string;
+  to?: string;
+  granularity?: AnalyticsGranularity;
+  months?: number;
+}
+
+export interface AnalyticsSummary {
+  range: { from: string; to: string; days: number };
+  newUsers: number;
+  totalUsers: number;
+  activeUsers: number;
+  sessions: number;
+  avgSessionsPerActiveUser: number;
+  revenue: number;
+  transactions: number;
+  totalRevenue: number;
+  newEnrollments: number;
+  completedEnrollments: number;
+}
+
+export interface RevenuePoint {
+  date: string;
+  revenue: number;
+  transactions: number;
+}
+
+export interface RevenueBreakdown {
+  revenue: number;
+  count: number;
+}
+
+export interface RevenueAnalytics {
+  range: { from: string; to: string };
+  granularity: AnalyticsGranularity;
+  currency: string;
+  points: RevenuePoint[];
+  totals: { revenue: number; transactions: number; average: number };
+  byType: (RevenueBreakdown & { type: string })[];
+  byMethod: (RevenueBreakdown & { method: string })[];
+}
+
+export interface CohortCell {
+  offset: number;
+  month: string;
+  users: number;
+  rate: number;
+}
+
+export interface CohortRow {
+  key: string;
+  size: number;
+  cells: CohortCell[];
+}
+
+export interface CohortAnalytics {
+  months: number;
+  currentMonth: string;
+  cohorts: CohortRow[];
+  averages: { offset: number; rate: number }[];
+}
+
+function analyticsQuery(params: AnalyticsRangeParams = {}) {
+  const search = new URLSearchParams();
+  if (params.from) search.set('from', params.from);
+  if (params.to) search.set('to', params.to);
+  if (params.granularity) search.set('granularity', params.granularity);
+  if (params.months != null) search.set('months', String(params.months));
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
+export function useAdminAnalyticsSummary(params: AnalyticsRangeParams = {}) {
+  return useQuery<AnalyticsSummary>({
+    queryKey: ['admin', 'analytics-summary', params],
+    queryFn: () =>
+      fetchApi<AnalyticsSummary>(`/admin/analytics/summary${analyticsQuery(params)}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminRevenue(params: AnalyticsRangeParams = {}) {
+  return useQuery<RevenueAnalytics>({
+    queryKey: ['admin', 'analytics-revenue', params],
+    queryFn: () =>
+      fetchApi<RevenueAnalytics>(`/admin/analytics/revenue${analyticsQuery(params)}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminCohorts(months = 6) {
+  return useQuery<CohortAnalytics>({
+    queryKey: ['admin', 'analytics-cohorts', months],
+    queryFn: () =>
+      fetchApi<CohortAnalytics>(
+        `/admin/analytics/cohorts${analyticsQuery({ months })}`,
+      ),
+    placeholderData: (previous) => previous,
+  });
+}

@@ -26,6 +26,8 @@ export interface UserItem {
   lastActive?: string | Date | null;
   workoutsSessions?: number;
   currentProgram?: string | null;
+  lockedAt?: string | null;
+  lockedReason?: string | null;
 }
 
 export interface CreateProfileInput {
@@ -60,9 +62,18 @@ export interface UserListParams {
   limit?: number;
   search?: string;
   role?: string;
+  status?: string;
   fitnessGoal?: string;
   fitnessLevel?: string;
   sort?: string;
+}
+
+export interface UserListStats {
+  total: number;
+  admins: number;
+  locked: number;
+  active30d: number;
+  new30d: number;
 }
 
 export interface UserListResponse {
@@ -71,13 +82,14 @@ export interface UserListResponse {
   page: number;
   limit: number;
   totalPages: number;
+  stats?: UserListStats;
 }
 
 function mapUser(u: any): UserItem {
   return {
-    id: u.id || u.userId,
-    fullName: u.fullName || u.userName || 'N/A',
-    name: u.fullName || u.userName || 'N/A',
+    id: u.id || u.userId || u.accountId || u.account?.id,
+    fullName: u.fullName || u.userName || undefined,
+    name: u.fullName || u.userName || undefined,
     email: u.account?.email || u.email || 'N/A',
     weight: u.weight,
     height: u.height,
@@ -93,6 +105,8 @@ function mapUser(u: any): UserItem {
     lastActive: u.lastActive || null,
     workoutsSessions: u.workoutsSessions || 0,
     currentProgram: u.currentProgram || null,
+    lockedAt: u.lockedAt || u.account?.lockedAt || null,
+    lockedReason: u.lockedReason || null,
   };
 }
 
@@ -102,6 +116,7 @@ export function useUsers(params: UserListParams = {}) {
   searchParams.set('limit', String(params.limit ?? 20));
   if (params.search?.trim()) searchParams.set('search', params.search.trim());
   if (params.role) searchParams.set('role', params.role);
+  if (params.status) searchParams.set('status', params.status);
   if (params.fitnessGoal) searchParams.set('fitnessGoal', params.fitnessGoal);
   if (params.fitnessLevel)
     searchParams.set('fitnessLevel', params.fitnessLevel);
@@ -119,6 +134,7 @@ export function useUsers(params: UserListParams = {}) {
         page: response?.page ?? params.page ?? 1,
         limit: response?.limit ?? params.limit ?? 20,
         totalPages: response?.totalPages ?? 1,
+        stats: response?.stats,
       };
     },
     placeholderData: (previous) => previous,
@@ -225,6 +241,67 @@ export function useDeleteUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
+  });
+}
+
+// 6. Quản trị tài khoản: đổi role / khoá / reset mật khẩu
+export function useUpdateUserRole() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ accountId, role }: { accountId: string; role: string }) =>
+      fetchApi<{ id: string; role: string }>(`/users/${accountId}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+}
+
+export function useSetUserLocked() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      locked,
+      reason,
+    }: {
+      accountId: string;
+      locked: boolean;
+      reason?: string;
+    }) =>
+      fetchApi<{ id: string; lockedAt: string | null }>(
+        `/users/${accountId}/lock`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ locked, reason }),
+        },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+}
+
+export function useAdminResetPassword() {
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      password,
+    }: {
+      accountId: string;
+      password?: string;
+    }) =>
+      fetchApi<{ email: string; tempPassword: string | null }>(
+        `/users/${accountId}/reset-password`,
+        {
+          method: 'POST',
+          body: JSON.stringify(password ? { password } : {}),
+        },
+      ),
   });
 }
 

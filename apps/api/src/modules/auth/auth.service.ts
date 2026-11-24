@@ -43,10 +43,15 @@ export class AuthService {
       const { email, password } = loginDto;
       const account = await this.accountRepository.findOne({
         where: { email },
-        select: ['id', 'email', 'password', 'role'],
+        select: ['id', 'email', 'password', 'role', 'lockedAt'],
       });
       if (!account) {
         throw new UnauthorizedException('Invalid email!');
+      }
+      if (account.lockedAt) {
+        throw new UnauthorizedException(
+          'Account is locked. Please contact an administrator.',
+        );
       }
 
       const user = await this.userRepository.findOne({
@@ -261,10 +266,15 @@ export class AuthService {
 
       const account = await this.accountRepository.findOne({
         where: { id: payload.id },
-        select: ['id', 'email', 'role'],
+        select: ['id', 'email', 'role', 'lockedAt'],
       });
       if (!account) {
         throw new UnauthorizedException('Account not found');
+      }
+      if (account.lockedAt) {
+        throw new UnauthorizedException(
+          'Account is locked. Please contact an administrator.',
+        );
       }
 
       const user = await this.userRepository.findOne({

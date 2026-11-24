@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { databaseConfig } from '@/configs/database.config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AdminModule } from '@/modules/admin/admin.module';
@@ -15,11 +14,17 @@ import { ProgramsModule } from '@/modules/programs/programs.module';
 import { ProgressModule } from '@/modules/progress/progress.module';
 import { UploadsModule } from '@/modules/uploads/uploads.module';
 import { UsersModule } from '@/modules/users/users.module';
+import { createDatabaseConfig } from './configs/database.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRoot(databaseConfig),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) =>
+        createDatabaseConfig(configService),
+    }),
     JwtModule.register({}),
     AuthModule,
     UsersModule,

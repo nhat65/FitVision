@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -23,6 +24,9 @@ import { UploadFolder } from '@/constants/upload.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ListUsersQueryDto } from './dto/list-users.query.dto';
 import { ProfileDto } from './dto/profile.dto';
+import { UpdateRoleDto } from './dto/update-role.dto';
+import { LockAccountDto } from './dto/lock-account.dto';
+import { AdminResetPasswordDto } from './dto/admin-reset-password.dto';
 import { UsersService } from './users.service';
 
 @Controller('users')
@@ -97,6 +101,38 @@ export class UsersController {
     @Req() request: Request,
   ) {
     return this.usersService.changePassword(request['user'].id, data);
+  }
+
+  @Patch(':id/role')
+  @Roles(AccountRole.ADMIN)
+  @UseGuards(RolesGuard)
+  async updateRole(
+    @Param('id') id: string,
+    @Body() data: UpdateRoleDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.updateRole(id, data, request['user'].id);
+  }
+
+  @Patch(':id/lock')
+  @Roles(AccountRole.ADMIN)
+  @UseGuards(RolesGuard)
+  async setLocked(
+    @Param('id') id: string,
+    @Body() data: LockAccountDto,
+    @Req() request: Request,
+  ) {
+    return this.usersService.setLocked(id, data, request['user'].id);
+  }
+
+  @Post(':id/reset-password')
+  @Roles(AccountRole.ADMIN)
+  @UseGuards(RolesGuard)
+  async adminResetPassword(
+    @Param('id') id: string,
+    @Body() data: AdminResetPasswordDto,
+  ) {
+    return this.usersService.adminResetPassword(id, data);
   }
 
   @Delete(':id')

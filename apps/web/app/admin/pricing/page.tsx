@@ -1,17 +1,36 @@
-'use client';
+"use client";
 
-import { useState, useMemo } from 'react';
-import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { useEffect, useMemo, useState } from "react";
+import {
+  BadgeDollarSign,
+  CircleDollarSign,
+  Crown,
+  Info,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Save,
+  Search,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
+import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminTableSkeleton,
+} from "@/components/admin/admin-states";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -19,29 +38,46 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { useI18n } from '@/components/providers/language-provider';
+} from "@/components/ui/table";
 import {
-  Edit,
-  Save,
-  X,
-  Loader2,
-  RefreshCw,
-  Search,
-  Sparkles,
-  HelpCircle,
-} from 'lucide-react';
-import { toast } from 'sonner';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { FieldLabel, FormSection } from "@/components/admin/admin-form";
+import { useI18n } from "@/components/providers/language-provider";
 import {
   useProgramPricings,
   useUpdateProgramPricing,
   type ProgramPricingItem,
-} from '@/hooks/usePricing';
+} from "@/hooks/usePricing";
+import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/lib/i18n";
+
+const DIFFICULTY_KEYS: Record<string, TranslationKey> = {
+  beginner: "admin.level.beginner",
+  intermediate: "admin.level.intermediate",
+  advanced: "admin.level.advanced",
+};
+
+const DIFFICULTY_CLASS: Record<string, string> = {
+  beginner: "border-success/30 bg-success/15 text-success",
+  intermediate: "border-warning/30 bg-warning/15 text-warning",
+  advanced: "border-destructive/30 bg-destructive/10 text-destructive",
+};
+
+const SORT_OPTIONS = [
+  { value: "name", key: "admin.pricing.sort.name" },
+  { value: "priceAsc", key: "admin.pricing.sort.priceAsc" },
+  { value: "priceDesc", key: "admin.pricing.sort.priceDesc" },
+] as const;
+
+type SortOption = (typeof SORT_OPTIONS)[number]["value"];
 
 export default function AdminPricingPage() {
-  const { t } = useI18n();
-
-  // TanStack Query Hooks
+  const { t, locale } = useI18n();
   const {
     data: pricings = [],
     isLoading,
@@ -50,358 +86,543 @@ export default function AdminPricingPage() {
     refetch,
     isFetching,
   } = useProgramPricings();
+  const updatePricing = useUpdateProgramPricing();
 
-  const updatePricingMutation = useUpdateProgramPricing();
+  const [search, setSearch] = useState("");
+  const [tier, setTier] = useState("all");
+  const [sort, setSort] = useState<SortOption>("name");
+  const [editTarget, setEditTarget] = useState<ProgramPricingItem | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    isPremium: false,
+    price: 0,
+    aiMonitoringFee: 9.99,
+  });
 
-  // Local UI States
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Partial<ProgramPricingItem>>({});
-  const [searchTerm, setSearchTerm] = useState('');
-
-  // Tìm kiếm theo tên hoặc cấp độ
-  const filteredPricings = useMemo(() => {
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) return pricings;
-    return pricings.filter(
-      (p) =>
-        (p.name || '').toLowerCase().includes(term) ||
-        (p.difficulty || '').toLowerCase().includes(term)
-    );
-  }, [pricings, searchTerm]);
-
-  const handleEdit = (pricing: ProgramPricingItem) => {
-    setEditingId(pricing.id);
-    setFormData({
-      id: pricing.id,
-      isPremium: pricing.isPremium,
-      price: pricing.price,
-      aiMonitoringFee: pricing.aiMonitoringFee,
+  useEffect(() => {
+    if (!editTarget) return;
+    setForm({
+      isPremium: Boolean(editTarget.isPremium),
+      price: Number(editTarget.price) || 0,
+      aiMonitoringFee: Number(editTarget.aiMonitoringFee) || 0,
     });
+  }, [editTarget]);
+
+  const stats = useMemo(() => {
+    const premium = pricings.filter((item) => item.isPremium).length;
+    const free = pricings.length - premium;
+    const avgAiFee = pricings.length
+      ? pricings.reduce(
+          (sum, item) => sum + (Number(item.aiMonitoringFee) || 0),
+          0,
+        ) / pricings.length
+      : 0;
+    return { total: pricings.length, premium, free, avgAiFee };
+  }, [pricings]);
+
+  const filtered = useMemo(() => {
+    const term = search.toLowerCase().trim();
+    const result = pricings.filter((item) => {
+      const matchesSearch =
+        !term ||
+        (item.name || "").toLowerCase().includes(term) ||
+        (item.difficulty || "").toLowerCase().includes(term);
+      const matchesTier =
+        tier === "all" ||
+        (tier === "premium" ? item.isPremium : !item.isPremium);
+      return matchesSearch && matchesTier;
+    });
+
+    return [...result].sort((a, b) => {
+      if (sort === "priceAsc") return Number(a.price) - Number(b.price);
+      if (sort === "priceDesc") return Number(b.price) - Number(a.price);
+      return (a.name || "").localeCompare(b.name || "", locale);
+    });
+  }, [pricings, search, tier, sort, locale]);
+
+  const hasActiveFilters = Boolean(search) || tier !== "all";
+
+  const clearFilters = () => {
+    setSearch("");
+    setTier("all");
+    setSort("name");
   };
 
-  const handleSave = async (programId: string) => {
+  const handleSave = async () => {
+    if (!editTarget) return;
     try {
-      await updatePricingMutation.mutateAsync({
-        id: programId,
-        isPremium: formData.isPremium ?? false,
-        price: formData.isPremium ? Number(formData.price) || 0 : 0,
-        aiMonitoringFee: Number(formData.aiMonitoringFee) || 0,
+      setSaving(true);
+      await updatePricing.mutateAsync({
+        id: editTarget.id,
+        isPremium: form.isPremium,
+        price: form.isPremium ? Number(form.price) || 0 : 0,
+        aiMonitoringFee: Number(form.aiMonitoringFee) || 0,
       });
-
-      toast.success('Pricing updated successfully');
-      setEditingId(null);
-      setFormData({});
+      toast.success(t("admin.pricing.toast.updated"));
+      setEditTarget(null);
     } catch (err: any) {
-      console.error('Error saving pricing:', err);
-      toast.error(err.message || 'Failed to save pricing');
+      toast.error(err?.message || t("admin.pricing.toast.failed"));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCancel = () => {
-    setEditingId(null);
-    setFormData({});
-  };
+  const header = (
+    <AdminPageHeader
+      title={t("admin.pricing.title")}
+      description={t("admin.pricing.subtitle")}
+      actions={
+        <Button
+          variant="outline"
+          onClick={() => refetch()}
+          disabled={isFetching || isLoading}
+        >
+          <RefreshCw
+            className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")}
+          />
+          {t("admin.common.refresh")}
+        </Button>
+      }
+    />
+  );
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-primary-strong" />
-          <p className="text-muted-foreground">Loading pricing data...</p>
-        </div>
+      <div>
+        {header}
+        <div className="mb-4 h-[46px] animate-pulse rounded-2xl bg-muted/40" />
+        <Card className="overflow-hidden">
+          <AdminTableSkeleton rows={6} cols={5} />
+        </Card>
       </div>
     );
   }
 
   if (isError && pricings.length === 0) {
     return (
-      <div className="mx-auto max-w-lg py-16">
-        <Card className="p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Unable to Load Pricing</h2>
-          <p className="text-muted-foreground mb-6">
-            {(error as Error)?.message ||
-              'Failed to load pricing data from server.'}
-          </p>
-          <Button
-            onClick={() => refetch()}
-            className="flex items-center gap-2 mx-auto"
-          >
-            <RefreshCw className="w-4 h-4" /> Try Again
-          </Button>
-        </Card>
+      <div>
+        {header}
+        <AdminErrorState
+          title={t("admin.pricing.loadErrorTitle")}
+          message={
+            (error as Error)?.message ||
+            t("admin.pricing.loadErrorDescription")
+          }
+          onRetry={() => refetch()}
+          className="mx-auto max-w-lg"
+        />
       </div>
     );
   }
 
   return (
     <div>
-      <AdminPageHeader
-        title={t('admin.pricing.title')}
-        description={t('admin.pricing.subtitle')}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw
-              className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`}
-            />
-            {t('admin.common.refresh')}
-          </Button>
-        }
-      />
+      {header}
 
-          {/* Search Bar */}
-          <Card className="p-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Search className="w-5 h-5 text-muted-foreground" />
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border/70 bg-card/80 px-4 py-3 shadow-sm">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <BadgeDollarSign className="h-4 w-4 text-primary-strong" />
+          {t("admin.pricing.summary.total", { count: stats.total })}
+        </span>
+        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden />
+        <span className="text-sm text-muted-foreground">
+          {t("admin.pricing.summary.meta", {
+            premium: stats.premium,
+            free: stats.free,
+          })}
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary-strong">
+          <Sparkles className="h-3.5 w-3.5" />
+          {t("admin.pricing.summary.aiFee", {
+            fee: formatCurrency(stats.avgAiFee, locale),
+          })}
+        </span>
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-border/60 p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by program name or difficulty..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("admin.pricing.searchPlaceholder")}
+                className="pl-9"
+                aria-label={t("admin.common.search")}
               />
-              <p className="text-sm text-muted-foreground whitespace-nowrap">
-                {filteredPricings.length} / {pricings.length} programs
-              </p>
             </div>
-          </Card>
 
-          {/* Pricing table */}
-          <Card className="overflow-hidden">
-            <CardHeader className="bg-muted/20 border-b border-border py-4">
-              <CardTitle className="text-lg">Program Pricing Tiers</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Program Name</TableHead>
-                      <TableHead>Difficulty</TableHead>
-                      <TableHead>Duration</TableHead>
-                      <TableHead>Tier Type</TableHead>
-                      <TableHead>Program Price ($)</TableHead>
-                      <TableHead>AI Monitoring Fee ($/mo)</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredPricings.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={7}
-                          className="text-center py-10 text-muted-foreground"
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={tier} onValueChange={setTier}>
+                <SelectTrigger
+                  className="w-full sm:w-[170px]"
+                  aria-label={t("admin.pricing.filterTier")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {t("admin.pricing.filterTier")}: {t("admin.common.all")}
+                  </SelectItem>
+                  <SelectItem value="free">
+                    {t("admin.pricing.tier.free")}
+                  </SelectItem>
+                  <SelectItem value="premium">
+                    {t("admin.pricing.tier.premium")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={sort}
+                onValueChange={(value) => setSort(value as SortOption)}
+              >
+                <SelectTrigger
+                  className="w-full sm:w-[170px]"
+                  aria-label={t("admin.pricing.sortBy")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {t(option.key)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  {t("admin.common.clearFilters")}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            {filtered.length === 0
+              ? t("admin.common.emptyDescription")
+              : t("admin.common.showing", {
+                  from: 1,
+                  to: filtered.length,
+                  total: pricings.length,
+                })}
+          </p>
+        </div>
+
+        {filtered.length === 0 ? (
+          <AdminEmptyState
+            icon={Wallet}
+            title={
+              hasActiveFilters
+                ? t("admin.common.emptyTitle")
+                : t("admin.pricing.emptyTitle")
+            }
+            description={
+              hasActiveFilters
+                ? t("admin.common.emptyDescription")
+                : t("admin.pricing.emptyDescription")
+            }
+            className="border-0 bg-transparent shadow-none"
+            action={
+              hasActiveFilters ? (
+                <Button variant="outline" onClick={clearFilters}>
+                  {t("admin.common.clearFilters")}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("admin.pricing.col.program")}</TableHead>
+                  <TableHead>{t("admin.pricing.col.tier")}</TableHead>
+                  <TableHead>{t("admin.pricing.col.price")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    {t("admin.pricing.col.aiFee")}
+                  </TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    {t("admin.pricing.col.duration")}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {t("admin.pricing.col.actions")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((item) => (
+                  <TableRow
+                    key={item.id}
+                    className="cursor-pointer"
+                    onClick={() => setEditTarget(item)}
+                  >
+                    <TableCell>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{item.name}</p>
+                        <span
+                          className={cn(
+                            "mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                            DIFFICULTY_CLASS[item.difficulty] ??
+                              "border-border bg-muted text-muted-foreground",
+                          )}
                         >
-                          No pricing data found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredPricings.map((pricing) => {
-                        const isEditing = editingId === pricing.id;
-                        const isSaving =
-                          updatePricingMutation.isPending &&
-                          updatePricingMutation.variables?.id === pricing.id;
+                          {DIFFICULTY_KEYS[item.difficulty]
+                            ? t(DIFFICULTY_KEYS[item.difficulty])
+                            : item.difficulty || "—"}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {item.isPremium ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-2.5 py-1 text-xs font-semibold text-primary-strong">
+                          <Crown className="h-3.5 w-3.5" />
+                          {t("admin.pricing.tier.premium")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">
+                          {t("admin.pricing.tier.free")}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-semibold">
+                      {item.isPremium
+                        ? formatCurrency(Number(item.price), locale)
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground sm:table-cell">
+                      {formatCurrency(Number(item.aiMonitoringFee), locale)}
+                      <span className="text-xs"> /mo</span>
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground lg:table-cell">
+                      {item.totalDays
+                        ? t("admin.pricing.duration.days", {
+                            days: item.totalDays,
+                          })
+                        : "—"}
+                      {item.durationWeeks
+                        ? ` · ${t("admin.pricing.duration.weeks", {
+                            weeks: item.durationWeeks,
+                          })}`
+                        : ""}
+                    </TableCell>
+                    <TableCell>
+                      <div
+                        className="flex justify-end"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => setEditTarget(item)}
+                          title={t("admin.pricing.edit")}
+                          aria-label={t("admin.pricing.edit")}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </Card>
 
-                        return (
-                          <TableRow key={pricing.id}>
-                            <TableCell className="font-semibold">
-                              {pricing.name}
-                            </TableCell>
-                            <TableCell>
-                              <span
-                                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
-                                  pricing.difficulty === 'beginner'
-                                    ? 'bg-success/15 text-success border border-success/30'
-                                    : pricing.difficulty === 'intermediate'
-                                    ? 'bg-warning/15 text-warning border border-warning/30'
-                                    : 'bg-destructive/10 text-destructive border border-destructive/30'
-                                }`}
-                              >
-                                {pricing.difficulty || 'N/A'}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">
-                              {pricing.totalDays
-                                ? `${pricing.totalDays} days`
-                                : '30 days'}
-                              {pricing.durationWeeks &&
-                                ` (${pricing.durationWeeks} wks)`}
-                            </TableCell>
-                            <TableCell>
-                              {isEditing ? (
-                                <Select
-                                  value={formData.isPremium ? 'true' : 'false'}
-                                  onValueChange={(value) =>
-                                    setFormData({
-                                      ...formData,
-                                      isPremium: value === 'true',
-                                      price:
-                                        value === 'false'
-                                          ? 0
-                                          : formData.price || 19.99,
-                                    })
-                                  }
-                                >
-                                  <SelectTrigger className="w-28 text-sm">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="false">Free</SelectItem>
-                                    <SelectItem value="true">Premium</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              ) : (
-                                <span
-                                  className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                    pricing.isPremium
-                                      ? 'bg-primary/20 text-primary-strong border border-primary/40'
-                                      : 'bg-success/15 text-success border border-success/30'
-                                  }`}
-                                >
-                                  {pricing.isPremium ? '★ Premium' : 'Free'}
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {isEditing ? (
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={formData.price ?? 0}
-                                  onChange={(e) =>
-                                    setFormData({
-                                      ...formData,
-                                      price: parseFloat(e.target.value) || 0,
-                                    })
-                                  }
-                                  className="w-24 text-sm"
-                                  disabled={!formData.isPremium}
-                                />
-                              ) : pricing.isPremium ? (
-                                <span className="font-semibold text-foreground">
-                                  ${Number(pricing.price).toFixed(2)}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground text-sm">
-                                  $0.00 (Free)
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {isEditing ? (
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={formData.aiMonitoringFee ?? 9.99}
-                                  onChange={(e) =>
-                                    setFormData({
-                                      ...formData,
-                                      aiMonitoringFee:
-                                        parseFloat(e.target.value) || 0,
-                                    })
-                                  }
-                                  className="w-24 text-sm"
-                                />
-                              ) : (
-                                <span className="font-semibold text-foreground">
-                                  $
-                                  {Number(
-                                    pricing.aiMonitoringFee ?? 9.99
-                                  ).toFixed(2)}
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex gap-2 justify-end">
-                                {isEditing ? (
-                                  <>
-                                    <Button
-                                      size="sm"
-                                      onClick={() => handleSave(pricing.id)}
-                                      className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                                      disabled={isSaving}
-                                      title="Save pricing changes"
-                                    >
-                                      {isSaving ? (
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                      ) : (
-                                        <Save className="w-4 h-4" />
-                                      )}
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="destructive"
-                                      onClick={handleCancel}
-                                      disabled={isSaving}
-                                      title="Cancel"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </Button>
-                                  </>
-                                ) : (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleEdit(pricing)}
-                                    title="Edit pricing"
-                                  >
-                                    <Edit className="w-4 h-4 mr-1" /> Edit
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
+      <Card className="mt-6 border-primary/20 bg-primary/5 p-5">
+        <div className="flex items-center gap-2">
+          <Info className="h-4 w-4 text-primary-strong" />
+          <h2 className="text-sm font-semibold">
+            {t("admin.pricing.guidelines.title")}
+          </h2>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {(
+            [
+              {
+                icon: CircleDollarSign,
+                title: t("admin.pricing.guidelines.free.title"),
+                desc: t("admin.pricing.guidelines.free.desc"),
+              },
+              {
+                icon: Crown,
+                title: t("admin.pricing.guidelines.premium.title"),
+                desc: t("admin.pricing.guidelines.premium.desc"),
+              },
+              {
+                icon: Sparkles,
+                title: t("admin.pricing.guidelines.ai.title"),
+                desc: t("admin.pricing.guidelines.ai.desc"),
+              },
+            ] as const
+          ).map((rule) => (
+            <div key={rule.title} className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary-strong">
+                <rule.icon className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{rule.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  {rule.desc}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Dialog
+        open={Boolean(editTarget)}
+        onOpenChange={(open) => {
+          if (!open && !saving) setEditTarget(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton
+          closeLabel={t("common.close")}
+          className="grid max-h-[92vh] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-lg"
+        >
+          <div className="flex items-start gap-3 border-b border-border/70 bg-muted/20 px-6 py-5 pr-14">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-strong">
+              <BadgeDollarSign className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle className="text-lg font-bold">
+                {t("admin.pricing.dialog.title")}
+              </DialogTitle>
+              <DialogDescription className="mt-1 truncate text-sm">
+                {editTarget?.name}
+              </DialogDescription>
+            </div>
+          </div>
+
+          <div className="space-y-4 overflow-y-auto px-6 py-5">
+            <FormSection
+              icon={Crown}
+              title={t("admin.pricing.dialog.tier")}
+              hint={t("admin.pricing.dialog.tierHint")}
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: false, label: t("admin.pricing.tier.free") },
+                  { value: true, label: t("admin.pricing.tier.premium") },
+                ].map((option) => (
+                  <button
+                    key={String(option.value)}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isPremium: option.value,
+                        price:
+                          option.value && prev.price <= 0 ? 19.99 : prev.price,
+                      }))
+                    }
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors",
+                      form.isPremium === option.value
+                        ? "border-primary bg-primary/15 text-primary-strong"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted/50",
                     )}
-                  </TableBody>
-                </Table>
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Pricing guidelines card */}
-          <Card className="mt-8 bg-primary/5 border-primary/20">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-primary-strong" />
-                <CardTitle className="text-lg">Pricing Guidelines & Rules</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-success/15 text-success border border-success/30">
-                  Free Programs
-                </span>
-                <p className="text-muted-foreground flex-1">
-                  Users can enroll and follow standard workout schedules for free.
-                  AI Pose Tracking & Rep Counting requires an AI Monitoring subscription ($9.99/month default).
+              <div>
+                <FieldLabel htmlFor="pricing-price">
+                  {t("admin.pricing.dialog.price")}
+                </FieldLabel>
+                <Input
+                  id="pricing-price"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={form.price}
+                  disabled={!form.isPremium}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      price: Number(event.target.value) || 0,
+                    }))
+                  }
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("admin.pricing.dialog.priceHint")}
                 </p>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/20 text-primary-strong border border-primary/40">
-                  Premium Programs
-                </span>
-                <p className="text-muted-foreground flex-1">
-                  Requires a one-time purchase price to unlock full workout schedules and premium exercises.
+
+              <div>
+                <FieldLabel htmlFor="pricing-ai-fee">
+                  {t("admin.pricing.dialog.aiFee")}
+                </FieldLabel>
+                <Input
+                  id="pricing-ai-fee"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={form.aiMonitoringFee}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      aiMonitoringFee: Number(event.target.value) || 0,
+                    }))
+                  }
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("admin.pricing.dialog.aiFeeHint")}
                 </p>
               </div>
-              <div className="flex items-start gap-3">
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary-strong">
-                  AI Monitoring Fee
-                </span>
-                <p className="text-muted-foreground flex-1">
-                  Configurable monthly fee for real-time computer vision pose analysis, automatic rep counting, and form correction.
+
+              <div className="rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("admin.pricing.dialog.preview")}
+                </p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {form.isPremium
+                    ? formatCurrency(Number(form.price), locale)
+                    : t("admin.pricing.dialog.previewFree")}
+                  <span className="ml-1 text-xs font-medium text-muted-foreground">
+                    {t("admin.pricing.dialog.previewAi", {
+                      fee: formatCurrency(Number(form.aiMonitoringFee), locale),
+                    })}
+                  </span>
                 </p>
               </div>
-            </CardContent>
-          </Card>
+            </FormSection>
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-border/70 bg-muted/30 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditTarget(null)}
+              disabled={saving}
+            >
+              {t("admin.common.cancel")}
+            </Button>
+            <Button type="button" onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("admin.pricing.dialog.saving")}
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {t("admin.pricing.dialog.save")}
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

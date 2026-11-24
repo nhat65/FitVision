@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  ClipboardList,
+  CreditCard,
   DollarSign,
   Dumbbell,
   ExternalLink,
@@ -54,6 +56,16 @@ const MENU_GROUPS: MenuGroup[] = [
       { href: "/admin/programs", labelKey: "admin.nav.programs", icon: Dumbbell },
       { href: "/admin/exercises", labelKey: "admin.nav.exercises", icon: Zap },
       { href: "/admin/pricing", labelKey: "admin.nav.pricing", icon: DollarSign },
+      {
+        href: "/admin/enrollments",
+        labelKey: "admin.nav.enrollments",
+        icon: ClipboardList,
+      },
+      {
+        href: "/admin/billing",
+        labelKey: "admin.nav.billing",
+        icon: CreditCard,
+      },
     ],
   },
   {

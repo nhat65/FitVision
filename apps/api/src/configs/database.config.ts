@@ -1,21 +1,26 @@
 import { ConfigService } from '@nestjs/config';
-import { config } from 'dotenv';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
-config();
-
-const configService = new ConfigService();
-
-export const databaseConfig: TypeOrmModuleOptions = {
+export const createDatabaseConfig = (
+  configService: ConfigService,
+): TypeOrmModuleOptions => ({
   type: 'postgres',
-  host: configService.get('DB_HOST'),
-  port: +configService.get('DB_PORT'),
-  username: configService.get('DB_USERNAME'),
-  password: configService.get('DB_PASSWORD'),
-  database: configService.get('DB_NAME'),
+  host: configService.get<string>('DB_HOST'),
+  port: Number(configService.get<string>('DB_PORT') || 5432),
+  username: configService.get<string>('DB_USERNAME'),
+  password: configService.get<string>('DB_PASSWORD'),
+  database: configService.get<string>('DB_NAME'),
+
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
+  migrations: [__dirname + '/../migrations/**/*{.ts,.js}'],
+
   synchronize: false,
   migrationsRun: false,
   logging: false,
-  migrations: [__dirname + '/../migrations/**/*{.ts,.js}'],
-};
+
+  // Neon yêu cầu kết nối SSL.
+  ssl:
+    configService.get<string>('DB_SSL') === 'true'
+      ? { rejectUnauthorized: false }
+      : false,
+});

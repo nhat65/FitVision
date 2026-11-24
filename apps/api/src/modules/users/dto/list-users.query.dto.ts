@@ -51,6 +51,10 @@ export class ListUsersQueryDto {
   fitnessLevel?: FitnessLevel;
 
   @IsOptional()
+  @IsIn(['active', 'locked'])
+  status?: 'active' | 'locked';
+
+  @IsOptional()
   @IsIn(USER_SORT_OPTIONS)
   sort?: UserSortOption = 'newest';
 }
