@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminFilterPanel } from "@/components/admin/admin-filter-panel";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -71,6 +72,7 @@ import {
   formatDate,
   formatNumber,
   formatRelativeTime,
+  nameFromEmail,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
@@ -188,6 +190,12 @@ export default function UsersManagement() {
     status !== "all" ||
     fitnessGoal !== "all" ||
     fitnessLevel !== "all";
+  const filterCount = [
+    role !== "all",
+    status !== "all",
+    fitnessGoal !== "all",
+    fitnessLevel !== "all",
+  ].filter(Boolean).length;
 
   const clearFilters = () => {
     setSearchInput("");
@@ -368,82 +376,87 @@ export default function UsersManagement() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger
-                  className="w-full sm:w-[150px]"
-                  aria-label={t("admin.users.filterRole")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.users.filterRole")}: {t("admin.common.all")}
-                  </SelectItem>
-                  <SelectItem value="admin">{t("admin.role.admin")}</SelectItem>
-                  <SelectItem value="user">{t("admin.role.user")}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus(value as StatusFilter)}
+              <AdminFilterPanel
+                activeCount={filterCount}
+                onClear={clearFilters}
               >
-                <SelectTrigger
-                  className="w-full sm:w-[150px]"
-                  aria-label={t("admin.users.filterStatus")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.users.filterStatus")}: {t("admin.common.all")}
-                  </SelectItem>
-                  <SelectItem value="active">
-                    {t("admin.users.status.activeAccount")}
-                  </SelectItem>
-                  <SelectItem value="locked">
-                    {t("admin.users.status.locked")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={fitnessGoal} onValueChange={setFitnessGoal}>
-                <SelectTrigger
-                  className="w-full sm:w-[150px]"
-                  aria-label={t("admin.users.filterGoal")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.users.filterGoal")}: {t("admin.common.all")}
-                  </SelectItem>
-                  {GOAL_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(GOAL_KEYS[value])}
+                <Select value={role} onValueChange={setRole}>
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.users.filterRole")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterRole")}: {t("admin.common.all")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    <SelectItem value="admin">{t("admin.role.admin")}</SelectItem>
+                    <SelectItem value="user">{t("admin.role.user")}</SelectItem>
+                  </SelectContent>
+                </Select>
 
-              <Select value={fitnessLevel} onValueChange={setFitnessLevel}>
-                <SelectTrigger
-                  className="w-full sm:w-[150px]"
-                  aria-label={t("admin.users.filterLevel")}
+                <Select
+                  value={status}
+                  onValueChange={(value) => setStatus(value as StatusFilter)}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.users.filterLevel")}: {t("admin.common.all")}
-                  </SelectItem>
-                  {LEVEL_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(LEVEL_KEYS[value])}
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.users.filterStatus")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterStatus")}: {t("admin.common.all")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    <SelectItem value="active">
+                      {t("admin.users.status.activeAccount")}
+                    </SelectItem>
+                    <SelectItem value="locked">
+                      {t("admin.users.status.locked")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={fitnessGoal} onValueChange={setFitnessGoal}>
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.users.filterGoal")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterGoal")}: {t("admin.common.all")}
+                    </SelectItem>
+                    {GOAL_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(GOAL_KEYS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={fitnessLevel} onValueChange={setFitnessLevel}>
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.users.filterLevel")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.users.filterLevel")}: {t("admin.common.all")}
+                    </SelectItem>
+                    {LEVEL_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {t(LEVEL_KEYS[value])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </AdminFilterPanel>
 
               <Select value={sort} onValueChange={setSort}>
                 <SelectTrigger
@@ -462,7 +475,12 @@ export default function UsersManagement() {
               </Select>
 
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="hidden lg:inline-flex"
+                  onClick={clearFilters}
+                >
                   {t("admin.common.clearFilters")}
                 </Button>
               )}
@@ -485,8 +503,12 @@ export default function UsersManagement() {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("admin.users.col.user")}</TableHead>
-                <TableHead>{t("admin.users.col.role")}</TableHead>
-                <TableHead>{t("admin.users.col.status")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("admin.users.col.role")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("admin.users.col.status")}
+                </TableHead>
                 <TableHead className="hidden md:table-cell">
                   {t("admin.users.col.goal")}
                 </TableHead>
@@ -534,24 +556,53 @@ export default function UsersManagement() {
                       className="cursor-pointer"
                       onClick={() => setSelectedUser(user)}
                     >
-                      <TableCell>
+                      <TableCell className="max-w-[210px] sm:max-w-none">
                         <div className="flex items-center gap-3">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary-strong">
-                            {(user.fullName || user.email || "U")
+                            {(user.fullName ||
+                              nameFromEmail(user.email) ||
+                              user.email ||
+                              "U")
                               .charAt(0)
                               .toUpperCase()}
                           </span>
                           <div className="min-w-0">
                             <p className="truncate font-semibold">
-                              {user.fullName || t("admin.common.notAvailable")}
+                              {user.fullName ||
+                                nameFromEmail(user.email) ||
+                                t("admin.common.notAvailable")}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {user.email}
+                              {user.email || "—"}
                             </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
+                              <span
+                                className={cn(
+                                  "inline-flex rounded-full px-2 py-0.5 text-xs font-semibold",
+                                  roleValue === "admin"
+                                    ? "bg-primary/15 text-primary-strong"
+                                    : "bg-secondary text-secondary-foreground",
+                                )}
+                              >
+                                {t(ROLE_KEYS[roleValue] || "admin.role.user")}
+                              </span>
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
+                                  locked
+                                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                                    : "border-success/30 bg-success/15 text-success",
+                                )}
+                              >
+                                {locked
+                                  ? t("admin.users.status.locked")
+                                  : t("admin.users.status.activeAccount")}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         <span
                           className={cn(
                             "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -563,7 +614,7 @@ export default function UsersManagement() {
                           {t(ROLE_KEYS[roleValue] || "admin.role.user")}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {locked ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive">
                             <Lock className="h-3 w-3" />
@@ -605,7 +656,7 @@ export default function UsersManagement() {
                               ? formatRelativeTime(user.lastActive, locale)
                               : t("admin.common.never")}
                           </span>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {t(
                               `admin.users.status.${activity}` as TranslationKey,
                             )}
@@ -669,13 +720,17 @@ export default function UsersManagement() {
             <>
               <div className="flex items-start gap-3 border-b border-border/70 bg-muted/20 px-6 py-5 pr-14">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg font-bold text-primary-strong">
-                  {(selectedUser.fullName || selectedUser.email || "U")
+                  {(selectedUser.fullName ||
+                    nameFromEmail(selectedUser.email) ||
+                    selectedUser.email ||
+                    "U")
                     .charAt(0)
                     .toUpperCase()}
                 </span>
                 <div className="min-w-0">
                   <DialogTitle className="truncate text-lg font-bold">
                     {selectedUser.fullName ||
+                      nameFromEmail(selectedUser.email) ||
                       t("admin.common.notAvailable")}
                   </DialogTitle>
                   <DialogDescription className="mt-0.5 truncate text-sm">

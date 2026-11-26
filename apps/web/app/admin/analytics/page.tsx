@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarRange,
   CreditCard,
+  Star,
   Target,
   TrendingUp,
   UserPlus,
@@ -76,6 +77,15 @@ function cohortClass(rate: number) {
   if (rate >= 25) return "bg-primary/45 text-foreground";
   if (rate > 0) return "bg-primary/20 text-foreground";
   return "bg-muted text-muted-foreground";
+}
+
+/** Làm tròn trục Y lên mốc 1/2/5 để nhãn dễ đọc. */
+function niceCeil(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const exponent = Math.floor(Math.log10(value));
+  const fraction = value / 10 ** exponent;
+  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+  return nice * 10 ** exponent;
 }
 
 export default function AnalyticsDashboard() {
@@ -152,18 +162,23 @@ export default function AnalyticsDashboard() {
     const points = revenue?.points ?? [];
     if (!points.length) return null;
 
-    const width = 640;
-    const height = 200;
-    const padX = 8;
-    const padY = 16;
+    const width = 680;
+    const height = 220;
+    const padLeft = 64;
+    const padRight = 12;
+    const padTop = 14;
+    const padBottom = 26;
+    const plotWidth = width - padLeft - padRight;
+    const plotHeight = height - padTop - padBottom;
+    const baseline = padTop + plotHeight;
     const max = Math.max(...points.map((point) => point.revenue), 1);
-    const step =
-      points.length > 1 ? (width - padX * 2) / (points.length - 1) : 0;
+    const axisMax = niceCeil(max);
+    const step = points.length > 1 ? plotWidth / (points.length - 1) : 0;
 
     const coords = points.map((point, index) => ({
       ...point,
-      x: padX + index * step,
-      y: height - padY - (point.revenue / max) * (height - padY * 2),
+      x: padLeft + index * step,
+      y: padTop + (1 - point.revenue / axisMax) * plotHeight,
     }));
 
     const line = coords
@@ -175,9 +190,9 @@ export default function AnalyticsDashboard() {
       )
       .join(" ");
 
-    const area = `${line} L${coords[coords.length - 1].x.toFixed(1)},${
-      height - padY
-    } L${coords[0].x.toFixed(1)},${height - padY} Z`;
+    const area = `${line} L${coords[coords.length - 1].x.toFixed(
+      1,
+    )},${baseline} L${coords[0].x.toFixed(1)},${baseline} Z`;
 
     const labelIndexes = new Set<number>();
     if (coords.length <= 7) {
@@ -188,7 +203,24 @@ export default function AnalyticsDashboard() {
       labelIndexes.add(coords.length - 1);
     }
 
-    return { coords, line, area, width, height, max, labelIndexes };
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => ({
+      value: axisMax * fraction,
+      y: padTop + plotHeight * (1 - fraction),
+    }));
+
+    return {
+      coords,
+      line,
+      area,
+      width,
+      height,
+      max,
+      labelIndexes,
+      ticks,
+      padLeft,
+      padRight,
+      baseline,
+    };
   }, [revenue]);
 
   const isInitialLoading =
@@ -358,7 +390,9 @@ export default function AnalyticsDashboard() {
         <p className="mt-3 text-xs text-muted-foreground">
           {formatDate(summary.range.from, locale)} →{" "}
           {formatDate(summary.range.to, locale)} ·{" "}
-          {formatNumber(summary.range.days, locale)}
+          {t("admin.analytics.range.days", {
+            days: formatNumber(summary.range.days, locale),
+          })}
         </p>
       )}
     </Card>
@@ -369,7 +403,7 @@ export default function AnalyticsDashboard() {
       {header}
       {rangeToolbar}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <AdminStatCard
           label={t("admin.analytics.kpi.revenue")}
           value={formatCurrency(summary?.revenue ?? 0, locale)}
@@ -407,7 +441,7 @@ export default function AnalyticsDashboard() {
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <AdminStatCard
           label={t("admin.analytics.kpi.avgSessions")}
           value={formatNumber(summary?.avgSessionsPerActiveUser ?? 0, locale)}
@@ -449,7 +483,8 @@ export default function AnalyticsDashboard() {
               {t("admin.analytics.revenue.title")}
             </h2>
             <p className="text-xs text-muted-foreground">
-              {t("admin.analytics.revenue.subtitle")}
+              {t("admin.analytics.revenue.subtitle")} ·{" "}
+              {t("admin.analytics.revenue.unit")}
             </p>
           </div>
           <div className="flex gap-4 text-right text-xs">
@@ -482,22 +517,31 @@ export default function AnalyticsDashboard() {
           <div className="mt-4 overflow-x-auto">
             <svg
               viewBox={`0 0 ${chart.width} ${chart.height}`}
-              className="h-[220px] w-full min-w-[520px]"
+              className="h-[240px] w-full min-w-[560px]"
               role="img"
               aria-label={t("admin.analytics.revenue.title")}
             >
-              {[0.25, 0.5, 0.75, 1].map((fraction) => (
-                <line
-                  key={fraction}
-                  x1={8}
-                  x2={chart.width - 8}
-                  y1={chart.height - 16 - fraction * (chart.height - 32)}
-                  y2={chart.height - 16 - fraction * (chart.height - 32)}
-                  stroke="currentColor"
-                  className="text-border"
-                  strokeDasharray="3 4"
-                  strokeWidth={1}
-                />
+              {chart.ticks.map((tick) => (
+                <g key={tick.value}>
+                  <line
+                    x1={chart.padLeft}
+                    x2={chart.width - chart.padRight}
+                    y1={tick.y}
+                    y2={tick.y}
+                    stroke="currentColor"
+                    className="text-border"
+                    strokeDasharray="3 4"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={chart.padLeft - 8}
+                    y={tick.y + 3}
+                    textAnchor="end"
+                    className="fill-muted-foreground text-[10px]"
+                  >
+                    {formatNumber(Math.round(tick.value), locale)}
+                  </text>
+                </g>
               ))}
               <path d={chart.area} className="fill-primary/15" />
               <path
@@ -524,7 +568,7 @@ export default function AnalyticsDashboard() {
                   {chart.labelIndexes.has(index) && (
                     <text
                       x={point.x}
-                      y={chart.height - 2}
+                      y={chart.height - 8}
                       textAnchor={
                         index === 0
                           ? "start"
@@ -650,7 +694,13 @@ export default function AnalyticsDashboard() {
             title={t("admin.analytics.cohort.empty")}
           />
         ) : (
-          <div className="overflow-x-auto p-4">
+          <>
+            <p className="mt-3 text-xs text-muted-foreground lg:hidden">
+              {t("admin.analytics.cohort.scrollHint", {
+                months: cohorts?.months ?? 6,
+              })}
+            </p>
+            <div className="overflow-x-auto p-4">
             <table className="w-full min-w-[640px] border-separate border-spacing-1">
               <thead>
                 <tr>
@@ -735,6 +785,7 @@ export default function AnalyticsDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
 
@@ -787,10 +838,13 @@ export default function AnalyticsDashboard() {
                           </dt>
                           <dd className="font-semibold">
                             {program.averageRating != null ? (
-                              <>
-                                {"★".repeat(Math.floor(program.averageRating))}{" "}
-                                ({program.averageRating.toFixed(1)})
-                              </>
+                              <span className="inline-flex items-center gap-1">
+                                <Star
+                                  className="h-3.5 w-3.5 fill-primary text-primary"
+                                  aria-hidden
+                                />
+                                {program.averageRating.toFixed(1)}
+                              </span>
                             ) : (
                               <span className="text-muted-foreground">
                                 {t("admin.analytics.noRating")}
@@ -876,6 +930,9 @@ export default function AnalyticsDashboard() {
               <h2 className="text-lg font-semibold">
                 {t("admin.analytics.userActivity")}
               </h2>
+              <p className="mt-1 text-xs text-muted-foreground lg:hidden">
+                {t("admin.analytics.activity.scrollHint")}
+              </p>
             </div>
             {analyticsData.userActivity.length === 0 ? (
               <AdminEmptyState
@@ -884,7 +941,7 @@ export default function AnalyticsDashboard() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full min-w-[560px]">
                   <thead>
                     <tr className="border-b border-border/60">
                       {[

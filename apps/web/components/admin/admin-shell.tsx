@@ -209,7 +209,7 @@ export function AdminShell({ children }: AdminShellProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-border/70 bg-card/70 backdrop-blur lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-border/70 bg-card lg:flex">
         {sidebar}
       </aside>
 
@@ -219,7 +219,7 @@ export function AdminShell({ children }: AdminShellProps) {
           <button
             type="button"
             aria-label={t("admin.shell.closeMenu")}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-[85%] max-w-xs flex-col border-r border-border/70 bg-card shadow-2xl">
@@ -237,7 +237,7 @@ export function AdminShell({ children }: AdminShellProps) {
       )}
 
       <div className="lg:pl-72">
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-border/70 bg-background">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button

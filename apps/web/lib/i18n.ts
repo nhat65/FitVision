@@ -469,6 +469,7 @@ const vi = {
   "admin.shell.loading": "Đang kiểm tra quyền truy cập...",
 
   "admin.common.loading": "Đang tải...",
+  "admin.common.filters": "Bộ lọc",
   "admin.common.retry": "Thử lại",
   "admin.common.refresh": "Làm mới",
   "admin.common.close": "Đóng",
@@ -532,6 +533,8 @@ const vi = {
   "admin.dashboard.top.empty": "Chưa có ai đăng ký chương trình.",
   "admin.dashboard.top.enrolled": "{count} học viên",
   "admin.dashboard.top.completion": "{rate}% hoàn thành",
+  "admin.dashboard.top.library":
+    "Thư viện: {programs} chương trình · {exercises} bài tập",
 
   "admin.activity.workout_completed": "Hoàn thành buổi tập",
   "admin.activity.program_joined": "Tham gia chương trình",
@@ -780,6 +783,8 @@ const vi = {
   "admin.analytics.timesPerformed": "Số lần sử dụng",
   "admin.analytics.avgReps": "Reps trung bình",
   "admin.analytics.userActivity": "Hoạt động người dùng gần đây",
+  "admin.analytics.activity.scrollHint":
+    "Vuốt ngang để xem đủ các cột.",
   "admin.analytics.empty": "Chưa có dữ liệu phân tích.",
   "admin.analytics.col.user": "Người dùng",
   "admin.analytics.col.email": "Email",
@@ -793,6 +798,7 @@ const vi = {
   "admin.analytics.range.from": "Từ ngày",
   "admin.analytics.range.to": "Đến ngày",
   "admin.analytics.range.apply": "Áp dụng",
+  "admin.analytics.range.days": "{days} ngày",
   "admin.analytics.granularity.label": "Nhóm theo",
   "admin.analytics.granularity.day": "Ngày",
   "admin.analytics.granularity.week": "Tuần",
@@ -810,6 +816,7 @@ const vi = {
   "admin.analytics.kpi.enrollmentsHint": "{count} đã hoàn thành",
   "admin.analytics.revenue.title": "Doanh thu theo thời gian",
   "admin.analytics.revenue.subtitle": "Chỉ tính giao dịch hoàn tất",
+  "admin.analytics.revenue.unit": "US$",
   "admin.analytics.revenue.empty": "Chưa có doanh thu trong khoảng này.",
   "admin.analytics.revenue.total": "Tổng",
   "admin.analytics.revenue.avg": "Trung bình / giao dịch",
@@ -822,6 +829,8 @@ const vi = {
   "admin.analytics.cohort.size": "Số người",
   "admin.analytics.cohort.average": "Trung bình",
   "admin.analytics.cohort.empty": "Chưa đủ dữ liệu cohort.",
+  "admin.analytics.cohort.scrollHint":
+    "Vuốt ngang để xem đủ {months} tháng.",
   "admin.analytics.cohort.users": "{count} người",
   "admin.analytics.loadErrorTitle": "Không thể tải thống kê",
   "admin.analytics.loadErrorDescription":
@@ -963,6 +972,7 @@ const vi = {
   "admin.pricing.col.actions": "Thao tác",
   "admin.pricing.duration.days": "{days} ngày",
   "admin.pricing.duration.weeks": "{weeks} tuần",
+  "admin.pricing.perMonthShort": "/tháng",
   "admin.pricing.edit": "Chỉnh giá",
   "admin.pricing.emptyTitle": "Chưa có chương trình",
   "admin.pricing.emptyDescription":
@@ -1620,6 +1630,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.shell.loading": "Checking access...",
 
   "admin.common.loading": "Loading...",
+  "admin.common.filters": "Filters",
   "admin.common.retry": "Try again",
   "admin.common.refresh": "Refresh",
   "admin.common.close": "Close",
@@ -1683,6 +1694,8 @@ const en: Record<keyof typeof vi, string> = {
   "admin.dashboard.top.empty": "No program enrollments yet.",
   "admin.dashboard.top.enrolled": "{count} members",
   "admin.dashboard.top.completion": "{rate}% completion",
+  "admin.dashboard.top.library":
+    "Library: {programs} programs · {exercises} exercises",
   "admin.activity.workout_completed": "Completed a workout",
   "admin.activity.program_joined": "Joined a program",
   "admin.activity.program_completed": "Completed a program",
@@ -1930,6 +1943,8 @@ const en: Record<keyof typeof vi, string> = {
   "admin.analytics.timesPerformed": "Times performed",
   "admin.analytics.avgReps": "Average reps",
   "admin.analytics.userActivity": "Recent user activity",
+  "admin.analytics.activity.scrollHint":
+    "Swipe horizontally to see all columns.",
   "admin.analytics.empty": "No analytics data yet.",
   "admin.analytics.col.user": "User",
   "admin.analytics.col.email": "Email",
@@ -1943,6 +1958,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.analytics.range.from": "From",
   "admin.analytics.range.to": "To",
   "admin.analytics.range.apply": "Apply",
+  "admin.analytics.range.days": "{days} days",
   "admin.analytics.granularity.label": "Group by",
   "admin.analytics.granularity.day": "Day",
   "admin.analytics.granularity.week": "Week",
@@ -1960,6 +1976,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.analytics.kpi.enrollmentsHint": "{count} completed",
   "admin.analytics.revenue.title": "Revenue over time",
   "admin.analytics.revenue.subtitle": "Completed transactions only",
+  "admin.analytics.revenue.unit": "US$",
   "admin.analytics.revenue.empty": "No revenue in this range yet.",
   "admin.analytics.revenue.total": "Total",
   "admin.analytics.revenue.avg": "Average / transaction",
@@ -1972,6 +1989,8 @@ const en: Record<keyof typeof vi, string> = {
   "admin.analytics.cohort.size": "Users",
   "admin.analytics.cohort.average": "Average",
   "admin.analytics.cohort.empty": "Not enough cohort data yet.",
+  "admin.analytics.cohort.scrollHint":
+    "Swipe horizontally to see all {months} months.",
   "admin.analytics.cohort.users": "{count} users",
   "admin.analytics.loadErrorTitle": "Unable to load analytics",
   "admin.analytics.loadErrorDescription":
@@ -2114,6 +2133,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.pricing.col.actions": "Actions",
   "admin.pricing.duration.days": "{days} days",
   "admin.pricing.duration.weeks": "{weeks} weeks",
+  "admin.pricing.perMonthShort": "/mo",
   "admin.pricing.edit": "Edit price",
   "admin.pricing.emptyTitle": "No programs yet",
   "admin.pricing.emptyDescription":

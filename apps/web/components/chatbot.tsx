@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -86,6 +87,7 @@ function calcAge(dateOfBirth?: string): number | undefined {
 
 export function ChatBot() {
   const { t, locale } = useI18n()
+  const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
@@ -220,6 +222,9 @@ export function ChatBot() {
     t("chatbot.suggestion2"),
     t("chatbot.suggestion3"),
   ]
+
+  // Chatbot là công cụ cho học viên; trong admin nó che cột bảng và card.
+  if (pathname?.startsWith("/admin")) return null
 
   return (
     <>

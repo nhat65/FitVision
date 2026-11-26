@@ -64,6 +64,21 @@ export function formatCurrency(
   });
 }
 
+/**
+ * Tên hiển thị dự phòng khi tài khoản chưa có hồ sơ.
+ * "trinh@gmail.com" → "Trinh"; "nguyen.van.a@..." → "Nguyen Van A".
+ */
+export function nameFromEmail(email?: string | null): string | null {
+  if (!email) return null;
+  const local = email.split("@")[0]?.replace(/\d+/g, "").trim();
+  if (!local) return null;
+  const words = local.split(/[._-]+/).filter(Boolean);
+  if (!words.length) return null;
+  return words
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 /** "2 giờ trước" / "2 hours ago" */
 export function formatRelativeTime(
   value: string | Date | null | undefined,

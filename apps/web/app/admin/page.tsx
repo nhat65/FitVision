@@ -122,7 +122,7 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStatCard
           label={t("admin.dashboard.kpi.totalUsers")}
           value={formatNumber(stats?.totalUsers, locale)}
@@ -146,14 +146,6 @@ export default function AdminDashboard() {
             count: formatNumber(activity.data?.totalSessions, locale),
           })}
           icon={TrendingUp}
-        />
-        <AdminStatCard
-          label={t("admin.dashboard.kpi.programs")}
-          value={formatNumber(stats?.totalPrograms, locale)}
-          hint={t("admin.dashboard.kpi.programsHint", {
-            count: formatNumber(stats?.totalExercises, locale),
-          })}
-          icon={Dumbbell}
         />
         <AdminStatCard
           label={t("admin.dashboard.kpi.revenue")}
@@ -264,6 +256,12 @@ export default function AdminDashboard() {
             <p className="text-sm text-muted-foreground">
               {t("admin.dashboard.top.subtitle")}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("admin.dashboard.top.library", {
+                programs: formatNumber(stats?.totalPrograms, locale),
+                exercises: formatNumber(stats?.totalExercises, locale),
+              })}
+            </p>
           </div>
 
           {topPrograms.length === 0 ? (
@@ -288,18 +286,16 @@ export default function AdminDashboard() {
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary"
+                      className="h-full rounded-full bg-primary transition-[width]"
                       style={{
                         width: `${Math.min(
-                          (program.enrolledUsers /
-                            Math.max(1, topPrograms[0]?.enrolledUsers ?? 1)) *
-                            100,
+                          Math.max(program.completionRate, 0),
                           100,
                         )}%`,
                       }}
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {t("admin.dashboard.top.completion", {
                       rate: formatNumber(program.completionRate, locale),
                     })}
@@ -344,13 +340,13 @@ export default function AdminDashboard() {
               return (
                 <li
                   key={`${item.type}-${item.id}`}
-                  className="flex items-center gap-3 px-5 py-3.5"
+                  className="flex items-start gap-3 px-5 py-3.5"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary-strong">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">
+                    <p className="text-sm leading-snug">
                       <span className="font-semibold">{item.fullName}</span>
                       <span className="text-muted-foreground">
                         {" · "}
@@ -358,7 +354,10 @@ export default function AdminDashboard() {
                       </span>
                     </p>
                     {item.details && (
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p
+                        className="truncate text-xs text-muted-foreground"
+                        title={item.details}
+                      >
                         {item.details}
                       </p>
                     )}
@@ -368,7 +367,7 @@ export default function AdminDashboard() {
                     title={new Date(item.timestamp).toLocaleString(
                       locale === "vi" ? "vi-VN" : "en-US",
                     )}
-                    className="shrink-0 text-xs text-muted-foreground"
+                    className="mt-0.5 shrink-0 text-xs text-muted-foreground"
                   >
                     {formatRelativeTime(item.timestamp, locale)}
                   </time>

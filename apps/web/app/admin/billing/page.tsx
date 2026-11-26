@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminFilterPanel } from "@/components/admin/admin-filter-panel";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -64,7 +65,12 @@ import {
   type AdminPaymentItem,
   type AdminSubscriptionItem,
 } from "@/hooks/useAdminManagement";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  nameFromEmail,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -441,67 +447,82 @@ export default function AdminBillingPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select value={payStatus} onValueChange={setPayStatus}>
-                    <SelectTrigger
-                      className="w-full sm:w-[160px]"
-                      aria-label={t("admin.billing.filterStatus")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        {t("admin.billing.filterStatus")}:{" "}
-                        {t("admin.common.all")}
-                      </SelectItem>
-                      {PAYMENT_STATUS_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {paymentStatusLabel(t, value)}
+                  <AdminFilterPanel
+                    activeCount={
+                      [payStatus !== "all", payType !== "all", payMethod !== "all"].filter(
+                        Boolean,
+                      ).length
+                    }
+                    onClear={clearPayFilters}
+                  >
+                    <Select value={payStatus} onValueChange={setPayStatus}>
+                      <SelectTrigger
+                        className="w-full sm:w-[180px]"
+                        aria-label={t("admin.billing.filterStatus")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {t("admin.billing.filterStatus")}:{" "}
+                          {t("admin.common.all")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        {PAYMENT_STATUS_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {paymentStatusLabel(t, value)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-                  <Select value={payType} onValueChange={setPayType}>
-                    <SelectTrigger
-                      className="w-full sm:w-[150px]"
-                      aria-label={t("admin.billing.filterType")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        {t("admin.billing.filterType")}: {t("admin.common.all")}
-                      </SelectItem>
-                      {PAYMENT_TYPE_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {typeLabel(t, value)}
+                    <Select value={payType} onValueChange={setPayType}>
+                      <SelectTrigger
+                        className="w-full sm:w-[170px]"
+                        aria-label={t("admin.billing.filterType")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {t("admin.billing.filterType")}:{" "}
+                          {t("admin.common.all")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        {PAYMENT_TYPE_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {typeLabel(t, value)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-                  <Select value={payMethod} onValueChange={setPayMethod}>
-                    <SelectTrigger
-                      className="w-full sm:w-[150px]"
-                      aria-label={t("admin.billing.filterMethod")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        {t("admin.billing.filterMethod")}:{" "}
-                        {t("admin.common.all")}
-                      </SelectItem>
-                      {PAYMENT_METHOD_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {methodLabel(t, value)}
+                    <Select value={payMethod} onValueChange={setPayMethod}>
+                      <SelectTrigger
+                        className="w-full sm:w-[180px]"
+                        aria-label={t("admin.billing.filterMethod")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {t("admin.billing.filterMethod")}:{" "}
+                          {t("admin.common.all")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        {PAYMENT_METHOD_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {methodLabel(t, value)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </AdminFilterPanel>
 
                   {hasPayFilters && (
-                    <Button variant="ghost" size="sm" onClick={clearPayFilters}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="hidden lg:inline-flex"
+                      onClick={clearPayFilters}
+                    >
                       {t("admin.common.clearFilters")}
                     </Button>
                   )}
@@ -523,7 +544,9 @@ export default function AdminBillingPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t("admin.billing.col.transaction")}</TableHead>
+                    <TableHead className="hidden sm:table-cell">
+                      {t("admin.billing.col.transaction")}
+                    </TableHead>
                     <TableHead>{t("admin.billing.col.customer")}</TableHead>
                     <TableHead className="hidden md:table-cell">
                       {t("admin.billing.col.type")}
@@ -574,7 +597,7 @@ export default function AdminBillingPage() {
                         className="cursor-pointer"
                         onClick={() => setSelectedPayment(payment)}
                       >
-                        <TableCell>
+                        <TableCell className="hidden sm:table-cell">
                           <p className="font-mono text-xs font-semibold">
                             {payment.paypalOrderId ||
                               payment.id.slice(0, 12)}
@@ -584,13 +607,18 @@ export default function AdminBillingPage() {
                               t("admin.common.notAvailable")}
                           </p>
                         </TableCell>
-                        <TableCell>
-                          <p className="max-w-[180px] truncate font-semibold">
-                            {payment.fullName || t("admin.common.notAvailable")}
+                        <TableCell className="max-w-[190px] sm:max-w-none">
+                          <p className="max-w-[170px] truncate font-semibold sm:max-w-[220px]">
+                            {payment.fullName ||
+                              nameFromEmail(payment.email) ||
+                              t("admin.common.notAvailable")}
                           </p>
-                          <p className="max-w-[180px] truncate text-xs text-muted-foreground">
-                            {payment.email}
+                          <p className="max-w-[170px] truncate text-xs text-muted-foreground sm:max-w-[220px]">
+                            {payment.email || "—"}
                           </p>
+                          <span className="mt-1 inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-medium sm:hidden">
+                            {typeLabel(t, payment.paymentType)}
+                          </span>
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
@@ -711,28 +739,38 @@ export default function AdminBillingPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select value={subStatus} onValueChange={setSubStatus}>
-                    <SelectTrigger
-                      className="w-full sm:w-[170px]"
-                      aria-label={t("admin.billing.filterStatus")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        {t("admin.billing.filterStatus")}:{" "}
-                        {t("admin.common.all")}
-                      </SelectItem>
-                      {SUB_STATUS_VALUES.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {subStatusLabel(t, value)}
+                  <AdminFilterPanel
+                    activeCount={subStatus !== "all" ? 1 : 0}
+                    onClear={clearSubFilters}
+                  >
+                    <Select value={subStatus} onValueChange={setSubStatus}>
+                      <SelectTrigger
+                        className="w-full sm:w-[180px]"
+                        aria-label={t("admin.billing.filterStatus")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {t("admin.billing.filterStatus")}:{" "}
+                          {t("admin.common.all")}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        {SUB_STATUS_VALUES.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {subStatusLabel(t, value)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </AdminFilterPanel>
 
                   {hasSubFilters && (
-                    <Button variant="ghost" size="sm" onClick={clearSubFilters}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="hidden lg:inline-flex"
+                      onClick={clearSubFilters}
+                    >
                       {t("admin.common.clearFilters")}
                     </Button>
                   )}
@@ -804,12 +842,14 @@ export default function AdminBillingPage() {
                         className="cursor-pointer"
                         onClick={() => setSelectedSub(sub)}
                       >
-                        <TableCell>
-                          <p className="max-w-[200px] truncate font-semibold">
-                            {sub.fullName || t("admin.common.notAvailable")}
+                        <TableCell className="max-w-[190px] sm:max-w-none">
+                          <p className="max-w-[170px] truncate font-semibold sm:max-w-[220px]">
+                            {sub.fullName ||
+                              nameFromEmail(sub.email) ||
+                              t("admin.common.notAvailable")}
                           </p>
-                          <p className="max-w-[200px] truncate text-xs text-muted-foreground">
-                            {sub.email}
+                          <p className="max-w-[170px] truncate text-xs text-muted-foreground sm:max-w-[220px]">
+                            {sub.email || "—"}
                           </p>
                         </TableCell>
                         <TableCell>
@@ -839,7 +879,7 @@ export default function AdminBillingPage() {
                         <TableCell>
                           <span
                             className={cn(
-                              "text-sm font-semibold",
+                              "whitespace-nowrap text-sm font-semibold",
                               sub.remainingDays <= 7 && sub.isActive
                                 ? "text-warning"
                                 : "text-foreground",
@@ -952,6 +992,7 @@ export default function AdminBillingPage() {
                     </p>
                     <p className="mt-1 truncate text-sm font-semibold">
                       {selectedPayment.fullName ||
+                        nameFromEmail(selectedPayment.email) ||
                         t("admin.common.notAvailable")}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -1092,7 +1133,9 @@ export default function AdminBillingPage() {
                     {t("admin.billing.detail.subTitle")}
                   </DialogTitle>
                   <DialogDescription className="mt-1 truncate text-sm">
-                    {selectedSub.fullName || selectedSub.email}
+                    {selectedSub.fullName ||
+                      nameFromEmail(selectedSub.email) ||
+                      selectedSub.email}
                   </DialogDescription>
                 </div>
               </div>
@@ -1105,6 +1148,7 @@ export default function AdminBillingPage() {
                     </p>
                     <p className="mt-1 truncate text-sm font-semibold">
                       {selectedSub.fullName ||
+                        nameFromEmail(selectedSub.email) ||
                         t("admin.common.notAvailable")}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">

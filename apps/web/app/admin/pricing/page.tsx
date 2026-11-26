@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminFilterPanel } from "@/components/admin/admin-filter-panel";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -254,25 +255,31 @@ export default function AdminPricingPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={tier} onValueChange={setTier}>
-                <SelectTrigger
-                  className="w-full sm:w-[170px]"
-                  aria-label={t("admin.pricing.filterTier")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.pricing.filterTier")}: {t("admin.common.all")}
-                  </SelectItem>
-                  <SelectItem value="free">
-                    {t("admin.pricing.tier.free")}
-                  </SelectItem>
-                  <SelectItem value="premium">
-                    {t("admin.pricing.tier.premium")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <AdminFilterPanel
+                activeCount={tier !== "all" ? 1 : 0}
+                onClear={clearFilters}
+              >
+                <Select value={tier} onValueChange={setTier}>
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.pricing.filterTier")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.pricing.filterTier")}:{" "}
+                      {t("admin.common.all")}
+                    </SelectItem>
+                    <SelectItem value="free">
+                      {t("admin.pricing.tier.free")}
+                    </SelectItem>
+                    <SelectItem value="premium">
+                      {t("admin.pricing.tier.premium")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </AdminFilterPanel>
 
               <Select
                 value={sort}
@@ -294,7 +301,12 @@ export default function AdminPricingPage() {
               </Select>
 
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="hidden lg:inline-flex"
+                  onClick={clearFilters}
+                >
                   {t("admin.common.clearFilters")}
                 </Button>
               )}
@@ -340,8 +352,12 @@ export default function AdminPricingPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("admin.pricing.col.program")}</TableHead>
-                  <TableHead>{t("admin.pricing.col.tier")}</TableHead>
-                  <TableHead>{t("admin.pricing.col.price")}</TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    {t("admin.pricing.col.tier")}
+                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    {t("admin.pricing.col.price")}
+                  </TableHead>
                   <TableHead className="hidden sm:table-cell">
                     {t("admin.pricing.col.aiFee")}
                   </TableHead>
@@ -363,20 +379,40 @@ export default function AdminPricingPage() {
                     <TableCell>
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{item.name}</p>
-                        <span
-                          className={cn(
-                            "mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                            DIFFICULTY_CLASS[item.difficulty] ??
-                              "border-border bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {DIFFICULTY_KEYS[item.difficulty]
-                            ? t(DIFFICULTY_KEYS[item.difficulty])
-                            : item.difficulty || "—"}
-                        </span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold",
+                              DIFFICULTY_CLASS[item.difficulty] ??
+                                "border-border bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {DIFFICULTY_KEYS[item.difficulty]
+                              ? t(DIFFICULTY_KEYS[item.difficulty])
+                              : item.difficulty || "—"}
+                          </span>
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold sm:hidden",
+                              item.isPremium
+                                ? "bg-primary/20 text-primary-strong"
+                                : "bg-success/15 text-success",
+                            )}
+                          >
+                            {item.isPremium && <Crown className="h-3 w-3" />}
+                            {item.isPremium
+                              ? t("admin.pricing.tier.premium")
+                              : t("admin.pricing.tier.free")}
+                          </span>
+                        </div>
+                        {item.isPremium && (
+                          <p className="mt-1 text-sm font-semibold sm:hidden">
+                            {formatCurrency(Number(item.price), locale)}
+                          </p>
+                        )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {item.isPremium ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-2.5 py-1 text-xs font-semibold text-primary-strong">
                           <Crown className="h-3.5 w-3.5" />
@@ -388,14 +424,17 @@ export default function AdminPricingPage() {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap font-semibold">
+                    <TableCell className="hidden whitespace-nowrap font-semibold sm:table-cell">
                       {item.isPremium
                         ? formatCurrency(Number(item.price), locale)
                         : "—"}
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground sm:table-cell">
                       {formatCurrency(Number(item.aiMonitoringFee), locale)}
-                      <span className="text-xs"> /mo</span>
+                      <span className="text-xs">
+                        {" "}
+                        {t("admin.pricing.perMonthShort")}
+                      </span>
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground lg:table-cell">
                       {item.totalDays
@@ -403,11 +442,6 @@ export default function AdminPricingPage() {
                             days: item.totalDays,
                           })
                         : "—"}
-                      {item.durationWeeks
-                        ? ` · ${t("admin.pricing.duration.weeks", {
-                            weeks: item.durationWeeks,
-                          })}`
-                        : ""}
                     </TableCell>
                     <TableCell>
                       <div

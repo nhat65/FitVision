@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminFilterPanel } from "@/components/admin/admin-filter-panel";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -68,7 +69,7 @@ import {
   useUpdateAdminEnrollment,
   type AdminEnrollmentItem,
 } from "@/hooks/useAdminManagement";
-import { formatDate, formatRelativeTime } from "@/lib/format";
+import { formatDate, formatRelativeTime, nameFromEmail } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -98,7 +99,7 @@ function ProgressBar({ value }: { value: number }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
       <div
-        className="h-full rounded-full bg-primary transition-all"
+        className="h-full rounded-full bg-primary transition-[width]"
         style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}
       />
     </div>
@@ -330,25 +331,30 @@ export default function AdminEnrollmentsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger
-                  className="w-full sm:w-[170px]"
-                  aria-label={t("admin.enrollments.filterStatus")}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {t("admin.enrollments.filterStatus")}:{" "}
-                    {t("admin.common.all")}
-                  </SelectItem>
-                  {STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {statusLabel(t, value)}
+              <AdminFilterPanel
+                activeCount={status !== "all" ? 1 : 0}
+                onClear={clearFilters}
+              >
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger
+                    className="w-full sm:w-[180px]"
+                    aria-label={t("admin.enrollments.filterStatus")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {t("admin.enrollments.filterStatus")}:{" "}
+                      {t("admin.common.all")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    {STATUS_VALUES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {statusLabel(t, value)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </AdminFilterPanel>
 
               <Select value={sort} onValueChange={setSort}>
                 <SelectTrigger
@@ -367,7 +373,12 @@ export default function AdminEnrollmentsPage() {
               </Select>
 
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="hidden lg:inline-flex"
+                  onClick={clearFilters}
+                >
                   {t("admin.common.clearFilters")}
                 </Button>
               )}
@@ -386,8 +397,12 @@ export default function AdminEnrollmentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("admin.enrollments.col.user")}</TableHead>
-                <TableHead>{t("admin.enrollments.col.program")}</TableHead>
-                <TableHead>{t("admin.enrollments.col.status")}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("admin.enrollments.col.program")}
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t("admin.enrollments.col.status")}
+                </TableHead>
                 <TableHead className="hidden md:table-cell">
                   {t("admin.enrollments.col.progress")}
                 </TableHead>
@@ -435,24 +450,41 @@ export default function AdminEnrollmentsPage() {
                     className="cursor-pointer"
                     onClick={() => setSelected(item)}
                   >
-                    <TableCell>
+                    <TableCell className="max-w-[210px] sm:max-w-none">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary-strong">
-                          {(item.fullName || item.email || "U")
+                          {(item.fullName ||
+                            nameFromEmail(item.email) ||
+                            item.email ||
+                            "U")
                             .charAt(0)
                             .toUpperCase()}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold">
-                            {item.fullName || t("admin.common.notAvailable")}
+                            {item.fullName ||
+                              nameFromEmail(item.email) ||
+                              t("admin.common.notAvailable")}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {item.email}
+                            {item.email || "—"}
                           </p>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground sm:hidden">
+                            {item.planName}
+                          </p>
+                          <span
+                            className={cn(
+                              "mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold sm:hidden",
+                              STATUS_CLASS[item.status] ??
+                                "border-border bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {statusLabel(t, item.status)}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <p className="max-w-[220px] truncate font-medium">
                         {item.planName}
                       </p>
@@ -462,7 +494,7 @@ export default function AdminEnrollmentsPage() {
                         })}
                       </p>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <span
                         className={cn(
                           "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold",
@@ -585,7 +617,10 @@ export default function AdminEnrollmentsPage() {
                     {t("admin.enrollments.detail.title")}
                   </DialogTitle>
                   <DialogDescription className="mt-1 truncate text-sm">
-                    {selected.fullName || selected.email} · {selected.planName}
+                    {selected.fullName ||
+                      nameFromEmail(selected.email) ||
+                      selected.email}{" "}
+                    · {selected.planName}
                   </DialogDescription>
                 </div>
               </div>
@@ -646,7 +681,9 @@ export default function AdminEnrollmentsPage() {
                       {t("admin.users.col.user")}
                     </p>
                     <p className="mt-1 truncate text-sm font-semibold">
-                      {selected.fullName || t("admin.common.notAvailable")}
+                      {selected.fullName ||
+                        nameFromEmail(selected.email) ||
+                        t("admin.common.notAvailable")}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {selected.email}
@@ -721,8 +758,10 @@ export default function AdminEnrollmentsPage() {
                 {t("admin.enrollments.form.editTitle")}
               </DialogTitle>
               <DialogDescription className="mt-1 truncate text-sm">
-                {editTarget?.fullName || editTarget?.email} ·{" "}
-                {editTarget?.planName}
+                {editTarget?.fullName ||
+                  nameFromEmail(editTarget?.email) ||
+                  editTarget?.email}{" "}
+                · {editTarget?.planName}
               </DialogDescription>
             </div>
           </div>
@@ -964,6 +1003,7 @@ export default function AdminEnrollmentsPage() {
               {t("admin.enrollments.delete.description", {
                 name:
                   pendingDelete?.fullName ||
+                  nameFromEmail(pendingDelete?.email) ||
                   pendingDelete?.email ||
                   t("admin.common.unknownUser"),
                 program: pendingDelete?.planName || "",

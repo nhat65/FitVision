@@ -90,7 +90,7 @@ function mapUser(u: any): UserItem {
     id: u.id || u.userId || u.accountId || u.account?.id,
     fullName: u.fullName || u.userName || undefined,
     name: u.fullName || u.userName || undefined,
-    email: u.account?.email || u.email || 'N/A',
+    email: u.account?.email || u.email || '',
     weight: u.weight,
     height: u.height,
     avatarUrl: u.avatarUrl,

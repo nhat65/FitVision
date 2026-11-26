@@ -189,7 +189,7 @@ export function CoverImageField({
             <button
               type="button"
               onClick={onRemove}
-              className="absolute right-2 top-2 rounded-full bg-stage/70 p-1.5 text-stage-foreground backdrop-blur transition-colors hover:bg-stage"
+              className="absolute right-2 top-2 rounded-full bg-stage/70 p-1.5 text-stage-foreground transition-colors hover:bg-stage"
               title={t("admin.programForm.cover.remove")}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -239,7 +239,7 @@ export function CoverImageField({
       {typeof progress === "number" && progress > 0 && progress < 100 && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
           <div
-            className="h-full bg-primary transition-all"
+            className="h-full bg-primary transition-[width]"
             style={{ width: `${progress}%` }}
           />
         </div>
