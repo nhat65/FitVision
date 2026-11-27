@@ -138,6 +138,18 @@ export default function WorkoutsPage() {
       ? workouts
       : workouts.filter((w) => w.difficulty === activeFilter);
 
+  // Khi đang xem "Tất cả", các chương trình đã nằm trong khối "Gợi ý cho bạn"
+  // không lặp lại lần nữa. Khi lọc theo độ khó thì hiện đủ để không bỏ sót.
+  const recommendedIds = useMemo(
+    () => new Set(recommendedWorkouts.map((w) => w.id)),
+    [recommendedWorkouts],
+  );
+  const listWorkouts =
+    activeFilter === "all"
+      ? filteredWorkouts.filter((w) => !recommendedIds.has(w.id))
+      : filteredWorkouts;
+  const showRecommended = activeFilter === "all" && recommendedWorkouts.length > 0;
+
   const handleEnroll = (planId: string) => {
     if (!isLoggedIn) {
       window.location.href = "/login";
@@ -178,7 +190,7 @@ export default function WorkoutsPage() {
           </div>
 
           {/* Recommended */}
-          {recommendedWorkouts.length > 0 && (
+          {showRecommended && (
             <div className="mb-12">
               <div className="flex items-center gap-3 mb-6">
                 <Sparkles className="w-6 h-6 text-primary-strong" />
@@ -200,6 +212,11 @@ export default function WorkoutsPage() {
           )}
 
           {/* Filters */}
+          <div className="mb-4 flex items-center gap-3">
+            <h2 className="text-2xl font-bold">
+              {showRecommended ? t("workouts.others") : t("workouts.all")}
+            </h2>
+          </div>
           <div className="flex items-center gap-4 mb-8 flex-wrap">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Filter className="w-4 h-4" />
@@ -246,7 +263,7 @@ export default function WorkoutsPage() {
           {!isLoading && !error && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredWorkouts.map((workout) => (
+                {listWorkouts.map((workout) => (
                   <WorkoutCard
                     key={workout.id}
                     workout={workout}
@@ -255,6 +272,14 @@ export default function WorkoutsPage() {
                   />
                 ))}
               </div>
+
+              {listWorkouts.length === 0 && filteredWorkouts.length > 0 && (
+                <div className="rounded-xl border border-dashed border-border bg-secondary/40 py-8 text-center">
+                  <p className="text-muted-foreground">
+                    {t("workouts.othersEmpty")}
+                  </p>
+                </div>
+              )}
 
               {filteredWorkouts.length === 0 && workouts.length > 0 && (
                 <div className="text-center py-12">

@@ -215,29 +215,38 @@ function RecentWorkouts({ sessions }: { sessions: SessionItem[] }) {
             month: "short",
           },
         );
+        // Buổi tập ngắn (dữ liệu thật có buổi 1–2 giây) không nên làm tròn
+        // thành "0 phút".
+        const durationText =
+          session.duration < 60
+            ? t("progress.secondsShort", {
+                count: Math.max(1, Math.round(session.duration)),
+              })
+            : t("progress.minutesShort", {
+                count: Math.round(session.duration / 60),
+              });
 
         return (
           <div
             key={session.id}
-            className="flex items-center justify-between p-4 rounded-lg bg-secondary"
+            className="flex items-center justify-between gap-3 rounded-lg bg-secondary p-3 sm:gap-4 sm:p-4"
           >
-            <div className="flex items-center gap-4">
-              <div className="p-2 rounded-lg bg-primary/10">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <div className="shrink-0 rounded-lg bg-primary/10 p-2">
                 <Zap className="w-5 h-5 text-primary-strong" />
               </div>
-              <div>
-                <p className="font-medium">{session.workoutName}</p>
+              <div className="min-w-0">
+                <p className="truncate font-medium">{session.workoutName}</p>
                 <p className="text-sm text-muted-foreground">
                   {formattedDate}
+                  {session.dayNumber
+                    ? ` · ${t("progress.dayShort", { day: session.dayNumber })}`
+                    : ""}
                 </p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="font-medium">
-                {t("progress.minutesShort", {
-                  count: Math.round(session.duration / 60),
-                })}
-              </p>
+            <div className="shrink-0 text-right">
+              <p className="font-medium">{durationText}</p>
               <p className="text-sm text-muted-foreground">
                 {session.calories} kcal
               </p>
@@ -340,7 +349,11 @@ export default function ProgressPage() {
             <StatCard
               icon={Clock}
               label={t("progress.stats.trainingTime")}
-              value={summary.totalMinutes}
+              value={
+                summary.totalMinutes === 0 && summary.totalWorkouts > 0
+                  ? "<1"
+                  : summary.totalMinutes
+              }
               subtext={t("progress.stats.minutes")}
               iconColor="text-info"
             />

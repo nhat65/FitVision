@@ -28,6 +28,8 @@ export interface SessionItem {
   workoutName: string;
   duration: number; // seconds
   calories: number;
+  dayNumber?: number;
+  weekNumber?: number;
 }
 
 /* ---------- Query keys ---------- */

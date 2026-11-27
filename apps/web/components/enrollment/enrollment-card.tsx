@@ -18,10 +18,10 @@ import {
   ChevronRight,
   Dumbbell,
 } from "lucide-react";
-import { format } from "date-fns";
-import { enUS, vi as viLocale } from "date-fns/locale";
 import { Plan, ProgramEnrollment } from "@/app/my-programs/page";
 import { useI18n } from "@/components/providers/language-provider";
+import { durationLabel } from "@/lib/workout-labels";
+import { formatDate } from "@/lib/format";
 
 interface EnrollmentCardProps {
   enrollment: ProgramEnrollment;
@@ -123,7 +123,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
             </div>
             <div className="mt-1 flex items-center gap-1 text-sm font-semibold">
               <Clock className="w-4 h-4" />
-              {program.durationPerSession || "45 mins"}
+              {durationLabel(t, program.durationPerSession)}
             </div>
           </div>
 
@@ -154,9 +154,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4" />
             {t("enrollment.started", {
-              date: format(new Date(enrollment.startDate), "MMM d, yyyy", {
-                locale: locale === "vi" ? viLocale : enUS,
-              }),
+              date: formatDate(enrollment.startDate, locale),
             })}
           </div>
         </div>

@@ -34,6 +34,7 @@ import {
 } from "@/hooks/useEnrollments";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
+import { durationLabel, goalLabel } from "@/lib/workout-labels";
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -520,7 +521,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
           {/* Program header */}
           <div className="mb-12">
             <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="mb-3 flex gap-2">
                   <span
                     className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${
@@ -547,7 +548,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
               {isEnrollmentLoading ? (
                 <Skeleton className="h-11 w-32 rounded-md" />
               ) : isEnrolled ? (
-                <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-2">
+                <div className="shrink-0 whitespace-nowrap rounded-lg border border-primary/30 bg-primary/10 px-4 py-2">
                   <div className="text-sm font-semibold text-primary-strong">
                     {t("workoutDetail.enrolled")}
                   </div>
@@ -565,7 +566,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
               <StatItem
                 icon={Clock}
                 label={t("workoutDetail.stat.perSession")}
-                value={workout.durationPerSession}
+                value={durationLabel(t, workout.durationPerSession)}
               />
               <StatItem
                 icon={Flame}
@@ -597,7 +598,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                   <CardContent>
                     <div className="flex items-start gap-3">
                       <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-primary-strong" />
-                      <span className="font-medium">{goal}</span>
+                      <span className="font-medium">{goalLabel(t, goal)}</span>
                     </div>
                   </CardContent>
                 </Card>

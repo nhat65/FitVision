@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { getAccessToken } from "@/lib/auth-store";
 import { useLogout } from "@/hooks/useAuth";
+import { formatDate } from "@/lib/format";
 import { useI18n } from "@/components/providers/language-provider";
 import {
   useUserProfile,
@@ -74,7 +75,7 @@ function buildFormFromProfile(profile: UserItem): ProfileForm {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   // TanStack Query hooks
   const {
@@ -245,20 +246,20 @@ export default function ProfilePage() {
           <Tabs defaultValue="profile" className="space-y-6">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="profile" className="flex items-center gap-2">
-                <User className="w-4 h-4" />
-                <span className="hidden sm:inline">
+                <User className="w-4 h-4 shrink-0" />
+                <span className="text-xs sm:text-sm">
                   {t("profile.tab.profile")}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="fitness" className="flex items-center gap-2">
-                <Zap className="w-4 h-4" />
-                <span className="hidden sm:inline">
+                <Zap className="w-4 h-4 shrink-0" />
+                <span className="text-xs sm:text-sm">
                   {t("profile.tab.fitness")}
                 </span>
               </TabsTrigger>
               <TabsTrigger value="security" className="flex items-center gap-2">
-                <Lock className="w-4 h-4" />
-                <span className="hidden sm:inline">
+                <Lock className="w-4 h-4 shrink-0" />
+                <span className="text-xs sm:text-sm">
                   {t("profile.tab.security")}
                 </span>
               </TabsTrigger>
@@ -303,19 +304,29 @@ export default function ProfilePage() {
 
                   <div className="grid gap-2">
                     <Label htmlFor="dateOfBirth">{t("profile.dob")}</Label>
-                    <Input
-                      id="dateOfBirth"
-                      type="date"
-                      value={formData.dateOfBirth}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          dateOfBirth: e.target.value,
-                        })
-                      }
-                      disabled={!isEditing}
-                      className="bg-secondary/30"
-                    />
+                    {isEditing ? (
+                      <Input
+                        id="dateOfBirth"
+                        type="date"
+                        max={new Date().toISOString().slice(0, 10)}
+                        value={formData.dateOfBirth}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            dateOfBirth: e.target.value,
+                          })
+                        }
+                        className="bg-secondary/30"
+                      />
+                    ) : (
+                      // Input type=date hiển thị theo locale của trình duyệt,
+                      // nên khi chỉ đọc thì in theo locale của ứng dụng.
+                      <div className="flex h-9 items-center rounded-md border border-input bg-secondary/30 px-3 text-sm">
+                        {formData.dateOfBirth
+                          ? formatDate(formData.dateOfBirth, locale)
+                          : "—"}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex gap-3 pt-4">

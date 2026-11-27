@@ -31,7 +31,7 @@ interface ProfileForm {
 
 export default function CreateProfilePage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const createProfileMutation = useCreateProfile();
   const loading = createProfileMutation.isPending;
 
@@ -122,6 +122,8 @@ export default function CreateProfilePage() {
                   <Input
                     id="dateOfBirth"
                     type="date"
+                    lang={locale === "vi" ? "vi-VN" : "en-US"}
+                    max={new Date().toISOString().slice(0, 10)}
                     className="pl-10"
                     value={form.dateOfBirth}
                     onChange={(e) => handleChange("dateOfBirth", e.target.value)}

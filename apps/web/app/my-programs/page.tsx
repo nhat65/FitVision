@@ -245,7 +245,7 @@ export default function MyProgramsPage() {
           {!isLoading && !isError && enrollments.length > 0 && (
             <>
               {/* Overview Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 mb-12">
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start justify-between">
@@ -253,11 +253,11 @@ export default function MyProgramsPage() {
                         <p className="text-sm text-muted-foreground">
                           {t("myPrograms.stats.total")}
                         </p>
-                        <p className="text-3xl font-bold mt-2">
+                        <p className="text-2xl font-bold mt-2 sm:text-3xl">
                           {enrollments.length}
                         </p>
                       </div>
-                      <BookOpen className="w-8 h-8 text-primary/45" />
+                      <BookOpen className="hidden w-8 h-8 text-primary/45 sm:block" />
                     </div>
                   </CardContent>
                 </Card>
@@ -269,11 +269,11 @@ export default function MyProgramsPage() {
                         <p className="text-sm text-muted-foreground">
                           {t("myPrograms.stats.active")}
                         </p>
-                        <p className="text-3xl font-bold mt-2">
+                        <p className="text-2xl font-bold mt-2 sm:text-3xl">
                           {activePrograms.length}
                         </p>
                       </div>
-                      <Zap className="w-8 h-8 text-accent/40" />
+                      <Zap className="hidden w-8 h-8 text-accent/40 sm:block" />
                     </div>
                   </CardContent>
                 </Card>
@@ -285,11 +285,11 @@ export default function MyProgramsPage() {
                         <p className="text-sm text-muted-foreground">
                           {t("myPrograms.stats.completed")}
                         </p>
-                        <p className="text-3xl font-bold mt-2 text-primary-strong">
+                        <p className="text-2xl font-bold mt-2 text-primary-strong sm:text-3xl">
                           {completedPrograms.length}
                         </p>
                       </div>
-                      <CheckCircle2 className="w-8 h-8 text-primary/45" />
+                      <CheckCircle2 className="hidden w-8 h-8 text-primary/45 sm:block" />
                     </div>
                   </CardContent>
                 </Card>
@@ -301,11 +301,11 @@ export default function MyProgramsPage() {
                         <p className="text-sm text-muted-foreground">
                           {t("myPrograms.stats.overall")}
                         </p>
-                        <p className="text-3xl font-bold mt-2">
+                        <p className="text-2xl font-bold mt-2 sm:text-3xl">
                           {totalProgress}%
                         </p>
                       </div>
-                      <Clock className="w-8 h-8 text-primary/45" />
+                      <Clock className="hidden w-8 h-8 text-primary/45 sm:block" />
                     </div>
                   </CardContent>
                 </Card>

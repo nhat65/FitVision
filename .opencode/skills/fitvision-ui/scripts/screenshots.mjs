@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * FitVision screenshot audit — chụp các trang admin ở 3 breakpoint.
+ * FitVision screenshot audit — chụp trang admin + trang khách hàng ở 3 breakpoint.
  *
- *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs
- *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs --widths 390,1440
+ *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs                 # admin (mặc định)
+ *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs --set app       # trang khách hàng
+ *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs --set app --widths 390,1440
  *   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs --only billing --dialog
  *
  * Yêu cầu: web đang chạy (mặc định http://localhost:3000), API sống.
@@ -23,6 +24,7 @@ const getArg = (name, fallback) => {
 };
 
 const BASE = getArg("base", process.env.QA_BASE_URL || "http://localhost:3000");
+const API = getArg("api", process.env.QA_API_URL || "http://localhost:8000");
 const OUT = resolve(
   getArg(
     "out",
@@ -30,6 +32,7 @@ const OUT = resolve(
       "C:/Users/TAN NHAT/AppData/Local/Temp/opencode/fitvision-qa/audit",
   ),
 );
+const SET = String(getArg("set", "admin"));
 const LOCALE = getArg("locale", "vi");
 const WIDTHS = String(getArg("widths", "390,768,1440"))
   .split(",")
@@ -45,13 +48,39 @@ const USER_ID =
   process.env.QA_USER_ID || "cb5d1d8b-396b-47dd-b6f5-c5e4e7f6061c";
 const USER_EMAIL = process.env.QA_USER_EMAIL || "nhat123@gmail.com";
 
-const ROUTES = [
+const ADMIN_ROUTES = [
   { slug: "dashboard", path: "/admin", expect: "" },
   { slug: "users", path: "/admin/users", expect: "Người dùng" },
   { slug: "enrollments", path: "/admin/enrollments", expect: "Đăng ký tập" },
   { slug: "billing", path: "/admin/billing", expect: "Thanh toán" },
   { slug: "analytics", path: "/admin/analytics", expect: "Thống kê" },
   { slug: "pricing", path: "/admin/pricing", expect: "Quản lý bảng giá" },
+  { slug: "programs", path: "/admin/programs", expect: "Chương trình" },
+  { slug: "exercises", path: "/admin/exercises", expect: "Bài tập" },
+];
+
+// Trang khách hàng: guest = chưa đăng nhập, user = có token.
+const APP_ROUTES = [
+  { slug: "home", path: "/", expect: "FitVision", auth: false },
+  { slug: "login", path: "/login", expect: "Đăng nhập", auth: false },
+  { slug: "signup", path: "/signup", expect: "Đăng ký", auth: false },
+  { slug: "workouts", path: "/workouts", expect: "Chương trình", auth: true },
+  { slug: "workout-detail", path: null, expect: "Chương trình", auth: true },
+  {
+    slug: "session",
+    path: "/session?workout=beginner-full-body-30&mode=no-camera",
+    expect: "Buổi tập",
+    auth: true,
+  },
+  { slug: "progress", path: "/progress", expect: "Tiến độ", auth: true },
+  { slug: "my-programs", path: "/my-programs", expect: "Chương trình", auth: true },
+  { slug: "profile", path: "/profile", expect: "Hồ sơ", auth: true },
+  {
+    slug: "create-profile",
+    path: "/create-profile",
+    expect: "Hồ sơ",
+    auth: true,
+  },
 ];
 
 const token = jwt.sign(
@@ -79,14 +108,42 @@ const user = {
   createdAt: "2026-03-04T09:08:52.366Z",
 };
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const selected = ONLY
-  ? ROUTES.filter((r) => r.slug === String(ONLY))
-  : ROUTES;
+/** Lấy id chương trình thật từ API để mở trang chi tiết. */
+async function resolveWorkoutId() {
+  try {
+    const res = await fetch(`${API}/api/programs`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const payload = await res.json();
+    const list = payload?.data ?? payload;
+    const first = Array.isArray(list) ? list[0] : null;
+    return first?.id ?? null;
+  } catch {
+    return null;
+  }
+}
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
-async function openPage(browser, width) {
+let ROUTES = SET === "app" ? APP_ROUTES : ADMIN_ROUTES;
+if (SET === "app") {
+  const workoutId = await resolveWorkoutId();
+  ROUTES = ROUTES.map((route) =>
+    route.slug === "workout-detail"
+      ? { ...route, path: workoutId ? `/workouts/${workoutId}` : "/workouts" }
+      : route,
+  );
+}
+
+const selected = ONLY ? ROUTES.filter((r) => r.slug === String(ONLY)) : ROUTES;
+if (!selected.length) {
+  console.error(`Không có route nào khớp --only=${ONLY} (set=${SET})`);
+  process.exit(1);
+}
+
+async function openPage(browser, width, withAuth) {
   const page = await browser.newPage();
   await page.setViewport({ width, height: 1000, deviceScaleFactor: 1 });
   const errors = [];
@@ -109,6 +166,8 @@ async function openPage(browser, width) {
   await page.evaluateOnNewDocument(
     (data) => {
       try {
+        localStorage.clear();
+        if (!data.auth) return;
         localStorage.setItem("fitvision_access_token", data.token);
         localStorage.setItem("fitvision_refresh_token", "qa-refresh-token");
         localStorage.setItem("fitvision_user_data", JSON.stringify(data.user));
@@ -117,7 +176,7 @@ async function openPage(browser, width) {
         /* about:blank */
       }
     },
-    { token, user, locale: LOCALE },
+    { auth: withAuth, token, user, locale: LOCALE },
   );
   return { page, errors };
 }
@@ -134,11 +193,14 @@ const report = [];
 try {
   for (const route of selected) {
     for (const width of WIDTHS) {
-      const { page, errors } = await openPage(browser, width);
+      const withAuth = SET === "app" ? Boolean(route.auth) : true;
+      const { page, errors } = await openPage(browser, width, withAuth);
       const entry = {
+        set: SET,
         route: route.path,
         slug: route.slug,
         width,
+        auth: withAuth,
         ok: false,
         h1: "",
         rows: 0,
@@ -177,30 +239,53 @@ try {
             )
             .catch(() => {});
         }
-        await wait(1500);
+        await wait(1800);
 
-        // Admin shell dùng layout h-screen + vùng scroll riêng, nên fullPage
-        // không tự bắt được nội dung dưới màn hình. Nới viewport theo chiều cao
-        // thật của <main> rồi mới chụp.
-        const contentHeight = await page.evaluate(() => {
-          const main = document.querySelector("main");
-          const docHeight = Math.max(
-            document.documentElement.scrollHeight,
-            document.body.scrollHeight,
-          );
-          return Math.max(main ? main.scrollHeight + 80 : 0, docHeight);
-        });
-        if (contentHeight > 1000) {
-          const target = Math.min(contentHeight + 200, 6000);
-          await page.setViewport({ width, height: target, deviceScaleFactor: 1 });
-          await wait(600);
-        } else {
-          await page.setViewport({
-            width,
-            height: 1100,
-            deviceScaleFactor: 1,
+        if (SET === "admin") {
+          // Admin shell dùng layout h-screen + vùng scroll riêng, nên fullPage
+          // không tự bắt được nội dung dưới màn hình. Nới viewport theo chiều
+          // cao thật của <main> rồi mới chụp.
+          const contentHeight = await page.evaluate(() => {
+            const main = document.querySelector("main");
+            const docHeight = Math.max(
+              document.documentElement.scrollHeight,
+              document.body.scrollHeight,
+            );
+            return Math.max(main ? main.scrollHeight + 80 : 0, docHeight);
           });
-          await wait(400);
+          if (contentHeight > 1000) {
+            const target = Math.min(contentHeight + 200, 6000);
+            await page.setViewport({
+              width,
+              height: target,
+              deviceScaleFactor: 1,
+            });
+            await wait(600);
+          } else {
+            await page.setViewport({
+              width,
+              height: 1100,
+              deviceScaleFactor: 1,
+            });
+            await wait(400);
+          }
+        } else {
+          // Trang khách hàng scroll ở document: nới viewport để ảnh không bị
+          // cắt bởi chiều cao 1000 mặc định.
+          const docHeight = await page.evaluate(() =>
+            Math.max(
+              document.documentElement.scrollHeight,
+              document.body.scrollHeight,
+            ),
+          );
+          if (docHeight > 1000) {
+            await page.setViewport({
+              width,
+              height: Math.min(docHeight + 120, 8000),
+              deviceScaleFactor: 1,
+            });
+            await wait(600);
+          }
         }
 
         const metrics = await page.evaluate(() => ({
@@ -220,7 +305,7 @@ try {
         await page.screenshot({ path: baseShot, fullPage: true });
         entry.shots.push(baseShot);
 
-        if (DIALOG) {
+        if (DIALOG && SET === "admin") {
           const clicked = await page
             .evaluate(() => {
               const row = document.querySelector("tbody tr");
@@ -257,7 +342,7 @@ try {
   await browser.close().catch(() => {});
 }
 
-const reportPath = join(OUT, "report.json");
+const reportPath = join(OUT, `report-${SET}.json`);
 writeFileSync(reportPath, JSON.stringify(report, null, 2));
 
 const overflow = report.filter((r) => r.overflowX);
@@ -265,6 +350,7 @@ const withErrors = report.filter((r) => r.errors.length);
 const failed = report.filter((r) => !r.ok);
 
 console.log("");
+console.log(`set: ${SET}`);
 console.log(`out: ${OUT}`);
 console.log(`shots: ${report.reduce((n, r) => n + r.shots.length, 0)}`);
 console.log(`overflow-x: ${overflow.length}${overflow.length ? ` (${overflow.map((r) => `${r.slug}-${r.width}`).join(", ")})` : ""}`);

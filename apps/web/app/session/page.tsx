@@ -18,11 +18,14 @@ import { usePlanExercises } from "@/hooks/usePrograms";
 import { useCompleteDay } from "@/hooks/useEnrollments";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
+import { secondsLabel } from "@/lib/workout-labels";
 import {
   Play,
   Pause,
   ArrowLeft,
   CheckCircle2,
+  AlertTriangle,
+  PartyPopper,
   Timer,
   Dumbbell,
   CameraOff,
@@ -659,6 +662,10 @@ function AICoachContent() {
     usePlanExercises(workoutId, dayOfWeekParam);
 
   const programExercises = useMemo<Exercise[]>(() => {
+    // Chương trình mở bằng id tĩnh (workout-data) chưa có plan trong DB:
+    // dùng danh sách bài của ngày để không hiển thị "chưa có bài tập"
+    // trong khi thẻ bài tập bên cạnh vẫn có dữ liệu.
+    if (!planExercises.length) return dayWorkout?.exercises ?? [];
     return planExercises.map((item, index) => ({
       id: `${workoutId}-${item.order ?? index}`,
       name: item.exercise?.name ?? "Exercise",
@@ -678,7 +685,7 @@ function AICoachContent() {
       videoUrl: item.exercise?.videoUrl ?? undefined,
       thumbnailUrl: undefined,
     }));
-  }, [planExercises, workoutId]);
+  }, [planExercises, dayWorkout, workoutId]);
 
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(
     dayWorkout?.exercises[0] || exercises[0]
@@ -1318,9 +1325,9 @@ function AICoachContent() {
                           {allSetsDone ? (
                             <><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{t("aiCoach.allSetsDone")}</span></>
                           ) : currentSetRepsDone ? (
-                            <><span>✅</span><span>{t("aiCoach.setDoneBanner", { set: completedSets + 1 })}</span></>
+                            <><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{t("aiCoach.setDoneBanner", { set: completedSets + 1 })}</span></>
                           ) : (
-                            <><span>⚠️</span><span>
+                            <><AlertTriangle className="w-4 h-4 shrink-0" /><span>
                               {targetReps
                                 ? <>{t("aiCoach.moreReps", { count: targetReps - currentReps, set: completedSets + 1, ofSets: targetSets ? t("aiCoach.ofSets", { total: targetSets }) : "" })}</>
                                 : <>{t("aiCoach.completeAllSets")}</>}
@@ -1378,8 +1385,12 @@ function AICoachContent() {
                         )}
                         {selectedExercise?.restTime ? (
                           <div className="bg-secondary rounded-lg p-3 text-center">
-                            <div className="text-2xl font-bold text-foreground">{selectedExercise.restTime}s</div>
-                            <div className="text-xs text-muted-foreground">{t("aiCoach.rest")}</div>
+                            <div className="text-2xl font-bold text-foreground">
+                              {selectedExercise.restTime}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {t("aiCoach.restSeconds")}
+                            </div>
                           </div>
                         ) : null}
                       </div>
@@ -1460,7 +1471,7 @@ function AICoachContent() {
                               {ex.reps && <span>{t("aiCoach.repsShort", { reps: ex.reps })}</span>}
                               {ex.sets && <span>· {t("aiCoach.setsShort", { sets: ex.sets })}</span>}
                               {ex.restTime ? <span>· {t("aiCoach.restShort", { seconds: ex.restTime })}</span> : null}
-                              {ex.duration && !ex.reps && <span>{ex.duration}</span>}
+                              {ex.duration && !ex.reps && <span>{secondsLabel(t, ex.duration)}</span>}
                             </div>
                           </div>
                         </button>
@@ -1479,7 +1490,7 @@ function AICoachContent() {
                 completedExercises.size >= programExercises.length && (
                 <Card className="border-2 border-primary/50 bg-primary/5">
                   <CardContent className="pt-6 text-center space-y-4">
-                    <div className="text-4xl">🎉</div>
+                    <PartyPopper className="mx-auto h-10 w-10 text-primary-strong" />
                     <div>
                       <p className="font-bold text-lg text-primary-strong">{t("aiCoach.workoutComplete")}</p>
                       <p className="text-sm text-muted-foreground mt-1">

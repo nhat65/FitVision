@@ -15,12 +15,33 @@ import { extname, join, relative, resolve } from "node:path";
 const cwd = process.cwd();
 const argv = process.argv.slice(2);
 const jsonMode = argv.includes("--json");
-const positional = argv.filter((a) => !a.startsWith("--"));
+const getArg = (name, fallback) => {
+  const index = argv.indexOf(`--${name}`);
+  if (index === -1) return fallback;
+  const value = argv[index + 1];
+  return value && !value.startsWith("--") ? value : true;
+};
+const SET = String(getArg("set", "admin"));
+const VALUE_FLAGS = new Set(["--set"]);
+const positional = argv.filter((arg, index) => {
+  if (arg.startsWith("--")) return false;
+  return !VALUE_FLAGS.has(argv[index - 1]);
+});
 
 const DEFAULT_SCOPES = ["apps/web/app/admin", "apps/web/components/admin"];
-const scopes = (positional.length ? positional : DEFAULT_SCOPES).map((p) =>
-  resolve(cwd, p),
-);
+const DEFAULT_SCOPES_APP = ["apps/web/app", "apps/web/components"];
+const scopes = (
+  positional.length
+    ? positional
+    : SET === "app"
+      ? DEFAULT_SCOPES_APP
+      : DEFAULT_SCOPES
+).map((p) => resolve(cwd, p));
+
+/** Khi quét trang khách hàng, bỏ qua khu vực admin để không đếm trùng. */
+const inAdminArea = (rel) =>
+  /apps\/web\/app\/admin\//.test(rel) ||
+  /apps\/web\/components\/admin\//.test(rel);
 
 const EXTENSIONS = new Set([".tsx", ".ts"]);
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "coverage"]);
@@ -215,6 +236,7 @@ const findings = [];
 
 for (const file of files) {
   const rel = relative(cwd, file).replaceAll("\\", "/");
+  if (SET === "app" && inAdminArea(rel)) continue;
   const source = readFileSync(file, "utf8");
   const lines = source.split(/\r?\n/);
 

@@ -23,6 +23,8 @@ import { PricingModal } from "@/components/payment/pricing-modal";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/format";
+import { goalLabel, durationLabel } from "@/lib/workout-labels";
 import { difficultyColors } from "@/lib/workout-data";
 
 interface WorkoutCardProps {
@@ -45,7 +47,7 @@ export function WorkoutCard({
   isEnrolled = false,
   onEnroll,
 }: WorkoutCardProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [pricingOpen, setPricingOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const cover = workout.imageUrl ?? null;
@@ -61,31 +63,37 @@ export function WorkoutCard({
         {/* Ảnh bìa chương trình */}
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary">
           {cover ? (
-            <img
-              src={cover}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover sepia-[0.14] saturate-[0.92] transition-transform duration-500 group-hover:scale-[1.04]"
-            />
+            <>
+              <img
+                src={cover}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover sepia-[0.14] saturate-[0.92] transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+              {/* Lớp tối giúp chữ trên ảnh luôn đọc được */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-linear-to-t from-stage/85 via-stage/15 to-transparent"
+              />
+            </>
           ) : (
-            <div className="relative flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(229,179,58,0.35),transparent_60%)] bg-secondary">
+            <div className="flex h-full w-full items-center justify-center">
               <Dumbbell
-                className="h-12 w-12 text-primary-strong/40"
+                className="h-12 w-12 text-primary-strong/30"
                 aria-hidden="true"
               />
             </div>
           )}
 
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-t from-stage/85 via-stage/15 to-transparent"
-          />
-
           {/* Thời lượng & calo trên ảnh */}
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-4 pb-3 text-xs font-medium text-stage-foreground">
+          <div
+            className={`absolute inset-x-0 bottom-0 flex items-center justify-between px-4 pb-3 text-xs font-medium ${
+              cover ? "text-stage-foreground" : "text-muted-foreground"
+            }`}
+          >
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
-              {workout.durationPerSession}
+              {durationLabel(t, workout.durationPerSession)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Flame className="h-3.5 w-3.5 text-gold-soft" />
@@ -96,7 +104,7 @@ export function WorkoutCard({
           {(workout.isPremium || isEnrolled) && (
             <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
               {workout.isPremium && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/70 px-2.5 py-1 text-[11px] font-medium text-gold-soft backdrop-blur">
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/70 px-2.5 py-1 text-[11px] font-medium text-gold-soft">
                   <Lock className="h-3 w-3" />
                   {t("workouts.card.premium")}
                 </span>
@@ -145,7 +153,7 @@ export function WorkoutCard({
                 key={index}
                 className="rounded-md bg-secondary px-2 py-1 text-xs text-muted-foreground"
               >
-                {goal}
+                {goalLabel(t, goal)}
               </span>
             ))}
             {workout.goals.length > 3 && (
@@ -157,10 +165,15 @@ export function WorkoutCard({
 
           {workout.isPremium && (
             <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">
-              <div className="font-semibold text-accent">${workout.price}</div>
+              <div className="font-semibold text-accent">
+                {formatCurrency(Number(workout.price ?? 0), locale)}
+              </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {t("workouts.card.aiMonitoring", {
-                  fee: workout.aiMonitoringFee || 9.99,
+                  fee: formatCurrency(
+                    Number(workout.aiMonitoringFee ?? 9.99),
+                    locale,
+                  ),
                 })}
               </div>
             </div>
