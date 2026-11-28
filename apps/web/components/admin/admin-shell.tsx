@@ -80,8 +80,6 @@ const MENU_GROUPS: MenuGroup[] = [
   },
 ];
 
-const FLAT_MENU = MENU_GROUPS.flatMap((group) => group.items);
-
 function isActive(pathname: string, item: MenuItem) {
   if (item.exact) return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -117,8 +115,10 @@ export function AdminShell({ children }: AdminShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const currentItem =
-    FLAT_MENU.find((item) => isActive(pathname, item)) ?? FLAT_MENU[0];
+  const currentGroup =
+    MENU_GROUPS.find((group) =>
+      group.items.some((item) => isActive(pathname, item)),
+    ) ?? MENU_GROUPS[0];
 
   const handleLogout = () => {
     logout.mutate(undefined, {
@@ -136,7 +136,7 @@ export function AdminShell({ children }: AdminShellProps) {
           <p className="truncate text-lg font-bold leading-tight text-primary-strong">
             FitVision
           </p>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
             {t("admin.brandTagline")}
           </p>
         </div>
@@ -145,7 +145,7 @@ export function AdminShell({ children }: AdminShellProps) {
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {MENU_GROUPS.map((group) => (
           <div key={group.titleKey}>
-            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/80">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground/80">
               {t(group.titleKey)}
             </p>
             <ul className="space-y-1">
@@ -259,7 +259,7 @@ export function AdminShell({ children }: AdminShellProps) {
                   /
                 </span>
                 <span className="truncate font-semibold text-foreground">
-                  {t(currentItem.labelKey)}
+                  {t(currentGroup.titleKey)}
                 </span>
               </nav>
             </div>
@@ -296,7 +296,7 @@ export function AdminShell({ children }: AdminShellProps) {
                   <p className="truncate text-sm font-semibold">
                     {userName || t("admin.shell.adminRole")}
                   </p>
-                  <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     <ShieldCheck className="h-3 w-3" />
                     {t("admin.shell.adminRole")}
                   </p>

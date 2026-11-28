@@ -232,7 +232,7 @@ export function CoverImageField({
         <p className="truncate text-xs text-muted-foreground">{fileName}</p>
       )}
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {t("admin.programForm.cover.hint")}
       </p>
 
@@ -465,7 +465,7 @@ export function DayScheduleEditor({
               )}
               <span
                 className={cn(
-                  "ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                  "ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
                   exercises.length
                     ? "bg-primary/15 text-primary-strong"
                     : "bg-muted text-muted-foreground",
@@ -496,7 +496,7 @@ export function DayScheduleEditor({
                       className="rounded-lg border border-border/70 bg-background p-3"
                     >
                       <div className="mb-2 flex items-center gap-2">
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           {t("admin.programForm.exercise.title", {
                             index: idx + 1,
                           })}

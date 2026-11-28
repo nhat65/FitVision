@@ -246,7 +246,7 @@ export function ProgramDetailDialog({
                           <span className="text-sm font-semibold">
                             {dayLabel(group.day)}
                           </span>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                             {t("admin.programForm.schedule.exerciseCount", {
                               count: group.items.length,
                             })}
@@ -259,7 +259,7 @@ export function ProgramDetailDialog({
                               key={item.id || `${group.day}-${idx}`}
                               className="flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background px-3 py-2"
                             >
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted text-[11px] font-bold text-muted-foreground">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted text-xs font-bold text-muted-foreground">
                                 {idx + 1}
                               </span>
                               <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -354,12 +354,12 @@ function StatCard({
     <div className="rounded-xl border border-border/70 bg-card p-3">
       <div className="mb-1.5 flex items-center gap-1.5 text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
-        <span className="text-[10px] font-semibold uppercase tracking-wide">
+        <span className="text-xs font-semibold uppercase tracking-wide">
           {label}
         </span>
       </div>
       <p className="text-sm font-bold leading-tight">{value}</p>
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

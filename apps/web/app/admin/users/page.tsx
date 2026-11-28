@@ -861,7 +861,7 @@ export default function UsersManagement() {
                     </>
                   )}
                   <div className="col-span-2 rounded-lg bg-muted/40 p-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {t("admin.users.detail.accountId")}
                     </p>
                     <p className="mt-0.5 break-all font-mono text-xs">
@@ -911,7 +911,7 @@ export default function UsersManagement() {
                           {t("admin.users.manage.saveRole")}
                         </Button>
                       </div>
-                      <p className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {t("admin.users.manage.roleHint")}
                       </p>
                     </div>
@@ -962,13 +962,13 @@ export default function UsersManagement() {
                           {t("admin.users.manage.resetSubmit")}
                         </Button>
                       </div>
-                      <p className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {t("admin.users.manage.resetHint")}
                       </p>
 
                       {tempPassword && (
                         <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-strong">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-primary-strong">
                             {t("admin.users.manage.tempPassword")}
                           </p>
                           <div className="mt-1 flex items-center gap-2">
@@ -986,7 +986,7 @@ export default function UsersManagement() {
                                 : t("admin.users.manage.copy")}
                             </Button>
                           </div>
-                          <p className="mt-1 text-[11px] text-muted-foreground">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             {t("admin.users.manage.tempOnce")}
                           </p>
                         </div>

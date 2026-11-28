@@ -223,7 +223,7 @@ function StatCard({
             tone === "primary" && "text-primary-strong",
           )}
         />
-        <span className="text-[10px] font-semibold uppercase tracking-wide">
+        <span className="text-xs font-semibold uppercase tracking-wide">
           {label}
         </span>
       </div>
@@ -235,7 +235,7 @@ function StatCard({
       >
         {value}
       </p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

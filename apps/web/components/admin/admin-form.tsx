@@ -15,7 +15,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(31,24,18,0.04)]">
+    <section className="rounded-xl border border-border/70 bg-card shadow-sm">
       <header className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
         <Icon className="h-4 w-4 shrink-0 text-primary-strong" />
         <h3 className="text-sm font-semibold">{title}</h3>
@@ -38,7 +38,7 @@ export function FieldLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+      className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
     >
       {children}
     </label>

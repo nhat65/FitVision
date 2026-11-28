@@ -556,6 +556,7 @@ const vi = {
   "admin.dashboard.top.empty": "Chưa có ai đăng ký chương trình.",
   "admin.dashboard.top.enrolled": "{count} học viên",
   "admin.dashboard.top.completion": "{rate}% hoàn thành",
+  "admin.dashboard.top.noCompletion": "Chưa có buổi hoàn thành",
   "admin.dashboard.top.library":
     "Thư viện: {programs} chương trình · {exercises} bài tập",
 
@@ -990,7 +991,9 @@ const vi = {
   "admin.pricing.col.program": "Chương trình",
   "admin.pricing.col.tier": "Gói giá",
   "admin.pricing.col.price": "Giá",
+  "admin.pricing.col.priceUsd": "Giá (US$)",
   "admin.pricing.col.aiFee": "Phí AI",
+  "admin.pricing.col.aiFeeUsd": "Phí AI (US$/tháng)",
   "admin.pricing.col.duration": "Thời lượng",
   "admin.pricing.col.actions": "Thao tác",
   "admin.pricing.duration.days": "{days} ngày",
@@ -1740,6 +1743,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.dashboard.top.empty": "No program enrollments yet.",
   "admin.dashboard.top.enrolled": "{count} members",
   "admin.dashboard.top.completion": "{rate}% completion",
+  "admin.dashboard.top.noCompletion": "No sessions completed yet",
   "admin.dashboard.top.library":
     "Library: {programs} programs · {exercises} exercises",
   "admin.activity.workout_completed": "Completed a workout",
@@ -2174,7 +2178,9 @@ const en: Record<keyof typeof vi, string> = {
   "admin.pricing.col.program": "Program",
   "admin.pricing.col.tier": "Tier",
   "admin.pricing.col.price": "Price",
+  "admin.pricing.col.priceUsd": "Price (USD)",
   "admin.pricing.col.aiFee": "AI fee",
+  "admin.pricing.col.aiFeeUsd": "AI fee (USD/mo)",
   "admin.pricing.col.duration": "Duration",
   "admin.pricing.col.actions": "Actions",
   "admin.pricing.duration.days": "{days} days",

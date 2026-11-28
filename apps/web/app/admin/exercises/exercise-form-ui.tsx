@@ -171,7 +171,7 @@ export function VideoField({
         </button>
       )}
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {t("admin.exerciseForm.videoHint")}
       </p>
 

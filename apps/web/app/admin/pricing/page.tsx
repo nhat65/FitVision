@@ -53,7 +53,7 @@ import {
   useUpdateProgramPricing,
   type ProgramPricingItem,
 } from "@/hooks/usePricing";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -356,10 +356,10 @@ export default function AdminPricingPage() {
                     {t("admin.pricing.col.tier")}
                   </TableHead>
                   <TableHead className="hidden sm:table-cell">
-                    {t("admin.pricing.col.price")}
+                    {t("admin.pricing.col.priceUsd")}
                   </TableHead>
                   <TableHead className="hidden sm:table-cell">
-                    {t("admin.pricing.col.aiFee")}
+                    {t("admin.pricing.col.aiFeeUsd")}
                   </TableHead>
                   <TableHead className="hidden lg:table-cell">
                     {t("admin.pricing.col.duration")}
@@ -426,15 +426,11 @@ export default function AdminPricingPage() {
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap font-semibold sm:table-cell">
                       {item.isPremium
-                        ? formatCurrency(Number(item.price), locale)
+                        ? formatNumber(Number(item.price), locale)
                         : "—"}
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground sm:table-cell">
-                      {formatCurrency(Number(item.aiMonitoringFee), locale)}
-                      <span className="text-xs">
-                        {" "}
-                        {t("admin.pricing.perMonthShort")}
-                      </span>
+                      {formatNumber(Number(item.aiMonitoringFee), locale)}
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground lg:table-cell">
                       {item.totalDays
@@ -587,7 +583,7 @@ export default function AdminPricingPage() {
                     }))
                   }
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {t("admin.pricing.dialog.priceHint")}
                 </p>
               </div>
@@ -609,13 +605,13 @@ export default function AdminPricingPage() {
                     }))
                   }
                 />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {t("admin.pricing.dialog.aiFeeHint")}
                 </p>
               </div>
 
               <div className="rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {t("admin.pricing.dialog.preview")}
                 </p>
                 <p className="mt-0.5 text-sm font-bold">

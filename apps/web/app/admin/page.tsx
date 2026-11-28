@@ -158,7 +158,7 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -236,7 +236,7 @@ export default function AdminDashboard() {
                 {points.map((point, index) => (
                   <div
                     key={point.date}
-                    className="flex-1 truncate text-center text-[10px] text-muted-foreground"
+                    className="flex-1 truncate text-center text-xs text-muted-foreground"
                   >
                     <span className={index % 2 === 0 ? "inline" : "hidden sm:inline"}>
                       {point.date.slice(8, 10)}/{point.date.slice(5, 7)}
@@ -296,9 +296,11 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {t("admin.dashboard.top.completion", {
-                      rate: formatNumber(program.completionRate, locale),
-                    })}
+                    {program.completionRate > 0
+                      ? t("admin.dashboard.top.completion", {
+                          rate: formatNumber(program.completionRate, locale),
+                        })
+                      : t("admin.dashboard.top.noCompletion")}
                   </p>
                 </div>
               ))}

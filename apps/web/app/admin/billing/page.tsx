@@ -1047,7 +1047,7 @@ export default function AdminBillingPage() {
                     </p>
                   </div>
                   <div className="col-span-2 rounded-lg bg-muted/40 p-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {t("admin.billing.detail.orderId")}
                     </p>
                     <p className="mt-0.5 break-all font-mono text-xs">
@@ -1057,7 +1057,7 @@ export default function AdminBillingPage() {
                   </div>
                   {selectedPayment.paypalCaptureId && (
                     <div className="col-span-2 rounded-lg bg-muted/40 p-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {t("admin.billing.detail.captureId")}
                       </p>
                       <p className="mt-0.5 break-all font-mono text-xs">
@@ -1067,7 +1067,7 @@ export default function AdminBillingPage() {
                   )}
                   {selectedPayment.metadata?.refund && (
                     <div className="col-span-2 rounded-lg border border-warning/30 bg-warning/10 p-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-warning">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-warning">
                         {t("admin.billing.detail.refundInfo")}
                       </p>
                       <p className="mt-0.5 text-xs">
@@ -1213,7 +1213,7 @@ export default function AdminBillingPage() {
                   </div>
                   {selectedSub.paymentId && (
                     <div className="col-span-2 rounded-lg bg-muted/40 p-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {t("admin.billing.detail.payment")}
                       </p>
                       <p className="mt-0.5 break-all font-mono text-xs">

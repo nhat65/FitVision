@@ -320,7 +320,7 @@ export default function AnalyticsDashboard() {
               <div>
                 <label
                   htmlFor="analytics-from"
-                  className="mb-1 block text-[11px] font-medium text-muted-foreground"
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
                   {t("admin.analytics.range.from")}
                 </label>
@@ -335,7 +335,7 @@ export default function AnalyticsDashboard() {
               <div>
                 <label
                   htmlFor="analytics-to"
-                  className="mb-1 block text-[11px] font-medium text-muted-foreground"
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
                   {t("admin.analytics.range.to")}
                 </label>
@@ -362,7 +362,7 @@ export default function AnalyticsDashboard() {
           )}
 
           <div>
-            <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
               {t("admin.analytics.granularity.label")}
             </span>
             <Select
@@ -537,7 +537,7 @@ export default function AnalyticsDashboard() {
                     x={chart.padLeft - 8}
                     y={tick.y + 3}
                     textAnchor="end"
-                    className="fill-muted-foreground text-[10px]"
+                    className="fill-muted-foreground text-xs"
                   >
                     {formatNumber(Math.round(tick.value), locale)}
                   </text>
@@ -576,7 +576,7 @@ export default function AnalyticsDashboard() {
                             ? "end"
                             : "middle"
                       }
-                      className="fill-muted-foreground text-[10px]"
+                      className="fill-muted-foreground text-xs"
                     >
                       {formatChartDay(point.date, locale)}
                     </text>

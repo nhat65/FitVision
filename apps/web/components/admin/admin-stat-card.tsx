@@ -24,12 +24,12 @@ const TONES: Record<
     ring: "ring-primary/25",
   },
   positive: {
-    icon: "bg-emerald-500/12 text-emerald-700",
-    ring: "ring-emerald-500/20",
+    icon: "bg-success/15 text-success",
+    ring: "ring-success/25",
   },
   warning: {
-    icon: "bg-amber-500/15 text-amber-700",
-    ring: "ring-amber-500/25",
+    icon: "bg-warning/15 text-warning",
+    ring: "ring-warning/25",
   },
 };
 

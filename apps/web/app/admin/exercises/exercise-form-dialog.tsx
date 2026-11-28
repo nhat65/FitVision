@@ -235,7 +235,7 @@ export function ExerciseFormDialog({
                     <option key={group} value={group} />
                   ))}
                 </datalist>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {t("admin.exerciseForm.muscleHint")}
                 </p>
               </div>
