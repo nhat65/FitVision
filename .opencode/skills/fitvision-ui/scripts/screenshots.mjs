@@ -64,8 +64,9 @@ const APP_ROUTES = [
   { slug: "home", path: "/", expect: "FitVision", auth: false },
   { slug: "login", path: "/login", expect: "Đăng nhập", auth: false },
   { slug: "signup", path: "/signup", expect: "Đăng ký", auth: false },
-  { slug: "workouts", path: "/workouts", expect: "Chương trình", auth: true },
-  { slug: "workout-detail", path: null, expect: "Chương trình", auth: true },
+  { slug: "workouts", path: "/workouts", expect: "Chương trình", auth: false },
+  { slug: "workout-detail", path: null, expect: "Chương trình", auth: false },
+  { slug: "workout-detail-member", path: null, expect: "Chương trình", auth: true },
   {
     slug: "session",
     path: "/session?workout=beginner-full-body-30&mode=no-camera",
@@ -131,7 +132,7 @@ let ROUTES = SET === "app" ? APP_ROUTES : ADMIN_ROUTES;
 if (SET === "app") {
   const workoutId = await resolveWorkoutId();
   ROUTES = ROUTES.map((route) =>
-    route.slug === "workout-detail"
+    route.slug.startsWith("workout-detail")
       ? { ...route, path: workoutId ? `/workouts/${workoutId}` : "/workouts" }
       : route,
   );
@@ -167,11 +168,11 @@ async function openPage(browser, width, withAuth) {
     (data) => {
       try {
         localStorage.clear();
+        localStorage.setItem("fitvision_locale", data.locale);
         if (!data.auth) return;
         localStorage.setItem("fitvision_access_token", data.token);
         localStorage.setItem("fitvision_refresh_token", "qa-refresh-token");
         localStorage.setItem("fitvision_user_data", JSON.stringify(data.user));
-        localStorage.setItem("fitvision_locale", data.locale);
       } catch {
         /* about:blank */
       }

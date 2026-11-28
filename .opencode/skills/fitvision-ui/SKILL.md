@@ -31,12 +31,14 @@ Không dùng cho: logic API, schema DB, hạ tầng, script không đổi giao d
 3. **Viết code**, tuân `references/anti-slop.md`. Mọi chuỗi UI đi qua `t()` và thêm cả `vi` + `en` trong `lib/i18n.ts`.
 4. **Chạy audit**:
    ```bash
-   node .opencode/skills/fitvision-ui/scripts/audit.mjs
+   node .opencode/skills/fitvision-ui/scripts/audit.mjs            # admin (mặc định)
+   node .opencode/skills/fitvision-ui/scripts/audit.mjs --set app  # trang khách hàng
    ```
    Phải hết `FAIL`. `WARN` phải giải thích được.
 5. **Chụp ảnh và tự chấm** theo `references/review-checklist.md`:
    ```bash
-   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs
+   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs            # admin
+   node .opencode/skills/fitvision-ui/scripts/screenshots.mjs --set app  # khách hàng
    ```
    Xem ảnh ở 390 / 768 / 1440 trước khi báo xong.
 
@@ -63,8 +65,8 @@ Không dùng cho: logic API, schema DB, hạ tầng, script không đổi giao d
 | `references/anti-slop.md` | 12 luật cấm + dấu hiệu "AI smell" + cách thay thế |
 | `references/page-recipes.md` | Cấu trúc chuẩn: header, summary bar, toolbar, bảng, dialog, states |
 | `references/review-checklist.md` | 18 mục chấm pass/fail trước khi giao |
-| `scripts/audit.mjs` | Quét tĩnh, zero-dependency, exit 1 nếu có FAIL |
-| `scripts/screenshots.mjs` | Chụp 5 trang × 3 breakpoint, phát hiện tràn ngang |
+| `scripts/audit.mjs` | Quét tĩnh, zero-dependency, exit 1 nếu có FAIL; `--set app` cho trang khách hàng |
+| `scripts/screenshots.mjs` | Chụp trang admin/khách hàng × 3 breakpoint, phát hiện tràn ngang; `--set app` |
 
 ## Ghi chú phối hợp với ui-ux-pro-max
 
