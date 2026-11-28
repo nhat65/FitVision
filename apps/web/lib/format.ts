@@ -60,6 +60,7 @@ export function formatCurrency(
   return value.toLocaleString(INTL_LOCALE[locale], {
     style: "currency",
     currency,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2,
   });
 }

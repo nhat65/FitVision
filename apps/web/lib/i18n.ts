@@ -27,6 +27,7 @@ const vi = {
   "goal.flexibility": "Dẻo dai",
   "goal.mobility": "Linh hoạt",
   "goal.stressRelief": "Giảm căng thẳng",
+  "goal.heartHealth": "Sức khoẻ tim mạch",
 
   "nav.home": "Trang chủ",
   "nav.workouts": "Bài tập",
@@ -1211,6 +1212,7 @@ const en: Record<keyof typeof vi, string> = {
   "goal.flexibility": "Flexibility",
   "goal.mobility": "Mobility",
   "goal.stressRelief": "Stress relief",
+  "goal.heartHealth": "Heart health",
 
   "nav.home": "Home",
   "nav.workouts": "Workouts",

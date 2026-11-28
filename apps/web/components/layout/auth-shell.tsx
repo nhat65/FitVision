@@ -22,7 +22,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[40rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[110px]"
       />
 
-      <header className="relative z-10 border-b border-border/70 bg-background/60 backdrop-blur-xl">
+      <header className="relative z-10 border-b border-border/70 bg-background">
         <div className="shell-container flex h-[var(--header-height)] items-center justify-between gap-3">
           <Brand />
           <div className="flex items-center gap-2">

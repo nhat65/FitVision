@@ -9,7 +9,7 @@ const path = require('path');
 const { Client } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const PROGRAM_NAME = 'Bodyweight Foundations (28 Days)';
+const PROGRAM_NAME = 'Nền tảng Bodyweight (28 ngày)';
 
 const EXERCISES = [
   {
@@ -230,7 +230,7 @@ async function main() {
     const planValues = [
       PROGRAM_NAME,
       'Lộ trình 4 tuần không dụng cụ với 4 buổi mỗi tuần: đẩy, chân, lõi + cardio và circuit toàn thân. Mọi bài đều dùng trọng lượng cơ thể và được AI Coach đếm số lần theo thời gian thực.',
-      ['Fat Loss', 'Full Body Strength', 'Endurance'],
+      ['Giảm mỡ', 'Sức mạnh toàn thân', 'Sức bền'],
       28,
       4,
       '30 min',

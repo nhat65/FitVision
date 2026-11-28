@@ -14,6 +14,7 @@
     "start:prod": "node dist/main",
     "typeorm": "node -r ts-node/register -r tsconfig-paths/register ./scripts/typeorm-cli.js",
     "seed:bodyweight": "node scripts/seed-bodyweight-plan.js",
+    "localize:programs": "node scripts/localize-programs-vi.js",
     "migration:generate": "npm run typeorm -- migration:generate ./src/migrations/%npm_config_name% -d src/configs/orm.config.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/configs/orm.config.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/configs/orm.config.ts",

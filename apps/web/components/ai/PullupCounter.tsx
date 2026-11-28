@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback, FC } from "react";
+import { Dumbbell } from "lucide-react";
 
 // ==================== TYPES ====================
 const PHASE = { IDLE: "idle", UP: "up", DOWN: "down" } as const;
@@ -241,7 +242,7 @@ export default function PullupCounter() {
       if (avgAngle < UP_THRESHOLD) {
         s.phase = PHASE.UP;
         setPhase(PHASE.UP);
-        setFeedback("⬆ Đang kéo lên — giữ đỉnh!");
+        setFeedback("Đang kéo lên — giữ đỉnh!");
       }
     } else if (s.phase === PHASE.UP) {
       if (avgAngle > DOWN_THRESHOLD) {
@@ -250,8 +251,8 @@ export default function PullupCounter() {
         const count = s.reps;
         setPhase(PHASE.DOWN);
         setReps(count);
-        setFeedback("✅ Rep " + count + " hoàn thành! Tiếp tục!");
-        setTimeout(() => setFeedback("⬇ Hạ xuống hoàn toàn..."), 800);
+        setFeedback("Rep " + count + " hoàn thành! Tiếp tục!");
+        setTimeout(() => setFeedback("Hạ xuống hoàn toàn..."), 800);
       }
     }
 
@@ -309,7 +310,7 @@ export default function PullupCounter() {
       await camera.start();
 
       setStatus("running");
-      setFeedback("✨ Sẵn sàng! Hãy bắt đầu kéo xà.");
+      setFeedback("Sẵn sàng! Hãy bắt đầu kéo xà.");
       startTimeRef.current = Date.now();
       timerRef.current = setInterval(() => {
         setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
@@ -318,7 +319,7 @@ export default function PullupCounter() {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(err);
       setStatus("error");
-      setFeedback("❌ Lỗi: " + msg);
+      setFeedback("Lỗi: " + msg);
     }
   }, [processResults]);
 
@@ -328,7 +329,7 @@ export default function PullupCounter() {
     setPhase(PHASE.IDLE);
     setElapsed(0);
     startTimeRef.current = Date.now();
-    setFeedback("✨ Đã reset — hãy bắt đầu!");
+    setFeedback("Đã reset — hãy bắt đầu!");
   }, []);
 
   useEffect(() => {
@@ -396,7 +397,9 @@ export default function PullupCounter() {
             />
             {status !== "running" && (
               <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
-                <div style={{ fontSize: 48, opacity: 0.3 }}>🏋️</div>
+                <div style={{ opacity: 0.3 }}>
+                  <Dumbbell size={48} aria-hidden="true" />
+                </div>
                 <p style={{ color: COLORS.muted, fontSize: 14, textAlign: "center", maxWidth: 240 }}>
                   {status === "loading" ? "Đang khởi tạo model..." : "Nhấn nút bên dưới để bắt đầu"}
                 </p>
@@ -429,18 +432,18 @@ export default function PullupCounter() {
               onClick={startCamera}
               style={{ flex: 1, padding: "12px 0", background: COLORS.accent, color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer" }}
             >
-              🎥 Bắt đầu Camera
+              Bắt đầu Camera
             </button>
           ) : status === "loading" ? (
             <div style={{ flex: 1, padding: "12px 0", background: COLORS.card, border: "1px solid " + COLORS.border, borderRadius: 10, fontSize: 14, color: COLORS.muted, textAlign: "center" }}>
-              ⏳ Đang tải...
+              Đang tải...
             </div>
           ) : (
             <button
               onClick={reset}
               style={{ flex: 1, padding: "12px 0", background: "transparent", color: COLORS.text, border: "1px solid " + COLORS.border, borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer" }}
             >
-              🔄 Reset Bộ Đếm
+              Reset Bộ Đếm
             </button>
           )}
         </div>
@@ -450,12 +453,12 @@ export default function PullupCounter() {
           <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: COLORS.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Hướng dẫn</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 16px" }}>
             {[
-              ["📐", "Đứng thẳng trước camera"],
-              ["👀", "Camera thấy rõ toàn thân"],
-              ["⬆",  "Kéo lên: góc khuỷu < 70°"],
-              ["⬇",  "Hạ xuống: góc khuỷu > 140°"],
-              ["💡", "Ánh sáng tốt, nền đơn giản"],
-              ["📏", "Giữ khoảng cách 2–3 mét"],
+              ["•", "Đứng thẳng trước camera"],
+              ["•", "Camera thấy rõ toàn thân"],
+              ["•", "Kéo lên: góc khuỷu < 70°"],
+              ["•", "Hạ xuống: góc khuỷu > 140°"],
+              ["•", "Ánh sáng tốt, nền đơn giản"],
+              ["•", "Giữ khoảng cách 2–3 mét"],
             ].map(([icon, text]) => (
               <div key={text} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, color: COLORS.muted }}>
                 <span>{icon}</span>

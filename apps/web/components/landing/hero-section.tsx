@@ -88,7 +88,7 @@ export function HeroSection() {
             </Button>
           </div>
 
-          <dl className="animate-fade-up mx-auto mt-14 grid max-w-2xl grid-cols-3 divide-x divide-border rounded-2xl border border-border/70 bg-card/40 py-5 backdrop-blur">
+          <dl className="animate-fade-up mx-auto mt-14 grid max-w-2xl grid-cols-3 divide-x divide-border rounded-2xl border border-border/70 bg-card py-5">
             {stats.map((stat) => (
               <div key={stat.label} className="px-2 text-center">
                 <dt className="sr-only">{stat.label}</dt>
@@ -107,13 +107,13 @@ export function HeroSection() {
           {cards.map((card) => (
             <div
               key={card.title}
-              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/60 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:bg-card/80 hover:shadow-lg"
+              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/60 p-6 transition-[transform,box-shadow,border-color,background-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:bg-card/80 hover:shadow-lg"
             >
               <div
                 aria-hidden="true"
-                className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-                  card.tone === "accent" ? "via-accent/70" : "via-primary/70"
-                } to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
+                className={`absolute inset-x-0 top-0 h-px ${
+                  card.tone === "accent" ? "bg-accent/70" : "bg-primary/70"
+                } opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
               />
               <div
                 className={`flex h-11 w-11 items-center justify-center rounded-xl ${

@@ -173,7 +173,7 @@ export function AICoachPaywall({
             </div>
             <h1 className="text-4xl font-black mb-3">
               {t("paywall.title1")}{" "}
-              <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+              <span className="text-primary-strong">
                 {t("paywall.title2")}
               </span>
             </h1>
@@ -218,7 +218,7 @@ export function AICoachPaywall({
                         }`}
                       >
                         {plan.badgeKey && (
-                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-linear-to-r from-primary to-accent text-primary-foreground text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
                             {t(plan.badgeKey)}
                           </span>
                         )}
@@ -267,7 +267,7 @@ export function AICoachPaywall({
                         {t(selected.labelKey)}
                       </span>
                       {selected.badgeKey && (
-                        <span className="text-[10px] font-bold bg-primary/20 text-primary-strong px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold bg-primary/20 text-primary-strong px-2 py-0.5 rounded-full">
                           {t(selected.badgeKey)}
                         </span>
                       )}
@@ -303,7 +303,7 @@ export function AICoachPaywall({
 
                   <PayPalButton plan={selected} />
 
-                  <p className="text-[11px] text-center text-muted-foreground">
+                  <p className="text-xs text-center text-muted-foreground">
                     {t("paywall.secure")}
                   </p>
                 </CardContent>

@@ -59,23 +59,16 @@ export function WorkoutCard({
 
   return (
     <>
-      <Card className="group flex h-full flex-col gap-0 overflow-hidden pt-0 pb-0 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg">
+      <Card className="group flex h-full flex-col gap-0 overflow-hidden pt-0 pb-0 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg">
         {/* Ảnh bìa chương trình */}
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary">
           {cover ? (
-            <>
-              <img
-                src={cover}
-                alt=""
-                loading="lazy"
-                className="h-full w-full object-cover sepia-[0.14] saturate-[0.92] transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-              {/* Lớp tối giúp chữ trên ảnh luôn đọc được */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-linear-to-t from-stage/85 via-stage/15 to-transparent"
-              />
-            </>
+            <img
+              src={cover}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover sepia-[0.14] saturate-[0.92] transition-transform duration-500 group-hover:scale-[1.04]"
+            />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <Dumbbell
@@ -87,8 +80,8 @@ export function WorkoutCard({
 
           {/* Thời lượng & calo trên ảnh */}
           <div
-            className={`absolute inset-x-0 bottom-0 flex items-center justify-between px-4 pb-3 text-xs font-medium ${
-              cover ? "text-stage-foreground" : "text-muted-foreground"
+            className={`absolute inset-x-0 bottom-0 flex items-center justify-between px-4 py-2.5 text-xs font-medium ${
+              cover ? "bg-stage/70 text-stage-foreground" : "text-muted-foreground"
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
@@ -104,13 +97,13 @@ export function WorkoutCard({
           {(workout.isPremium || isEnrolled) && (
             <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
               {workout.isPremium && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/70 px-2.5 py-1 text-[11px] font-medium text-gold-soft">
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/70 px-2.5 py-1 text-xs font-medium text-gold-soft">
                   <Lock className="h-3 w-3" />
                   {t("workouts.card.premium")}
                 </span>
               )}
               {isEnrolled && (
-                <span className="inline-block rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
+                <span className="inline-block rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
                   {t("workouts.card.enrolled")}
                 </span>
               )}
@@ -138,7 +131,9 @@ export function WorkoutCard({
           </div>
 
           <CardTitle className="mt-1 text-xl transition-colors group-hover:text-primary-strong">
-            {workout.name}
+            <Link href={`/workouts/${workout.id}`} className="hover:underline">
+              {workout.name}
+            </Link>
           </CardTitle>
           <CardDescription className="line-clamp-2">
             {workout.description}

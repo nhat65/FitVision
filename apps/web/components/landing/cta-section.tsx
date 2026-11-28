@@ -26,10 +26,6 @@ export function CTASection() {
         <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-card/60 px-6 py-16 text-center sm:px-14 sm:py-20">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(229,179,58,0.22),transparent_55%)]"
-          />
-          <div
-            aria-hidden="true"
             className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full bg-accent/12 blur-[90px]"
           />
           <div

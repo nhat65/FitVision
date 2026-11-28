@@ -105,7 +105,7 @@ function WeeklyChart({ data }: { data: WeeklyStatItem[] }) {
             })}
           >
             <div
-              className={`w-full rounded-t-md transition-all duration-300 ${
+              className={`w-full rounded-t-md transition-[width] duration-300 ${
                 item.workouts > 0 ? "bg-primary" : "bg-secondary"
               } ${
                 isToday
@@ -176,7 +176,7 @@ function MonthlyChart({ data }: { data: MonthlyStatItem[] }) {
             </div>
             <div className="w-full h-3 bg-secondary rounded-full overflow-hidden">
               <div
-                className="h-full bg-primary rounded-full transition-all duration-500"
+                className="h-full bg-primary rounded-full transition-[width] duration-500"
                 style={{ width: `${width}%` }}
               />
             </div>
@@ -398,7 +398,7 @@ export default function ProgressPage() {
                   </div>
                   <div className="w-full h-4 bg-secondary rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-primary rounded-full transition-all duration-500"
+                      className="h-full bg-primary rounded-full transition-[width] duration-500"
                       style={{ width: `${goalProgress}%` }}
                     />
                   </div>

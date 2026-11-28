@@ -13,6 +13,7 @@ import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useCreatePaypalOrder } from "@/hooks/usePaypal";
 import { useEnroll } from "@/hooks/useEnrollments";
 import { useI18n } from "@/components/providers/language-provider";
+import { formatCurrency } from "@/lib/format";
 import type { Workout } from "@/app/workouts/page";
 
 interface PricingModalProps {
@@ -24,22 +25,13 @@ interface PricingModalProps {
 
 type PurchaseOption = "program" | "ai";
 
-function formatPrice(value: number) {
-  return value.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-}
-
 export function PricingModal({
   open,
   onOpenChange,
   program,
   onSuccess,
 }: PricingModalProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const enroll = useEnroll();
   const createOrder = useCreatePaypalOrder();
   const [loading, setLoading] = useState(false);
@@ -127,7 +119,7 @@ export function PricingModal({
             tabIndex={0}
             onClick={() => selectOption("program")}
             onKeyDown={handleOptionKeyDown("program")}
-            className={`cursor-pointer rounded-lg border-2 p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`cursor-pointer rounded-lg border-2 p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               selectedOption === "program"
                 ? "border-primary bg-primary/5"
                 : "border-border hover:border-primary/50"
@@ -147,7 +139,7 @@ export function PricingModal({
             <div className="mt-3">
               {price > 0 ? (
                 <div className="text-2xl font-bold">
-                  {formatPrice(price)}
+                  {formatCurrency(price, locale)}
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
                     {t("pricing.oneTime")}
                   </span>
@@ -181,7 +173,7 @@ export function PricingModal({
             tabIndex={0}
             onClick={() => selectOption("ai")}
             onKeyDown={handleOptionKeyDown("ai")}
-            className={`cursor-pointer rounded-lg border-2 p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`cursor-pointer rounded-lg border-2 p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               selectedOption === "ai"
                 ? "border-accent bg-accent/5"
                 : "border-border hover:border-accent/50"
@@ -200,7 +192,7 @@ export function PricingModal({
             </div>
             <div className="mt-3">
               <div className="text-2xl font-bold">
-                {formatPrice(price + aiFee)}
+                {formatCurrency(price + aiFee, locale)}
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   {t("pricing.oneTime")}
                 </span>

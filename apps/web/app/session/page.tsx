@@ -1163,13 +1163,13 @@ function AICoachContent() {
                       )}
                       {/* Angle badge overlay */}
                       {isDetecting && (
-                        <div className="absolute top-3 right-3 bg-black/60 backdrop-blur text-xs text-white font-mono px-3 py-1 rounded-md">
+                        <div className="absolute top-3 right-3 bg-black/60 text-xs text-white font-mono px-3 py-1 rounded-md">
                           {t(EXERCISE_CONFIG[exType].angleKey)}: L {currentAngles.left}° / R {currentAngles.right}°
                         </div>
                       )}
                     </>
                   ) : (
-                    <div className="aspect-video bg-linear-to-br from-secondary to-background flex items-center justify-center rounded-lg">
+                    <div className="aspect-video bg-secondary flex items-center justify-center rounded-lg">
                       <div className="text-center">
                         <CameraOff className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                         <p className="text-muted-foreground">
@@ -1196,8 +1196,8 @@ function AICoachContent() {
                   {/* Rest timer overlay */}
                   {restTimer !== null && (
                     <div className="absolute inset-0 flex items-center justify-center rounded-lg"
-                      style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(2px)" }}>
-                      <div className="text-center px-8 py-6 rounded-2xl border border-white/10 bg-white/5">
+                      style={{ background: "rgba(0,0,0,0.65)" }}>
+                      <div className="text-center px-8 py-6 rounded-2xl border border-white/10 bg-black/40">
                         <p className="text-white/70 text-sm font-medium uppercase tracking-widest mb-2">
                           {t("aiCoach.rest")}
                         </p>
@@ -1229,7 +1229,7 @@ function AICoachContent() {
 
                   {/* Workout timer */}
                   {isWorkoutActive && countdown === null && restTimer === null && (
-                    <div className="absolute bottom-4 right-4 bg-black/50 backdrop-blur px-4 py-2 rounded-lg flex gap-2">
+                    <div className="absolute bottom-4 right-4 bg-black/50 px-4 py-2 rounded-lg flex gap-2">
                       <Timer className="w-5 h-5 text-gold" />
                       <span className="text-white font-mono">{formatTime(workoutTime)}</span>
                     </div>
@@ -1287,7 +1287,7 @@ function AICoachContent() {
                           <div className="text-xs text-muted-foreground">{t("aiCoach.reps")}</div>
                           {targetReps && isWorkoutActive && (
                             <div className="mt-1.5 h-1 rounded-full bg-border overflow-hidden">
-                              <div className="h-full rounded-full transition-all duration-300"
+                              <div className="h-full rounded-full transition-[width] duration-300"
                                 style={{ width: `${Math.min(100,(currentReps/targetReps)*100)}%`, background: "var(--primary)" }} />
                             </div>
                           )}
@@ -1300,7 +1300,7 @@ function AICoachContent() {
                           <div className="text-xs text-muted-foreground">{t("aiCoach.sets")}</div>
                           {targetSets && isWorkoutActive && (
                             <div className="mt-1.5 h-1 rounded-full bg-border overflow-hidden">
-                              <div className="h-full rounded-full transition-all duration-300"
+                              <div className="h-full rounded-full transition-[width] duration-300"
                                 style={{ width: `${Math.min(100,(completedSets/targetSets)*100)}%`, background: allSetsDone ? "var(--primary)" : "var(--accent)" }} />
                             </div>
                           )}
@@ -1526,7 +1526,7 @@ function AICoachContent() {
               )}
 
               {/* Session summary */}
-              <Card className="bg-linear-to-br from-primary/10 to-accent/10">
+              <Card className="bg-primary/5">
                 <CardHeader>
                   <CardTitle className="text-lg">{t("aiCoach.sessionSummary")}</CardTitle>
                 </CardHeader>

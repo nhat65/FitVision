@@ -18,7 +18,7 @@ export function Brand({ href = "/", className, size = "md" }: BrandProps) {
     >
       <span
         className={cn(
-          "flex items-center justify-center rounded-xl bg-gradient-to-br from-[#f2c95c] to-[#b07d12] text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-105",
+          "flex items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-105",
           isSmall ? "h-9 w-9" : "h-10 w-10",
         )}
       >
@@ -34,7 +34,7 @@ export function Brand({ href = "/", className, size = "md" }: BrandProps) {
         )}
       >
         FitVision
-        <span className="ml-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-[0.6rem] font-semibold tracking-[0.18em] text-primary-strong">
+        <span className="ml-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-xs font-semibold tracking-[0.18em] text-primary-strong">
           AI
         </span>
       </span>

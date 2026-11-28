@@ -20,10 +20,11 @@ import { WorkoutPlanDto } from './dto/workout-plan.dto';
 import { ProgramsService } from './programs.service';
 
 @Controller('programs')
-@UseGuards(JwtAuthGuard)
 export class ProgramsController {
   constructor(private readonly programsService: ProgramsService) {}
 
+  // Các endpoint đọc mở công khai để khách xem danh sách/chi tiết chương trình
+  // trước khi đăng ký; thao tác ghi vẫn yêu cầu đăng nhập + quyền admin.
   @Get()
   async findAll() {
     return this.programsService.findAll();
@@ -49,14 +50,14 @@ export class ProgramsController {
 
   @Post()
   @Roles(AccountRole.ADMIN)
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   async create(@Body() data: WorkoutPlanDto, @Req() request: Request) {
     return this.programsService.create(data, request['user'].id);
   }
 
   @Put(':id/pricing')
   @Roles(AccountRole.ADMIN)
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   async updatePricing(
     @Param('id') id: string,
     @Body() data: UpdatePricingDto,
@@ -66,7 +67,7 @@ export class ProgramsController {
 
   @Put(':id')
   @Roles(AccountRole.ADMIN)
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   async update(
     @Param('id') id: string,
     @Body() data: WorkoutPlanDto,
@@ -77,7 +78,7 @@ export class ProgramsController {
 
   @Delete(':id')
   @Roles(AccountRole.ADMIN)
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   async remove(@Param('id') id: string) {
     return this.programsService.remove(id);
   }

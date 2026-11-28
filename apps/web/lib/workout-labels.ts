@@ -9,16 +9,29 @@ type Translate = (key: TranslationKey, vars?: TranslationVars) => string;
  */
 const GOAL_KEYS: Record<string, TranslationKey> = {
   "fat loss": "goal.fatLoss",
+  "giảm mỡ": "goal.fatLoss",
   "weight loss": "goal.weightLoss",
+  "giảm cân": "goal.weightLoss",
   "full body strength": "goal.fullBodyStrength",
+  "sức mạnh toàn thân": "goal.fullBodyStrength",
   "core strength": "goal.coreStrength",
+  "sức mạnh lõi": "goal.coreStrength",
   "posture improvement": "goal.postureImprovement",
+  "cải thiện tư thế": "goal.postureImprovement",
   "muscle gain": "goal.muscleGain",
+  "tăng cơ": "goal.muscleGain",
   "health improvement": "goal.healthImprovement",
+  "nâng cao sức khoẻ": "goal.healthImprovement",
   endurance: "goal.endurance",
+  "sức bền": "goal.endurance",
   flexibility: "goal.flexibility",
+  "dẻo dai": "goal.flexibility",
   mobility: "goal.mobility",
+  "linh hoạt": "goal.mobility",
   "stress relief": "goal.stressRelief",
+  "giảm căng thẳng": "goal.stressRelief",
+  "heart health": "goal.heartHealth",
+  "sức khoẻ tim mạch": "goal.heartHealth",
 };
 
 export function goalLabel(t: Translate, value: string): string {

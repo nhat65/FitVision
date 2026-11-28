@@ -291,7 +291,7 @@ function DayCard({
       className="block"
     >
       <Card
-        className={`transition-all duration-300 hover:border-primary/50 ${
+        className={`transition-colors duration-300 hover:border-primary/50 ${
           isCompleted ? "border-primary/40 bg-primary/5" : ""
         }`}
       >

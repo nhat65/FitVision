@@ -254,7 +254,7 @@ export function ChatBot() {
         <section
           role="dialog"
           aria-label={t("chatbot.title")}
-          className="animate-fade-up fixed inset-x-2 bottom-2 top-[calc(var(--header-height)+0.5rem)] z-40 flex flex-col overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto sm:h-[640px] sm:w-[400px]"
+          className="animate-fade-up fixed inset-x-2 bottom-2 top-[calc(var(--header-height)+0.5rem)] z-40 flex flex-col overflow-hidden rounded-3xl border border-border/80 bg-card shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto sm:h-[640px] sm:w-[400px]"
         >
           {/* Header */}
           <header className="relative overflow-hidden border-b border-border/70 px-4 py-3.5">
@@ -333,7 +333,7 @@ export function ChatBot() {
                 </div>
 
                 <div className="w-full space-y-2">
-                  <p className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <p className="flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
                     <Sparkles className="h-3.5 w-3.5 text-primary-strong" />
                     {t("chatbot.suggestionsTitle")}
                   </p>
@@ -385,7 +385,7 @@ export function ChatBot() {
                       >
                         {message.text}
                       </div>
-                      <span className="px-1 text-[10px] text-muted-foreground">
+                      <span className="px-1 text-xs text-muted-foreground">
                         {isUser ? t("chatbot.you") : t("chatbot.title")}
                         {" · "}
                         {message.timestamp.toLocaleTimeString(dateLocale, {
@@ -447,7 +447,7 @@ export function ChatBot() {
                 )}
               </Button>
             </form>
-            <p className="mt-1.5 text-center text-[10px] leading-tight text-muted-foreground/80">
+            <p className="mt-1.5 text-center text-xs leading-tight text-muted-foreground/80">
               {t("chatbot.disclaimer")}
             </p>
           </div>

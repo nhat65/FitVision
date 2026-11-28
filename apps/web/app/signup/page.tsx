@@ -50,7 +50,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell>
-      <Card className="w-full max-w-md border-border bg-card/80 shadow-lg backdrop-blur">
+      <Card className="w-full max-w-md border-border bg-card shadow-lg">
         <CardHeader className="text-center">
           <h1 className="font-display text-3xl font-semibold leading-none tracking-normal">
             {t("auth.createAccount")}

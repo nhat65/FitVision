@@ -88,7 +88,7 @@ export function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50">
-      <div className="border-b border-border/70 bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+      <div className="border-b border-border/70 bg-background">
         <nav className="shell-container flex h-[var(--header-height)] items-center justify-between gap-4">
           <Brand />
 
@@ -232,7 +232,7 @@ export function Header() {
           <button
             type="button"
             aria-label={t("header.closeMenu")}
-            className="fixed inset-0 z-40 cursor-default bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 cursor-default bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div

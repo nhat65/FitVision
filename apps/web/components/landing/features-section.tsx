@@ -65,7 +65,7 @@ export function FeaturesSection() {
           {features.map((feature, index) => (
             <div
               key={feature.nameKey}
-              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/50 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:bg-card/80"
+              className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/50 p-6 transition-[transform,box-shadow,border-color,background-color] duration-300 hover:-translate-y-1 hover:border-primary/25 hover:bg-card/80"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary-strong transition-colors duration-300 group-hover:bg-primary/15">
