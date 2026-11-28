@@ -72,22 +72,17 @@ export default function VideoUploader() {
 
       {uploading && (
         <div>
-          <div style={{ background: '#eee', width: '100%', height: 8, borderRadius: 4 }}>
+          <div className="h-2 w-full overflow-hidden rounded bg-muted">
             <div
-              style={{
-                background: '#4f46e5',
-                width: `${progress}%`,
-                height: '100%',
-                borderRadius: 4,
-                transition: 'width 0.2s',
-              }}
+              className="h-full rounded bg-primary transition-[width] duration-200"
+              style={{ width: `${progress}%` }}
             />
           </div>
-          <p>{progress}%</p>
+          <p className="mt-1 text-sm text-muted-foreground">{progress}%</p>
         </div>
       )}
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       {result && (
         <div>

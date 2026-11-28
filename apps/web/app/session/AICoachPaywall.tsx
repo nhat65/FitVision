@@ -67,6 +67,8 @@ const FEATURES: { icon: typeof Zap; textKey: TranslationKey }[] = [
   { icon: Clock, textKey: "paywall.feature.rest" },
 ];
 
+const PAYPAL_STYLE = { background: "#0070ba", color: "#fff" }; // ui-audit-ignore — màu thương hiệu PayPal bắt buộc
+
 function PayPalButton({ plan }: { plan: Plan }) {
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +118,7 @@ function PayPalButton({ plan }: { plan: Plan }) {
         onClick={handlePay}
         disabled={loading}
         className="w-full h-12 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-opacity disabled:opacity-70"
-        style={{ background: "#0070ba", color: "#fff" }}
+        style={PAYPAL_STYLE}
       >
         {loading ? (
           <>
@@ -211,7 +213,7 @@ export function AICoachPaywall({
                       <button
                         key={plan.id}
                         onClick={() => setSelected(plan)}
-                        className={`relative rounded-2xl border-2 p-4 text-left transition-all ${
+                        className={`relative rounded-2xl border-2 p-4 text-left transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border bg-card hover:border-primary/40"

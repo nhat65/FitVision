@@ -301,8 +301,9 @@ function drawSkeleton(
   skeletonType: "upper" | "lower" | "core" | "none",
   phase: "idle" | "up" | "down"
 ) {
+  // Màu vẽ canvas: CanvasRenderingContext2D không đọc được CSS var.
   const BONE_COLOR =
-    phase === "up" ? "#e5b33a" : phase === "down" ? "#f4eee2" : "#cbc1af";
+    phase === "up" ? "#e5b33a" : phase === "down" ? "#f4eee2" : "#cbc1af"; // ui-audit-ignore
 
   // Một số bản MediaPipe không trả `visibility` cho poseLandmarks → coi như hiển thị.
   const vis = (i: number) => (landmarks[i]?.visibility ?? 1) > 0.25;
@@ -341,12 +342,12 @@ function drawSkeleton(
     // fill
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = primary ? BONE_COLOR : "#a89ef9";
+    ctx.fillStyle = primary ? BONE_COLOR : "#a89ef9"; // ui-audit-ignore
     ctx.fill();
     // inner dot
     ctx.beginPath();
     ctx.arc(x, y, r * 0.4, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff99";
+    ctx.fillStyle = "#ffffff99"; // ui-audit-ignore
     ctx.fill();
   };
 
@@ -1195,8 +1196,7 @@ function AICoachContent() {
 
                   {/* Rest timer overlay */}
                   {restTimer !== null && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-lg"
-                      style={{ background: "rgba(0,0,0,0.65)" }}>
+                    <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/70">
                       <div className="text-center px-8 py-6 rounded-2xl border border-white/10 bg-black/40">
                         <p className="text-white/70 text-sm font-medium uppercase tracking-widest mb-2">
                           {t("aiCoach.rest")}
@@ -1204,8 +1204,8 @@ function AICoachContent() {
                         {/* Circular countdown */}
                         <div className="relative inline-flex items-center justify-center mb-3">
                           <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="8" />
-                            <circle cx="60" cy="60" r="50" fill="none" stroke="#e5b33a" strokeWidth="8"
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" className="text-white/10" strokeWidth="8" />
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" className="text-primary" strokeWidth="8"
                               strokeLinecap="round"
                               strokeDasharray={`${2 * Math.PI * 50}`}
                               strokeDashoffset={`${2 * Math.PI * 50 * (1 - restTimer / ((selectedExercise?.restTime as number) || restTimer))}`}

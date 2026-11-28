@@ -48,7 +48,7 @@ export function FeaturesSection() {
     <section id="features" className="relative border-y border-border/70 bg-secondary/20">
       <div className="shell-container py-20 sm:py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-primary-strong">
+          <p className="flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-widest text-primary-strong">
             <span className="h-px w-8 bg-primary/60" aria-hidden="true" />
             {t("landing.features.eyebrow")}
             <span className="h-px w-8 bg-primary/60" aria-hidden="true" />

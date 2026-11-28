@@ -57,7 +57,7 @@ export function HeroSection() {
             {t("landing.hero.badge")}
           </div>
 
-          <h1 className="animate-fade-up mt-7 font-display text-5xl font-bold uppercase leading-[0.95] tracking-tight text-balance sm:text-6xl lg:text-7xl">
+          <h1 className="animate-fade-up mt-7 font-display text-5xl font-bold uppercase leading-none tracking-tight text-balance sm:text-6xl lg:text-7xl">
             <span className="block">{t("landing.hero.titleLine1")}</span>
             <span className="text-gradient mt-2 block">
               {t("landing.hero.titleLine2")}
@@ -95,7 +95,7 @@ export function HeroSection() {
                 <dd className="font-display text-3xl font-bold text-foreground sm:text-4xl">
                   {stat.value}
                 </dd>
-                <p className="mt-1 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:text-sm">
+                <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground sm:text-sm">
                   {stat.label}
                 </p>
               </div>

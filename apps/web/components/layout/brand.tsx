@@ -34,7 +34,7 @@ export function Brand({ href = "/", className, size = "md" }: BrandProps) {
         )}
       >
         FitVision
-        <span className="ml-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-xs font-semibold tracking-[0.18em] text-primary-strong">
+        <span className="ml-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-xs font-semibold tracking-widest text-primary-strong">
           AI
         </span>
       </span>
