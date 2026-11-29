@@ -55,57 +55,74 @@ const vi = {
   "footer.terms": "Điều khoản",
   "footer.privacy": "Quyền riêng tư",
 
-  "landing.hero.badge": "Nền tảng thể hình ứng dụng AI",
+  "landing.hero.eyebrow": "AI Coach · Tập tại nhà",
   "landing.hero.titleLine1": "Tập luyện thông minh hơn",
   "landing.hero.titleLine2": "cùng huấn luyện viên AI",
   "landing.hero.description":
-    "FitVision AI dùng thị giác máy tính để theo dõi buổi tập theo thời gian thực, tự động đếm số lần và dẫn dắt bạn qua các chương trình 30 ngày có lộ trình rõ ràng.",
-  "landing.hero.ctaPrimary": "Trải nghiệm AI Coach",
-  "landing.hero.ctaSecondary": "Xem chương trình tập",
-  "landing.hero.stats.exercises": "Bài tập",
-  "landing.hero.stats.accuracy": "Độ chính xác",
-  "landing.hero.stats.support": "Hỗ trợ AI",
-  "landing.hero.cards.tracking.title": "Theo dõi thời gian thực",
-  "landing.hero.cards.tracking.desc":
-    "Camera phân tích tư thế và tự động đếm số lần cho từng động tác.",
-  "landing.hero.cards.programs.title": "Chương trình 30 ngày",
-  "landing.hero.cards.programs.desc":
-    "Lộ trình tập có cấu trúc, tăng dần độ khó để đạt mục tiêu bền vững.",
-  "landing.hero.cards.personalized.title": "Cá nhân hoá",
-  "landing.hero.cards.personalized.desc":
-    "Chương trình được điều chỉnh theo thể lực và mục tiêu của riêng bạn.",
+    "Bật camera, chọn bài tập và để AI đếm từng rep, nhắc nghỉ đúng lúc. Không cần thiết bị nào ngoài điện thoại.",
+  "landing.hero.ctaPrimary": "Bắt đầu buổi tập",
+  "landing.hero.ctaSecondary": "Xem chương trình",
+  "landing.hero.proof.programs": "{count} chương trình",
+  "landing.hero.proof.days": "{min}–{max} ngày",
+  "landing.hero.proof.perWeek": "{count} buổi/tuần",
 
-  "landing.features.eyebrow": "Tính năng chính",
-  "landing.features.title": "Mọi thứ bạn cần để tập hiệu quả",
-  "landing.features.description":
-    "FitVision AI kết hợp công nghệ AI tiên tiến với khoa học thể thao để mang lại trải nghiệm tập luyện tối ưu.",
-  "landing.features.items.pose.name": "Nhận diện tư thế",
-  "landing.features.items.pose.desc":
-    "AI phân tích 33 điểm trên cơ thể để theo dõi chuyển động và đếm số lần tự động.",
-  "landing.features.items.programs.name": "Chương trình 30 ngày",
-  "landing.features.items.programs.desc":
-    "Kế hoạch tập có cấu trúc, độ khó tăng dần theo mục tiêu của bạn.",
-  "landing.features.items.analytics.name": "Phân tích tiến độ",
-  "landing.features.items.analytics.desc":
-    "Biểu đồ chi tiết, theo dõi calo, số buổi tập và các chỉ số thể lực.",
-  "landing.features.items.levels.name": "Mọi trình độ",
-  "landing.features.items.levels.desc":
-    "Từ người mới bắt đầu đến vận động viên, luôn có chương trình phù hợp.",
-  "landing.features.items.anytime.name": "Tập mọi lúc",
-  "landing.features.items.anytime.desc":
-    "Không cần phòng gym, tập tại nhà với các bài tập bodyweight hiệu quả.",
-  "landing.features.items.counter.name": "Đếm số lần thông minh",
-  "landing.features.items.counter.desc":
-    "Tự động đếm số lần và hiệp, theo dõi thời gian nghỉ giữa các hiệp.",
+  "landing.preview.live": "Đang tập",
+  "landing.preview.cameraAlt":
+    "Mô phỏng khung hình camera AI Coach với bộ xương người đang squat",
+  "landing.preview.kneeAngle": "Góc gối {value}°",
+  "landing.preview.exercise": "Squat",
+  "landing.preview.set": "Hiệp {current}/{total}",
+  "landing.preview.reps": "Lần",
+  "landing.preview.sets": "Hiệp",
+  "landing.preview.rest": "Nghỉ",
+  "landing.preview.caption": "Giao diện buổi tập AI Coach",
 
-  "landing.cta.title": "Sẵn sàng thay đổi bản thân?",
+  "landing.how.eyebrow": "Cách hoạt động",
+  "landing.how.title": "Ba bước để bắt đầu",
+  "landing.how.description":
+    "Không cần phòng gym hay thiết bị đeo. Chỉ cần điện thoại đặt trước mặt.",
+  "landing.how.step1.title": "Chọn chương trình",
+  "landing.how.step1.desc":
+    "Chọn lộ trình theo mục tiêu và trình độ, từ 28 đến 40 ngày.",
+  "landing.how.step2.title": "Bật camera",
+  "landing.how.step2.desc":
+    "Đặt điện thoại cách 2–3 mét để AI thấy rõ toàn thân.",
+  "landing.how.step3.title": "Tập và xem kết quả",
+  "landing.how.step3.desc":
+    "AI đếm rep, nhắc nghỉ và lưu tiến độ vào trang cá nhân của bạn.",
+
+  "landing.programs.eyebrow": "Chương trình",
+  "landing.programs.title": "Chọn lộ trình phù hợp",
+  "landing.programs.description":
+    "Các chương trình bodyweight từ cơ bản đến nâng cao, có lịch tập theo tuần.",
+  "landing.programs.viewAll": "Xem tất cả chương trình",
+  "landing.programs.error": "Không tải được danh sách chương trình.",
+  "landing.programs.retry": "Thử lại",
+  "landing.programs.empty": "Chưa có chương trình nào để hiển thị.",
+
+  "landing.ai.eyebrow": "AI Coach",
+  "landing.ai.title": "Camera là huấn luyện viên của bạn",
+  "landing.ai.description":
+    "AI nhận diện 33 điểm trên cơ thể qua camera điện thoại, đếm rep và nhắc bạn chỉnh tư thế ngay trong buổi tập.",
+  "landing.ai.cta": "Thử một buổi tập",
+  "landing.ai.items.reps.title": "Đếm rep tự động",
+  "landing.ai.items.reps.desc":
+    "Không cần bấm nút, AI ghi nhận từng lần lên xuống.",
+  "landing.ai.items.form.title": "Cảnh báo tư thế",
+  "landing.ai.items.form.desc":
+    "Góc khớp lệch sẽ được nhắc ngay để tránh chấn thương.",
+  "landing.ai.items.rest.title": "Nhắc nghỉ giữa hiệp",
+  "landing.ai.items.rest.desc":
+    "Đồng hồ nghỉ tự chạy theo thời gian của từng bài.",
+  "landing.ai.items.progress.title": "Lưu tiến độ",
+  "landing.ai.items.progress.desc":
+    "Số rep, số hiệp và calo được ghi lại sau mỗi buổi.",
+
+  "landing.cta.title": "Buổi tập đầu tiên chỉ mất 30 giây để bắt đầu.",
   "landing.cta.description":
-    "Bắt đầu hành trình thể hình cùng AI ngay hôm nay. Hoàn toàn miễn phí, không cần thẻ tín dụng.",
-  "landing.cta.primary": "Bắt đầu tập ngay",
-  "landing.cta.secondary": "Khám phá chương trình",
-  "landing.cta.free": "Miễn phí sử dụng",
-  "landing.cta.noSignup": "Không cần đăng ký",
-  "landing.cta.security": "Bảo mật dữ liệu",
+    "Miễn phí, không cần thẻ tín dụng. Bạn có thể đổi chương trình bất cứ lúc nào.",
+  "landing.cta.primary": "Bắt đầu buổi tập",
+  "landing.cta.secondary": "Xem chương trình",
 
   "auth.backHome": "Về trang chủ",
   "auth.welcomeBack": "Chào mừng trở lại",
@@ -1243,57 +1260,74 @@ const en: Record<keyof typeof vi, string> = {
   "footer.terms": "Terms",
   "footer.privacy": "Privacy",
 
-  "landing.hero.badge": "AI-powered fitness platform",
+  "landing.hero.eyebrow": "AI Coach · Train at home",
   "landing.hero.titleLine1": "Train smarter",
   "landing.hero.titleLine2": "with your AI coach",
   "landing.hero.description":
-    "FitVision AI uses computer vision to track your workouts in real time, count reps automatically, and guide you through structured 30-day programs.",
-  "landing.hero.ctaPrimary": "Try AI Coach",
+    "Turn on your camera, pick an exercise, and let AI count every rep and time your rest. Nothing but a phone required.",
+  "landing.hero.ctaPrimary": "Start a session",
   "landing.hero.ctaSecondary": "Browse programs",
-  "landing.hero.stats.exercises": "Exercises",
-  "landing.hero.stats.accuracy": "Accuracy",
-  "landing.hero.stats.support": "AI support",
-  "landing.hero.cards.tracking.title": "Real-time tracking",
-  "landing.hero.cards.tracking.desc":
-    "Your camera analyses form and counts reps automatically.",
-  "landing.hero.cards.programs.title": "30-day programs",
-  "landing.hero.cards.programs.desc":
-    "Structured plans with progressive difficulty for lasting results.",
-  "landing.hero.cards.personalized.title": "Personalised",
-  "landing.hero.cards.personalized.desc":
-    "Programs adapted to your fitness level and personal goals.",
+  "landing.hero.proof.programs": "{count} programs",
+  "landing.hero.proof.days": "{min}–{max} days",
+  "landing.hero.proof.perWeek": "{count} sessions/week",
 
-  "landing.features.eyebrow": "Key features",
-  "landing.features.title": "Everything you need to train effectively",
-  "landing.features.description":
-    "FitVision AI combines advanced AI technology with sports science to deliver the optimal workout experience.",
-  "landing.features.items.pose.name": "Pose detection",
-  "landing.features.items.pose.desc":
-    "AI analyses 33 body points to track movement and count reps automatically.",
-  "landing.features.items.programs.name": "30-day programs",
-  "landing.features.items.programs.desc":
-    "Structured plans with progressive difficulty toward your goals.",
-  "landing.features.items.analytics.name": "Progress analytics",
-  "landing.features.items.analytics.desc":
-    "Detailed charts to track calories, sessions, and fitness metrics.",
-  "landing.features.items.levels.name": "All fitness levels",
-  "landing.features.items.levels.desc":
-    "From beginners to athletes, there is a program for everyone.",
-  "landing.features.items.anytime.name": "Train anytime",
-  "landing.features.items.anytime.desc":
-    "No gym needed — effective bodyweight workouts at home.",
-  "landing.features.items.counter.name": "Smart rep counter",
-  "landing.features.items.counter.desc":
-    "Automatically counts reps and sets, and tracks rest between sets.",
+  "landing.preview.live": "Live",
+  "landing.preview.cameraAlt":
+    "AI Coach camera preview showing a skeleton squatting",
+  "landing.preview.kneeAngle": "Knee angle {value}°",
+  "landing.preview.exercise": "Squat",
+  "landing.preview.set": "Set {current}/{total}",
+  "landing.preview.reps": "Reps",
+  "landing.preview.sets": "Sets",
+  "landing.preview.rest": "Rest",
+  "landing.preview.caption": "AI Coach session interface",
 
-  "landing.cta.title": "Ready to transform yourself?",
+  "landing.how.eyebrow": "How it works",
+  "landing.how.title": "Three steps to start",
+  "landing.how.description":
+    "No gym or wearable needed. Just place your phone in front of you.",
+  "landing.how.step1.title": "Pick a program",
+  "landing.how.step1.desc":
+    "Choose a plan that matches your goal and level, from 28 to 40 days.",
+  "landing.how.step2.title": "Turn on the camera",
+  "landing.how.step2.desc":
+    "Place your phone 2–3 metres away so AI can see your whole body.",
+  "landing.how.step3.title": "Train and review",
+  "landing.how.step3.desc":
+    "AI counts reps, prompts rest and saves your progress.",
+
+  "landing.programs.eyebrow": "Programs",
+  "landing.programs.title": "Find your plan",
+  "landing.programs.description":
+    "Bodyweight programs from beginner to intermediate, with a weekly schedule.",
+  "landing.programs.viewAll": "View all programs",
+  "landing.programs.error": "Could not load programs.",
+  "landing.programs.retry": "Try again",
+  "landing.programs.empty": "No programs to show yet.",
+
+  "landing.ai.eyebrow": "AI Coach",
+  "landing.ai.title": "Your camera is the coach",
+  "landing.ai.description":
+    "AI tracks 33 body points through your phone camera, counts reps and corrects your form during the session.",
+  "landing.ai.cta": "Try a session",
+  "landing.ai.items.reps.title": "Automatic rep counting",
+  "landing.ai.items.reps.desc":
+    "No buttons to press — AI registers every rep.",
+  "landing.ai.items.form.title": "Form warnings",
+  "landing.ai.items.form.desc":
+    "Joint angles that drift are flagged before they cause strain.",
+  "landing.ai.items.rest.title": "Rest prompts",
+  "landing.ai.items.rest.desc":
+    "The rest timer follows each exercise automatically.",
+  "landing.ai.items.progress.title": "Progress saved",
+  "landing.ai.items.progress.desc":
+    "Reps, sets and calories are stored after every session.",
+
+  "landing.cta.title": "Your first session takes 30 seconds to start.",
   "landing.cta.description":
-    "Start your AI-powered fitness journey today. Completely free, no credit card required.",
-  "landing.cta.primary": "Start training now",
-  "landing.cta.secondary": "Explore programs",
-  "landing.cta.free": "Free to use",
-  "landing.cta.noSignup": "No signup required",
-  "landing.cta.security": "Data security",
+    "Free, no credit card. Switch programs whenever you like.",
+  "landing.cta.primary": "Start a session",
+  "landing.cta.secondary": "Browse programs",
 
   "auth.backHome": "Back to home",
   "auth.welcomeBack": "Welcome back",

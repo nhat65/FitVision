@@ -1,78 +1,44 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { useI18n } from "@/components/providers/language-provider"
-import {
-  ArrowRight,
-  ShieldCheck,
-  Sparkles,
-  UserRoundCheck,
-  Zap,
-} from "lucide-react"
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/providers/language-provider";
 
 export function CTASection() {
-  const { t } = useI18n()
-
-  const badges = [
-    { icon: Sparkles, label: t("landing.cta.free") },
-    { icon: UserRoundCheck, label: t("landing.cta.noSignup") },
-    { icon: ShieldCheck, label: t("landing.cta.security") },
-  ]
+  const { t } = useI18n();
 
   return (
-    <section className="py-20 sm:py-24">
-      <div className="shell-container">
-        <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-card/60 px-6 py-16 text-center sm:px-14 sm:py-20">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full bg-accent/12 blur-[90px]"
-          />
-          <div
-            aria-hidden="true"
-            className="grid-backdrop pointer-events-none absolute inset-0 opacity-40"
-          />
-
-          <div className="relative mx-auto max-w-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary-strong shadow-glow">
-              <Zap className="h-7 w-7" aria-hidden="true" />
-            </div>
-
-            <h2 className="mt-7 font-display text-3xl font-bold uppercase tracking-tight text-balance sm:text-4xl lg:text-5xl">
+    <section className="border-t border-border/70">
+      <div className="shell-container py-12 sm:py-16">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-xl">
+            <h2 className="font-display text-3xl font-bold uppercase leading-tight tracking-tight text-balance sm:text-4xl">
               {t("landing.cta.title")}
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+            <p className="mt-3 text-base leading-7 text-muted-foreground">
               {t("landing.cta.description")}
             </p>
+          </div>
 
-            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button size="lg" className="h-12 w-full px-7 text-base shadow-glow sm:w-auto" asChild>
-                <Link href="/session">
-                  {t("landing.cta.primary")}
-                  <ArrowRight className="h-5 w-5" />
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-12 w-full px-7 text-base sm:w-auto"
-                asChild
-              >
-                <Link href="/workouts">{t("landing.cta.secondary")}</Link>
-              </Button>
-            </div>
-
-            <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-sm text-muted-foreground">
-              {badges.map((badge) => (
-                <li key={badge.label} className="flex items-center gap-2">
-                  <badge.icon className="h-4 w-4 text-primary-strong" aria-hidden="true" />
-                  {badge.label}
-                </li>
-              ))}
-            </ul>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button size="lg" className="h-12 px-7 text-base" asChild>
+              <Link href="/session">
+                {t("landing.cta.primary")}
+                <ArrowRight className="h-5 w-5" />
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-12 px-7 text-base"
+              asChild
+            >
+              <Link href="/workouts">{t("landing.cta.secondary")}</Link>
+            </Button>
           </div>
         </div>
       </div>
     </section>
-  )
+  );
 }
