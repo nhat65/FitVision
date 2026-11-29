@@ -2,6 +2,60 @@
 
 import { useI18n } from "@/components/providers/language-provider";
 
+type Point = { x: number; y: number };
+
+/**
+ * Bộ xương dáng squat nhìn nghiêng, hướng sang phải:
+ * hông lùi ra sau, đầu gối đẩy về trước, thân trên ngả nhẹ, tay đưa ra trước
+ * để giữ thăng bằng. Mọi đường vẽ suy ra từ các điểm khớp dưới đây nên nhãn
+ * "góc gối" luôn khớp với hình.
+ */
+const HEAD = { cx: 131, cy: 60, r: 14 };
+const NECK: Point = { x: 126, y: 74 };
+const SHOULDER: Point = { x: 121, y: 92 };
+const ELBOW: Point = { x: 154, y: 107 };
+const WRIST: Point = { x: 184, y: 103 };
+const HIP: Point = { x: 104, y: 160 };
+const KNEE: Point = { x: 156, y: 194 };
+const ANKLE: Point = { x: 116, y: 248 };
+const HEEL: Point = { x: 104, y: 248 };
+const TOE: Point = { x: 140, y: 248 };
+
+const GROUND_Y = 248;
+
+const polyline = (...points: Point[]) =>
+  `M${points.map((point) => `${point.x} ${point.y}`).join(" L")}`;
+
+function jointAngle(a: Point, b: Point, c: Point) {
+  const v1 = { x: a.x - b.x, y: a.y - b.y };
+  const v2 = { x: c.x - b.x, y: c.y - b.y };
+  const dot = v1.x * v2.x + v1.y * v2.y;
+  const magnitude = Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y);
+  const cosine = Math.min(1, Math.max(-1, dot / magnitude));
+  return Math.round((Math.acos(cosine) * 180) / Math.PI);
+}
+
+/** Cung tròn nhỏ tại khớp b, nối hướng tới a và hướng tới c. */
+function jointArc(a: Point, b: Point, c: Point, radius: number) {
+  const unit = (from: Point, to: Point) => {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    return { x: dx / length, y: dy / length };
+  };
+
+  const d1 = unit(b, a);
+  const d2 = unit(b, c);
+  const start = { x: b.x + d1.x * radius, y: b.y + d1.y * radius };
+  const end = { x: b.x + d2.x * radius, y: b.y + d2.y * radius };
+  const sweep = d1.x * d2.y - d1.y * d2.x > 0 ? 1 : 0;
+
+  return `M${start.x.toFixed(1)} ${start.y.toFixed(1)} A${radius} ${radius} 0 0 ${sweep} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+}
+
+const KNEE_ANGLE = jointAngle(HIP, KNEE, ANKLE);
+const KNEE_ARC = jointArc(HIP, KNEE, ANKLE, 24);
+
 /**
  * Bản mô phỏng giao diện buổi tập AI Coach.
  * Dựng bằng token + SVG, không dùng ảnh ngoài để không phụ thuộc Cloudinary.
@@ -23,73 +77,66 @@ export function SessionPreview() {
           <span className="font-mono text-xs text-stage-muted">00:42</span>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden">
+        <div className="relative aspect-square overflow-hidden">
           <svg
-            viewBox="0 0 240 280"
+            viewBox="80 30 122 232"
             className="h-full w-full text-gold-soft"
             role="img"
             aria-label={t("landing.preview.cameraAlt")}
           >
+            {/* sàn */}
+            <path
+              d={`M40 ${GROUND_Y} L240 ${GROUND_Y}`}
+              stroke="currentColor"
+              strokeOpacity="0.16"
+              strokeWidth="3"
+            />
+
             <g
               fill="none"
               stroke="currentColor"
-              strokeWidth="6"
+              strokeWidth="5"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              {/* đầu */}
-              <circle cx="118" cy="48" r="16" fill="currentColor" />
               {/* cổ + thân */}
-              <path d="M118 64 L118 78" />
-              <path d="M118 78 L110 150" />
-              {/* vai + tay trái */}
-              <path d="M110 92 L88 112" />
-              <path d="M88 112 L64 132" />
-              <path d="M64 132 L48 156" />
-              {/* vai + tay phải */}
-              <path d="M110 92 L134 110" />
-              <path d="M134 110 L158 130" />
-              <path d="M158 130 L176 152" />
-              {/* hông */}
-              <path d="M110 150 L92 166" />
-              <path d="M110 150 L128 166" />
-              {/* chân trái */}
-              <path d="M92 166 L72 198" />
-              <path d="M72 198 L80 240" />
-              <path d="M80 240 L62 246" />
-              {/* chân phải */}
-              <path d="M128 166 L150 198" />
-              <path d="M150 198 L142 240" />
-              <path d="M142 240 L160 246" />
-              {/* sàn */}
+              <path d={polyline(NECK, SHOULDER, HIP)} />
+
+              {/* tay đưa ra trước giữ thăng bằng */}
+              <path d={polyline(SHOULDER, ELBOW, WRIST)} />
+
+              {/* chân: hông → gối → cổ chân, bàn chân đặt phẳng */}
+              <path d={polyline(HIP, KNEE, ANKLE)} />
+              <path d={polyline(HEEL, TOE)} />
+
+              {/* cung đo góc gối */}
               <path
-                d="M40 246 L200 246"
-                strokeOpacity="0.18"
-                strokeWidth="3"
+                d={KNEE_ARC}
+                stroke="var(--gold)"
+                strokeOpacity="0.9"
+                strokeWidth="2"
               />
             </g>
+
             <g fill="currentColor">
-              <circle cx="110" cy="92" r="4" />
-              <circle cx="88" cy="112" r="4" />
-              <circle cx="64" cy="132" r="4" />
-              <circle cx="134" cy="110" r="4" />
-              <circle cx="158" cy="130" r="4" />
-              <circle cx="110" cy="150" r="4" />
-              <circle cx="92" cy="166" r="4" />
-              <circle cx="128" cy="166" r="4" />
-              <circle cx="72" cy="198" r="4" />
-              <circle cx="150" cy="198" r="4" />
-              <circle cx="80" cy="240" r="4" />
-              <circle cx="142" cy="240" r="4" />
+              <circle cx={HEAD.cx} cy={HEAD.cy} r={HEAD.r} />
+              <circle cx={SHOULDER.x} cy={SHOULDER.y} r="3.5" />
+              <circle cx={ELBOW.x} cy={ELBOW.y} r="3.5" />
+              <circle cx={WRIST.x} cy={WRIST.y} r="3.5" />
+              <circle cx={HIP.x} cy={HIP.y} r="3.5" />
+              <circle cx={ANKLE.x} cy={ANKLE.y} r="3.5" />
+
+              {/* khớp gối đang được đo */}
+              <circle cx={KNEE.x} cy={KNEE.y} r="5" fill="var(--gold)" />
             </g>
           </svg>
 
           <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-stage-foreground">
-            {t("landing.preview.kneeAngle", { value: 94 })}
-          </span>
-          <span className="absolute bottom-3 left-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-stage-foreground">
             {t("landing.preview.exercise")} ·{" "}
             {t("landing.preview.set", { current: 2, total: 3 })}
+          </span>
+          <span className="absolute bottom-3 right-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-stage-foreground">
+            {t("landing.preview.kneeAngle", { value: KNEE_ANGLE })}
           </span>
         </div>
 
