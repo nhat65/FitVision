@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ArrowRight,
   Clock,
   Flame,
   Play,
@@ -25,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PricingModal } from "@/components/payment/pricing-modal";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { difficultyColors } from "@/lib/workout-data";
-import { useProgram, type ProgramItem } from "@/hooks/usePrograms";
+import { useProgram, usePrograms, type ProgramItem } from "@/hooks/usePrograms";
 import {
   useMyEnrollments,
   useCompletedDays,
@@ -80,6 +81,7 @@ export type Workout = {
   isPremium?: boolean;
   price?: number;
   aiMonitoringFee?: number;
+  sessionsPerWeek?: number;
 };
 
 interface WorkoutDetailPageProps {
@@ -194,6 +196,7 @@ function mapProgramToWorkout(program: ProgramItem): Workout {
     isPremium: raw.isPremium ?? false,
     price: raw.price ?? 0,
     aiMonitoringFee: raw.aiMonitoringFee ?? 0,
+    sessionsPerWeek: raw.sessionsPerWeek,
     schedule: buildSchedule(raw.planExercises, totalDays),
   };
 }
@@ -223,6 +226,55 @@ function StatItem({
         <div className={`font-semibold ${valueClassName}`}>{value}</div>
       </div>
     </div>
+  );
+}
+
+function RelatedPrograms({ currentId }: { currentId: string }) {
+  const { t } = useI18n();
+  const { data } = usePrograms();
+  const others = (data ?? []).filter((p) => p.id !== currentId).slice(0, 3);
+
+  if (others.length === 0) return null;
+
+  return (
+    <section className="mt-12 border-t border-border pt-8">
+      <h2 className="text-xl font-semibold">{t("workoutDetail.related")}</h2>
+      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        {others.map((program) => (
+          <li key={program.id}>
+            <Link
+              href={`/workouts/${program.id}`}
+              className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-secondary/40"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium transition-colors group-hover:text-primary-strong">
+                  {program.name}
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  <span>
+                    {t("workouts.card.days", { count: program.totalDays })}
+                  </span>
+                  {program.sessionsPerWeek ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {t("workouts.card.perWeek", {
+                          count: program.sessionsPerWeek,
+                        })}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -412,8 +464,8 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
 
   const cover = workout?.imageUrl ?? null;
 
-  const { weeks, progress } = useMemo(() => {
-    if (!workout) return { weeks: [] as DayWorkout[][], progress: 0 };
+  const { weeks, progress, totalSessions } = useMemo(() => {
+    if (!workout) return { weeks: [] as DayWorkout[][], progress: 0, totalSessions: 0 };
 
     const weeks = Array.from(
       { length: Math.ceil(workout.schedule.length / 7) },
@@ -432,6 +484,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
       progress: trainingDays.size
         ? Math.round((completedCount / trainingDays.size) * 100)
         : 0,
+      totalSessions: trainingDays.size,
     };
   }, [workout, completedDays]);
 
@@ -497,29 +550,29 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1 pb-16 pt-24">
-        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+      <main className="flex-1 pb-16 pt-[calc(var(--header-height)+2.5rem)]">
+        <div className="shell-container">
           {/* Back button */}
           <Link
             href="/workouts"
-            className="mb-8 flex items-center gap-2 text-primary-strong hover:text-primary-strong/80"
+            className="mb-6 inline-flex items-center gap-2 text-sm text-primary-strong hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             {t("workoutDetail.back")}
           </Link>
 
-              {cover ? (
-                <div className="mb-8 overflow-hidden rounded-2xl border border-border/70 bg-secondary">
-                  <img
-                    src={cover}
-                    alt=""
-                    className="h-[clamp(180px,30vw,400px)] w-full object-cover sepia-[0.12]"
-                  />
-                </div>
-              ) : null}
+          {cover ? (
+            <div className="mb-8 overflow-hidden rounded-2xl border border-border/70 bg-secondary">
+              <img
+                src={cover}
+                alt=""
+                className="h-[clamp(180px,30vw,400px)] w-full object-cover sepia-[0.12]"
+              />
+            </div>
+          ) : null}
 
           {/* Program header */}
-          <div className="mb-12">
+          <div className="mb-10">
             <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div className="mb-3 flex gap-2">
@@ -556,9 +609,7 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                     {t("workoutDetail.progress", { value: progress })}
                   </div>
                 </div>
-              ) : (
-                enrollButton
-              )}
+              ) : null}
             </div>
 
             {/* Program stats */}
@@ -587,24 +638,67 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
             </div>
           </div>
 
-          {/* Goals */}
-          <div className="mb-12">
-            <h2 className="mb-4 text-2xl font-bold">
-              {t("workoutDetail.goals")}
-            </h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {workout.goals.map((goal, index) => (
-                <Card key={index} className="border-primary/20 bg-primary/5">
-                  <CardContent>
-                    <div className="flex items-start gap-3">
-                      <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-primary-strong" />
-                      <span className="font-medium">{goalLabel(t, goal)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+          {/* Chương trình đang khoá: CTA đặt ngay sau phần tóm tắt, không đẩy xuống đáy trang */}
+          {!isEnrollmentLoading && !isEnrolled && (
+            <div className="mb-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                <div className="max-w-xl">
+                  <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary-strong">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("workoutDetail.lockedTitle")}
+                  </p>
+                  <p className="mt-3 text-base text-foreground">
+                    {t("workoutDetail.lockedDesc", {
+                      count: workout.totalDays,
+                    })}
+                  </p>
+                  <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    <span>
+                      {t("workoutDetail.structure.weeks", {
+                        count: weeks.length,
+                      })}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t("workouts.card.perWeek", {
+                        count: workout.sessionsPerWeek ?? 3,
+                      })}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t("workoutDetail.structure.sessions", {
+                        count: totalSessions,
+                      })}
+                    </span>
+                  </p>
+                </div>
+                <div className="shrink-0">{enrollButton}</div>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Goals */}
+          {workout.goals.length > 0 && (
+            <div className="mb-10">
+              <h2 className="mb-3 text-xl font-semibold">
+                {t("workoutDetail.goals")}
+              </h2>
+              <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                {workout.goals.map((goal) => (
+                  <li
+                    key={goal}
+                    className="inline-flex items-center gap-2 text-sm text-foreground"
+                  >
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-primary-strong"
+                      aria-hidden="true"
+                    />
+                    {goalLabel(t, goal)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Schedule */}
           {isEnrollmentLoading ? (
@@ -647,18 +741,9 @@ export default function WorkoutDetailPage({ params }: WorkoutDetailPageProps) {
                 ))}
               </div>
             </div>
-          ) : (
-            <div className="rounded-xl border-2 border-dashed border-border bg-secondary/30 p-8 text-center">
-              <Lock className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="mb-2 text-xl font-semibold">
-                {t("workoutDetail.lockedTitle")}
-              </h3>
-              <p className="mb-6 text-muted-foreground">
-                {t("workoutDetail.lockedDesc", { count: workout.totalDays })}
-              </p>
-              {enrollButton}
-            </div>
-          )}
+          ) : null}
+
+          <RelatedPrograms currentId={id} />
         </div>
       </main>
 
