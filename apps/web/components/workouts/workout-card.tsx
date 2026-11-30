@@ -10,14 +10,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Clock,
-  Flame,
-  ArrowRight,
-  Lock,
-  Play,
-  Dumbbell,
-} from "lucide-react";
+import { Clock, Flame, ArrowRight, Lock, Play, Dumbbell } from "lucide-react";
 import type { Workout } from "@/app/workouts/page"; // Import type từ page
 import { PricingModal } from "@/components/payment/pricing-modal";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
@@ -25,7 +18,6 @@ import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/format";
 import { goalLabel, durationLabel } from "@/lib/workout-labels";
-import { difficultyColors } from "@/lib/workout-data";
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -42,6 +34,12 @@ const difficultyKeys: Record<
   advanced: "workouts.difficulty.advanced",
 };
 
+const difficultyDots: Record<Workout["difficulty"], string> = {
+  beginner: "bg-success",
+  intermediate: "bg-warning",
+  advanced: "bg-destructive",
+};
+
 export function WorkoutCard({
   workout,
   isEnrolled = false,
@@ -51,6 +49,7 @@ export function WorkoutCard({
   const [pricingOpen, setPricingOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const cover = workout.imageUrl ?? null;
+  const goals = workout.goals.slice(0, 3).map((goal) => goalLabel(t, goal));
 
   // localStorage chỉ có ở client → đọc sau khi mount để tránh lệch hydration
   useEffect(() => {
@@ -60,7 +59,7 @@ export function WorkoutCard({
   return (
     <>
       <Card className="group flex h-full flex-col gap-0 overflow-hidden pt-0 pb-0 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg">
-        {/* Ảnh bìa chương trình */}
+        {/* Ảnh bìa: giữ chỗ cho ảnh thật, chưa có ảnh thì dùng placeholder có chủ đích */}
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary">
           {cover ? (
             <img
@@ -70,34 +69,29 @@ export function WorkoutCard({
               className="h-full w-full object-cover sepia-[0.14] saturate-[0.92] transition-transform duration-500 group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Dumbbell
-                className="h-12 w-12 text-primary-strong/30"
-                aria-hidden="true"
-              />
-            </div>
+            <span className="flex h-full w-full items-center justify-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card">
+                <Dumbbell
+                  className="h-6 w-6 text-primary-strong/45"
+                  aria-hidden="true"
+                />
+              </span>
+            </span>
           )}
 
-          {/* Thời lượng & calo trên ảnh */}
-          <div
-            className={`absolute inset-x-0 bottom-0 flex items-center justify-between px-4 py-2.5 text-xs font-medium ${
-              cover ? "bg-stage/70 text-stage-foreground" : "text-muted-foreground"
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
-              {durationLabel(t, workout.durationPerSession)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Flame className="h-3.5 w-3.5 text-gold-soft" />
-              {workout.caloriesPerSession} kcal
-            </span>
-          </div>
+          {/* Độ khó nằm trên ảnh để phần thân card chỉ còn tiêu đề + mô tả */}
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/95 px-2.5 py-1 text-xs font-medium text-foreground">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${difficultyDots[workout.difficulty]}`}
+              aria-hidden="true"
+            />
+            {t(difficultyKeys[workout.difficulty])}
+          </span>
 
           {(workout.isPremium || isEnrolled) && (
             <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
               {workout.isPremium && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/70 px-2.5 py-1 text-xs font-medium text-gold-soft">
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-stage/80 px-2.5 py-1 text-xs font-medium text-gold-soft">
                   <Lock className="h-3 w-3" />
                   {t("workouts.card.premium")}
                 </span>
@@ -112,25 +106,7 @@ export function WorkoutCard({
         </div>
 
         <CardHeader className="gap-2 px-5 pt-5">
-          <div className="flex flex-wrap items-start gap-2">
-            <span
-              className={`inline-block rounded-full border px-3 py-1 text-xs font-medium ${difficultyColors[workout.difficulty]}`}
-            >
-              {t(difficultyKeys[workout.difficulty])}
-            </span>
-            <span className="inline-block rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary-strong">
-              {t("workouts.card.days", { count: workout.totalDays })}
-            </span>
-            {workout.sessionsPerWeek ? (
-              <span className="inline-block rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
-                {t("workouts.card.perWeek", {
-                  count: workout.sessionsPerWeek,
-                })}
-              </span>
-            ) : null}
-          </div>
-
-          <CardTitle className="mt-1 text-xl transition-colors group-hover:text-primary-strong">
+          <CardTitle className="text-xl transition-colors group-hover:text-primary-strong">
             <Link href={`/workouts/${workout.id}`} className="hover:underline">
               {workout.name}
             </Link>
@@ -141,37 +117,57 @@ export function WorkoutCard({
         </CardHeader>
 
         {/* flex-1 để chiếm phần còn lại của thẻ */}
-        <CardContent className="flex flex-1 flex-col gap-4 px-5 pb-5">
-          <div className="flex flex-wrap gap-2">
-            {workout.goals.slice(0, 3).map((goal, index) => (
-              <span
-                key={index}
-                className="rounded-md bg-secondary px-2 py-1 text-xs text-muted-foreground"
-              >
-                {goalLabel(t, goal)}
-              </span>
-            ))}
-            {workout.goals.length > 3 && (
-              <span className="rounded-md bg-secondary px-2 py-1 text-xs text-muted-foreground">
-                {t("workouts.card.more", { count: workout.goals.length - 3 })}
-              </span>
-            )}
+        <CardContent className="flex flex-1 flex-col gap-3 px-5 pb-5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>{t("workouts.card.days", { count: workout.totalDays })}</span>
+            {workout.sessionsPerWeek ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t("workouts.card.perWeek", {
+                    count: workout.sessionsPerWeek,
+                  })}
+                </span>
+              </>
+            ) : null}
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {durationLabel(t, workout.durationPerSession)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <Flame className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              {workout.caloriesPerSession} kcal
+            </span>
           </div>
 
+          {goals.length > 0 && (
+            <p className="line-clamp-1 text-xs text-muted-foreground">
+              {goals.join(" · ")}
+              {workout.goals.length > 3
+                ? ` · ${t("workouts.card.more", {
+                    count: workout.goals.length - 3,
+                  })}`
+                : ""}
+            </p>
+          )}
+
           {workout.isPremium && (
-            <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">
-              <div className="font-semibold text-accent">
+            <p className="text-xs">
+              <span className="font-semibold text-accent">
                 {formatCurrency(Number(workout.price ?? 0), locale)}
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">
+              </span>
+              <span className="text-muted-foreground">
+                {" · "}
                 {t("workouts.card.aiMonitoring", {
                   fee: formatCurrency(
                     Number(workout.aiMonitoringFee ?? 9.99),
                     locale,
                   ),
                 })}
-              </div>
-            </div>
+              </span>
+            </p>
           )}
 
           {/* mt-auto đẩy button xuống sát đáy */}
@@ -185,6 +181,7 @@ export function WorkoutCard({
               </Button>
             ) : (
               <Button
+                variant="outline"
                 className="w-full"
                 onClick={() => {
                   if (!user) {

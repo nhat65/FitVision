@@ -203,12 +203,12 @@ export default function MyProgramsPage() {
       <Header />
 
       <main className="flex-1">
-        <div className="mx-auto max-w-6xl px-4 pt-28 pb-16">
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold tracking-tight mb-4">
+        <div className="shell-container pb-16 pt-[calc(var(--header-height)+2.5rem)]">
+          <div className="mb-10">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {t("myPrograms.title")}
             </h1>
-            <p className="text-lg text-muted-foreground">
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
               {t("myPrograms.subtitle")}
             </p>
           </div>

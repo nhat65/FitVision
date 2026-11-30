@@ -5,7 +5,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { WorkoutCard } from "@/components/workouts/workout-card";
 import { Button } from "@/components/ui/button";
-import { Filter, Sparkles } from "lucide-react";
+import { AlertCircle, Dumbbell, Filter, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
@@ -108,6 +108,7 @@ export default function WorkoutsPage() {
     data: programs = [],
     isLoading: isProgramsLoading,
     error: programsError,
+    refetch,
   } = usePrograms();
 
   const { data: enrollments = [] } = useMyEnrollments(isLoggedIn);
@@ -177,14 +178,14 @@ export default function WorkoutsPage() {
     <div className="min-h-screen flex flex-col">
       <Header />
 
-      <main className="flex-1 pt-24 pb-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <main className="flex-1 pb-16 pt-[calc(var(--header-height)+2.5rem)]">
+        <div className="shell-container">
           {/* Page header */}
-          <div className="mb-12">
+          <div className="mb-10">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {t("workouts.title")}
             </h1>
-            <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
               {t("workouts.subtitle")}
             </p>
           </div>
@@ -192,13 +193,16 @@ export default function WorkoutsPage() {
           {/* Recommended */}
           {showRecommended && (
             <div className="mb-12">
-              <div className="flex items-center gap-3 mb-6">
-                <Sparkles className="w-6 h-6 text-primary-strong" />
-                <h2 className="text-2xl font-bold">
+              <div className="mb-6 flex items-center gap-2">
+                <Sparkles
+                  className="h-5 w-5 text-primary-strong"
+                  aria-hidden="true"
+                />
+                <h2 className="text-xl font-semibold">
                   {t("workouts.recommended")}
                 </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {recommendedWorkouts.map((workout) => (
                   <WorkoutCard
                     key={workout.id}
@@ -211,18 +215,13 @@ export default function WorkoutsPage() {
             </div>
           )}
 
-          {/* Filters */}
-          <div className="mb-4 flex items-center gap-3">
-            <h2 className="text-2xl font-bold">
-              {showRecommended ? t("workouts.others") : t("workouts.all")}
-            </h2>
-          </div>
-          <div className="flex items-center gap-4 mb-8 flex-wrap">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Filter className="w-4 h-4" />
-              <span>{t("workouts.filterLabel")}</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
+          {/* Toolbar: lọc theo độ khó + số lượng */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Filter className="h-4 w-4" aria-hidden="true" />
+                {t("workouts.filterLabel")}
+              </span>
               {filters.map((filter) => (
                 <Button
                   key={filter.value}
@@ -237,16 +236,28 @@ export default function WorkoutsPage() {
                 </Button>
               ))}
             </div>
+            {!isLoading && !error ? (
+              <p className="text-sm text-muted-foreground">
+                {t("workouts.count", { count: filteredWorkouts.length })}
+              </p>
+            ) : null}
           </div>
 
           {/* Loading */}
           {isLoading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="space-y-4">
-                  <Skeleton className="h-64 w-full rounded-xl" />
-                  <Skeleton className="h-6 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-2xl border border-border bg-card"
+                >
+                  <Skeleton className="aspect-[16/9] w-full rounded-none" />
+                  <div className="space-y-3 p-5">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-9 w-full" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -254,15 +265,22 @@ export default function WorkoutsPage() {
 
           {/* Error */}
           {!isLoading && error && (
-            <div className="text-center py-12">
-              <p className="text-destructive">{error}</p>
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center">
+              <AlertCircle
+                className="h-6 w-6 text-destructive"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-foreground">{error}</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                {t("workouts.retry")}
+              </Button>
             </div>
           )}
 
           {/* Grid */}
           {!isLoading && !error && (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {listWorkouts.map((workout) => (
                   <WorkoutCard
                     key={workout.id}
@@ -274,17 +292,29 @@ export default function WorkoutsPage() {
               </div>
 
               {listWorkouts.length === 0 && filteredWorkouts.length > 0 && (
-                <div className="rounded-xl border border-dashed border-border bg-secondary/40 py-8 text-center">
-                  <p className="text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">
                     {t("workouts.othersEmpty")}
                   </p>
                 </div>
               )}
 
               {filteredWorkouts.length === 0 && workouts.length > 0 && (
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">
                     {t("workouts.emptyFilter")}
+                  </p>
+                </div>
+              )}
+
+              {workouts.length === 0 && (
+                <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
+                  <Dumbbell
+                    className="mx-auto h-8 w-8 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {t("workouts.emptyAll")}
                   </p>
                 </div>
               )}
