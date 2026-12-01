@@ -20,17 +20,17 @@ const footerLinks: Array<{
   {
     titleKey: "footer.support",
     links: [
-      { key: "footer.links.guide", href: "#" },
-      { key: "footer.links.faq", href: "#" },
-      { key: "footer.links.contact", href: "#" },
+      { key: "footer.links.guide", href: "/guide" },
+      { key: "footer.links.faq", href: "/faq" },
+      { key: "footer.links.contact", href: "/contact" },
     ],
   },
   {
     titleKey: "footer.company",
     links: [
-      { key: "footer.links.about", href: "#" },
-      { key: "footer.links.blog", href: "#" },
-      { key: "footer.links.careers", href: "#" },
+      { key: "footer.links.about", href: "/about" },
+      { key: "footer.links.blog", href: "/blog" },
+      { key: "footer.links.careers", href: "/careers" },
     ],
   },
 ]
@@ -45,7 +45,7 @@ export function Footer() {
         className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"
       />
 
-      <div className="shell-container relative py-14">
+      <div className="shell-container relative pb-24 pt-14 lg:pb-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
             <Brand />
@@ -81,13 +81,13 @@ export function Footer() {
           </p>
           <div className="flex gap-6">
             <Link
-              href="#"
+              href="/terms"
               className="text-sm text-muted-foreground transition-colors hover:text-primary-strong"
             >
               {t("footer.terms")}
             </Link>
             <Link
-              href="#"
+              href="/privacy"
               className="text-sm text-muted-foreground transition-colors hover:text-primary-strong"
             >
               {t("footer.privacy")}

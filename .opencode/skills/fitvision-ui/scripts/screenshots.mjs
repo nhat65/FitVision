@@ -82,6 +82,16 @@ const APP_ROUTES = [
     expect: "Hồ sơ",
     auth: true,
   },
+  // Trang nội dung tĩnh (footer). `expect` dùng "FitVision" vì chạy được cả
+  // locale vi và en, tránh timeout 30s khi chụp bản tiếng Anh.
+  { slug: "guide", path: "/guide", expect: "FitVision", auth: false },
+  { slug: "faq", path: "/faq", expect: "FitVision", auth: false },
+  { slug: "contact", path: "/contact", expect: "FitVision", auth: false },
+  { slug: "about", path: "/about", expect: "FitVision", auth: false },
+  { slug: "blog", path: "/blog", expect: "FitVision", auth: false },
+  { slug: "careers", path: "/careers", expect: "FitVision", auth: false },
+  { slug: "terms", path: "/terms", expect: "FitVision", auth: false },
+  { slug: "privacy", path: "/privacy", expect: "FitVision", auth: false },
 ];
 
 const token = jwt.sign(

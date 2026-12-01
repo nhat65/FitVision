@@ -13,6 +13,11 @@ const vi = {
   "common.myProgress": "Tiến độ của tôi",
   "common.language": "Ngôn ngữ",
   "common.close": "Đóng",
+  "common.backHome": "Về trang chủ",
+  "info.related": "Trang liên quan",
+  "info.helpTitle": "Cần hỗ trợ?",
+  "info.helpDesc": "Trợ lý AI trong ứng dụng trả lời ngay về bài tập, lịch tập và camera.",
+  "info.helpCta": "Mở trang Liên hệ",
   "common.duration.hours": "{count} giờ",
   "common.duration.minutes": "{count} phút",
 
@@ -1227,6 +1232,11 @@ const en: Record<keyof typeof vi, string> = {
   "common.myProgress": "My progress",
   "common.language": "Language",
   "common.close": "Close",
+  "common.backHome": "Back to home",
+  "info.related": "Related pages",
+  "info.helpTitle": "Need help?",
+  "info.helpDesc": "The in-app AI assistant answers questions about exercises, schedules and the camera.",
+  "info.helpCta": "Open Contact",
   "common.duration.hours": "{count} hr",
   "common.duration.minutes": "{count} min",
 
