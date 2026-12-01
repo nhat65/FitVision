@@ -64,15 +64,19 @@ function StatCard({
   return (
     <Card>
       <CardContent className="pt-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-3xl font-bold mt-1">{value}</p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground sm:text-sm">{label}</p>
+            <p className="mt-1 whitespace-nowrap text-2xl font-bold sm:text-3xl">
+              {value}
+            </p>
             {subtext && (
-              <p className="text-xs text-muted-foreground mt-1">{subtext}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{subtext}</p>
             )}
           </div>
-          <div className={`p-3 rounded-xl bg-secondary ${iconColor}`}>
+          <div
+            className={`hidden shrink-0 rounded-xl bg-secondary p-3 sm:block ${iconColor}`}
+          >
             <Icon className="w-6 h-6" />
           </div>
         </div>
@@ -87,12 +91,24 @@ function WeeklyChart({ data }: { data: WeeklyStatItem[] }) {
   const maxWorkouts = Math.max(...data.map((d) => d.workouts), 1);
   // BE trả tuần theo thứ tự Mon → Sun
   const todayIndex = (new Date().getDay() + 6) % 7;
+  const hasWorkouts = data.some((d) => d.workouts > 0);
+
+  // Tuần trống: 7 cột xám cao bằng nhau trông như biểu đồ bị lỗi, nên thay
+  // bằng một khối thông báo có cùng chiều cao.
+  if (!hasWorkouts) {
+    return (
+      <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/40 px-4 text-center">
+        <Calendar className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">{t("progress.weeklyEmpty")}</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex items-end justify-between gap-2 h-40">
+    <div className="flex h-32 items-end justify-between gap-2">
       {data.map((item, index) => {
         const height =
-          item.workouts > 0 ? (item.workouts / maxWorkouts) * 100 : 5;
+          item.workouts > 0 ? (item.workouts / maxWorkouts) * 100 : 4;
         const isToday = index === todayIndex;
 
         return (
@@ -112,7 +128,7 @@ function WeeklyChart({ data }: { data: WeeklyStatItem[] }) {
                   ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                   : ""
               }`}
-              style={{ height: `${height}%`, minHeight: "8px" }}
+              style={{ height: `${height}%`, minHeight: "12px" }}
             />
             <span
               className={`text-xs ${
@@ -157,6 +173,20 @@ function formatWeekLabel(label: string, locale: "vi" | "en") {
 function MonthlyChart({ data }: { data: MonthlyStatItem[] }) {
   const { t, locale } = useI18n();
   const maxMinutes = Math.max(...data.map((d) => d.minutes), 1);
+
+  if (!data.some((d) => d.minutes > 0)) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/40 px-4 py-8 text-center">
+        <TrendingUp
+          className="h-5 w-5 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <p className="text-sm text-muted-foreground">
+          {t("progress.monthlyEmpty")}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -328,18 +358,18 @@ export default function ProgressPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 pt-24 pb-16">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <main className="flex-1 pb-16 pt-[calc(var(--header-height)+2.5rem)]">
+        <div className="shell-container">
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {t("progress.title")}
             </h1>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
               {t("progress.subtitle")}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard
               icon={Target}
               label={t("progress.stats.totalWorkouts")}
@@ -351,7 +381,7 @@ export default function ProgressPage() {
               label={t("progress.stats.trainingTime")}
               value={
                 summary.totalMinutes === 0 && summary.totalWorkouts > 0
-                  ? "<1"
+                  ? t("progress.underOneMinute")
                   : summary.totalMinutes
               }
               subtext={t("progress.stats.minutes")}
