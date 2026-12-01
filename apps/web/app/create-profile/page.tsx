@@ -13,8 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { User, Ruler, Scale, Calendar } from "lucide-react";
+import { User, Ruler, Scale } from "lucide-react";
 import { AuthShell } from "@/components/layout/auth-shell";
+import { DateField } from "@/components/forms/date-field";
+import { todayISO } from "@/lib/format";
 import { getAccessToken } from "@/lib/auth-store";
 import { toast } from "sonner";
 import { useCreateProfile } from "@/hooks/useUsers";
@@ -31,7 +33,7 @@ interface ProfileForm {
 
 export default function CreateProfilePage() {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const createProfileMutation = useCreateProfile();
   const loading = createProfileMutation.isPending;
 
@@ -43,6 +45,7 @@ export default function CreateProfilePage() {
     fitnessGoal: "",
     fitnessLevel: "beginner",
   });
+  const [dobInvalid, setDobInvalid] = useState(false);
 
   // Check if user is logged in
   useEffect(() => {
@@ -62,6 +65,11 @@ export default function CreateProfilePage() {
     if (!getAccessToken()) {
       toast.error(t("createProfile.notLoggedIn"));
       router.push("/login");
+      return;
+    }
+
+    if (dobInvalid || !form.dateOfBirth) {
+      toast.error(t("common.dateInvalid"));
       return;
     }
 
@@ -117,19 +125,14 @@ export default function CreateProfilePage() {
 
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth">{t("createProfile.dob")}</Label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="dateOfBirth"
-                    type="date"
-                    lang={locale === "vi" ? "vi-VN" : "en-US"}
-                    max={new Date().toISOString().slice(0, 10)}
-                    className="pl-10"
-                    value={form.dateOfBirth}
-                    onChange={(e) => handleChange("dateOfBirth", e.target.value)}
-                    required
-                  />
-                </div>
+                <DateField
+                  id="dateOfBirth"
+                  max={todayISO()}
+                  value={form.dateOfBirth}
+                  onChange={(iso) => handleChange("dateOfBirth", iso)}
+                  onInvalidChange={setDobInvalid}
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

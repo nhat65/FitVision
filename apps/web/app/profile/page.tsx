@@ -33,7 +33,8 @@ import {
 } from "lucide-react";
 import { getAccessToken } from "@/lib/auth-store";
 import { useLogout } from "@/hooks/useAuth";
-import { formatDate } from "@/lib/format";
+import { formatDate, todayISO } from "@/lib/format";
+import { DateField } from "@/components/forms/date-field";
 import { useI18n } from "@/components/providers/language-provider";
 import {
   useUserProfile,
@@ -98,6 +99,7 @@ export default function ProfilePage() {
   const [isHydrated, setIsHydrated] = useState(false);
 
   const [formData, setFormData] = useState<ProfileForm>(EMPTY_FORM);
+  const [dobInvalid, setDobInvalid] = useState(false);
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
@@ -139,6 +141,11 @@ export default function ProfilePage() {
 
     setErrorMessage("");
     setSuccessMessage("");
+
+    if (dobInvalid) {
+      setErrorMessage(t("common.dateInvalid"));
+      return;
+    }
 
     try {
       await updateProfileMutation.mutateAsync({
@@ -305,22 +312,22 @@ export default function ProfilePage() {
                   <div className="grid gap-2">
                     <Label htmlFor="dateOfBirth">{t("profile.dob")}</Label>
                     {isEditing ? (
-                      <Input
+                      <DateField
                         id="dateOfBirth"
-                        type="date"
-                        max={new Date().toISOString().slice(0, 10)}
+                        max={todayISO()}
                         value={formData.dateOfBirth}
-                        onChange={(e) =>
+                        onChange={(iso) =>
                           setFormData({
                             ...formData,
-                            dateOfBirth: e.target.value,
+                            dateOfBirth: iso,
                           })
                         }
+                        withIcon={false}
                         className="bg-secondary/30"
+                        onInvalidChange={setDobInvalid}
                       />
                     ) : (
-                      // Input type=date hiển thị theo locale của trình duyệt,
-                      // nên khi chỉ đọc thì in theo locale của ứng dụng.
+                      // Chế độ chỉ đọc: in ngày theo locale ứng dụng (dd/mm/yyyy).
                       <div className="flex h-9 items-center rounded-md border border-input bg-secondary/30 px-3 text-sm">
                         {formData.dateOfBirth
                           ? formatDate(formData.dateOfBirth, locale)
@@ -349,6 +356,7 @@ export default function ProfilePage() {
                         <Button
                           onClick={() => {
                             setIsEditing(false);
+                            setDobInvalid(false);
                             syncFormWithProfile();
                           }}
                           variant="outline"
@@ -479,6 +487,7 @@ export default function ProfilePage() {
                         <Button
                           onClick={() => {
                             setIsEditing(false);
+                            setDobInvalid(false);
                             syncFormWithProfile();
                           }}
                           variant="outline"

@@ -7,8 +7,30 @@ const INTL_LOCALE: Record<Locale, string> = {
 
 function toDate(value?: string | Date | null): Date | null {
   if (!value) return null;
-  const date = value instanceof Date ? value : new Date(value);
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  // "yyyy-mm-dd" phải hiểu là ngày theo giờ máy, nếu để Date() tự parse
+  // sẽ thành 00:00 UTC và lệch sang ngày trước ở múi giờ âm.
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) {
+    const date = new Date(
+      Number(dateOnly[1]),
+      Number(dateOnly[2]) - 1,
+      Number(dateOnly[3]),
+    );
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+  const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Ngày hôm nay theo giờ máy, dạng "yyyy-mm-dd" (dùng cho max của ô ngày). */
+export function todayISO(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /** 19/11/2026 */
