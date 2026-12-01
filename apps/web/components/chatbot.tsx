@@ -223,8 +223,15 @@ export function ChatBot() {
     t("chatbot.suggestion3"),
   ]
 
-  // Chatbot là công cụ cho học viên; trong admin nó che cột bảng và card.
-  if (pathname?.startsWith("/admin")) return null
+  // Chatbot là công cụ cho học viên; ẩn ở admin (che bảng) và ở các luồng
+  // tập trung như đăng nhập/đăng ký/hoàn thiện hồ sơ, nơi bong bóng nổi
+  // đè lên nút chính ở màn hình 390px.
+  const hiddenChatPrefixes = ["/admin", "/login", "/signup", "/create-profile"];
+  if (
+    pathname &&
+    hiddenChatPrefixes.some((prefix) => pathname.startsWith(prefix))
+  )
+    return null
 
   return (
     <>

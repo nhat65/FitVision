@@ -1447,27 +1447,27 @@ function AICoachContent() {
                         <button
                           key={ex.id}
                           onClick={() => handleSelectExercise(ex, index)}
-                          className={`w-full text-left p-3 rounded-lg transition-colors flex items-center gap-3 ${
+                          className={`w-full text-left p-3 rounded-lg border transition-colors flex items-center gap-3 ${
                             isActive
-                              ? "bg-primary text-primary-foreground"
+                              ? "bg-primary/15 border-primary/50"
                               : isDone
-                              ? "bg-primary/10 border border-primary/40"
-                              : "hover:bg-secondary"
+                              ? "bg-primary/5 border-primary/20"
+                              : "border-transparent hover:bg-secondary"
                           }`}
                         >
                           {/* Icon trạng thái */}
                           <div className="shrink-0">
                             {isDone ? (
-                              <CheckCircle2 className={`w-5 h-5 ${isActive ? "text-primary-foreground" : "text-primary-strong"}`} />
+                              <CheckCircle2 className="w-5 h-5 text-primary-strong" />
                             ) : (
-                              <div className={`w-5 h-5 rounded-full border-2 ${isActive ? "border-primary-foreground" : "border-muted-foreground"}`} />
+                              <div className={`w-5 h-5 rounded-full border-2 ${isActive ? "border-primary" : "border-muted-foreground"}`} />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className={`font-medium text-sm ${isDone && !isActive ? "line-through text-muted-foreground" : ""}`}>
                               {ex.name}
                             </div>
-                            <div className={`flex flex-wrap gap-x-2 mt-0.5 text-xs ${isActive ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                            <div className="flex flex-wrap gap-x-2 mt-0.5 text-xs text-muted-foreground">
                               {ex.reps && <span>{t("aiCoach.repsShort", { reps: ex.reps })}</span>}
                               {ex.sets && <span>· {t("aiCoach.setsShort", { sets: ex.sets })}</span>}
                               {ex.restTime ? <span>· {t("aiCoach.restShort", { seconds: ex.restTime })}</span> : null}

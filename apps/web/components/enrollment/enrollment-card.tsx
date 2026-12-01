@@ -57,7 +57,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
     (totalSessions > 0 && completedDaysCount >= totalSessions);
 
   return (
-    <Card className="overflow-hidden transition-colors hover:border-primary/50">
+    <Card className="flex h-full flex-col overflow-hidden transition-colors hover:border-primary/50">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -100,7 +100,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="flex flex-1 flex-col gap-4">
         {/* Progress Bar */}
         <div className="space-y-2">
           <Progress value={progressPercentage} className="h-2" />
@@ -169,7 +169,7 @@ export function EnrollmentCard({ enrollment, program }: EnrollmentCardProps) {
         {/* Action Button */}
         <Button
           asChild
-          className="w-full"
+          className="mt-auto w-full"
           variant={isCompleted ? "outline" : "default"}
         >
           <Link href={`/workouts/${program.id}`}>
