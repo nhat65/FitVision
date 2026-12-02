@@ -7,6 +7,7 @@ import { Toaster } from 'sonner';
 import { ChatBot } from '@/components/chatbot'
 import { QueryProvider } from '@/components/providers/query-provider';
 import { LanguageProvider } from '@/components/providers/language-provider';
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 const barlow = Barlow({
@@ -24,13 +25,37 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'FitVision AI — Huấn luyện viên thể hình AI',
     template: '%s | FitVision AI',
   },
-  description:
-    'Theo dõi buổi tập bằng AI, đếm số lần tự động và tập theo chương trình 30 ngày. Train smarter with AI-powered pose detection.',
+  description: DEFAULT_DESCRIPTION,
   applicationName: 'FitVision AI',
+  keywords: [
+    'tập luyện AI',
+    'AI fitness',
+    'bodyweight',
+    'đếm rep',
+    'theo dõi tư thế',
+    'chương trình tập tại nhà',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'vi_VN',
+    siteName: SITE_NAME,
+    title: 'FitVision AI — Huấn luyện viên thể hình AI',
+    description: DEFAULT_DESCRIPTION,
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'FitVision AI — Huấn luyện viên thể hình AI',
+    description: DEFAULT_DESCRIPTION,
+  },
   icons: {
     icon: [
       {

@@ -92,6 +92,8 @@ const APP_ROUTES = [
   { slug: "careers", path: "/careers", expect: "FitVision", auth: false },
   { slug: "terms", path: "/terms", expect: "FitVision", auth: false },
   { slug: "privacy", path: "/privacy", expect: "FitVision", auth: false },
+  // Trang 404: giữ đúng nhận diện và không tràn ngang ở mọi khổ.
+  { slug: "not-found", path: "/khong-ton-tai", expect: "không tồn tại", auth: false },
 ];
 
 const token = jwt.sign(
