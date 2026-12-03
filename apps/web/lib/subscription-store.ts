@@ -1,5 +1,7 @@
 // Subscription and enrollment management
 
+import { AI_MONTHLY_PRICE } from './pricing'
+
 export interface UserSubscription {
   id: string
   userId: string
@@ -186,7 +188,7 @@ export function updateEnrollmentProgress(
 // Get or initialize program pricing
 export function getProgramPricing(programId: string): ProgramPricing {
   if (typeof window === 'undefined') {
-    return { programId, isPremium: false, price: 0, aiMonitoringFee: 9.99 }
+    return { programId, isPremium: false, price: 0, aiMonitoringFee: AI_MONTHLY_PRICE }
   }
 
   const data = localStorage.getItem(PRICING_KEY)
@@ -197,7 +199,7 @@ export function getProgramPricing(programId: string): ProgramPricing {
       programId,
       isPremium: false,
       price: 0,
-      aiMonitoringFee: 9.99,
+      aiMonitoringFee: AI_MONTHLY_PRICE,
     }
   )
 }

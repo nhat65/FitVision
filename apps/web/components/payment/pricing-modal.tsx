@@ -14,6 +14,7 @@ import { useCreatePaypalOrder } from "@/hooks/usePaypal";
 import { useEnroll } from "@/hooks/useEnrollments";
 import { useI18n } from "@/components/providers/language-provider";
 import { formatCurrency } from "@/lib/format";
+import { AI_MONTHLY_PRICE } from "@/lib/pricing";
 import type { Workout } from "@/app/workouts/page";
 
 interface PricingModalProps {
@@ -42,7 +43,7 @@ export function PricingModal({
   // API trả giá dạng chuỗi (numeric column) → ép về number trước khi tính toán
   const totalDays = Number(program.totalDays) || 30;
   const price = Number(program.price) || 0;
-  const aiFee = Number(program.aiMonitoringFee) || 9.99;
+  const aiFee = Number(program.aiMonitoringFee) || AI_MONTHLY_PRICE;
 
   const selectOption = (option: PurchaseOption) => {
     setSelectedOption(option);
@@ -198,7 +199,7 @@ export function PricingModal({
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("pricing.thenMonthly", { fee: aiFee })}
+                {t("pricing.aiIncluded")}
               </p>
             </div>
             <ul className="mt-3 space-y-2 text-sm">

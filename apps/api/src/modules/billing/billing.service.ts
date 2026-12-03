@@ -208,10 +208,14 @@ export class BillingService {
 
   async createOrder(accountId: string, dto: CreateOrderDto) {
     const paymentType = dto.paymentType ?? PaymentType.AI_MONITORING;
-    const amount = dto.amount ?? 200;
+    const amount = dto.amount ?? 0;
     const currency = dto.currency ?? 'USD';
     const endDate = dto.endDate ? new Date(dto.endDate) : undefined;
     const courseId = dto.courseId;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new BadRequestException('Payment amount must be greater than 0');
+    }
 
     if (paymentType === PaymentType.COURSE && !courseId) {
       throw new BadRequestException('courseId is required for course payments');
@@ -352,7 +356,13 @@ export class BillingService {
     });
 
     if (payment.paymentType === PaymentType.AI_MONITORING) {
-      const finalEndDate = endDate ?? this.addMonth(new Date());
+      // Gói nhiều tháng đã lưu endDate lúc tạo order; giữ đúng số tháng đã mua
+      // thay vì luôn cộng 1 tháng khi capture.
+      const pendingSubscription = await this.subscriptionRepository.findOne({
+        where: { paymentId: payment.id },
+      });
+      const finalEndDate =
+        endDate ?? pendingSubscription?.endDate ?? this.addMonth(new Date());
       await this.subscriptionRepository.update(
         { paymentId: payment.id },
         {

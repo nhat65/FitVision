@@ -7,14 +7,27 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, CheckCircle2, Zap, Clock, Sparkles } from "lucide-react";
 import { useStartAiTrial, useCreatePaypalOrder } from "@/hooks/usePaypal";
 import { useI18n } from "@/components/providers/language-provider";
+import { formatCurrency } from "@/lib/format";
 import type { TranslationKey } from "@/lib/i18n";
+import {
+  AI_MONTHLY_PRICE,
+  AI_QUARTERLY_MONTHLY_PRICE,
+  AI_QUARTERLY_MONTHS,
+  AI_QUARTERLY_TOTAL_PRICE,
+} from "@/lib/pricing";
 
 interface Plan {
   id: "trial" | "monthly" | "quarterly";
   labelKey: TranslationKey;
+  /** Giá quy đổi mỗi tháng, dùng để so sánh giữa các gói. */
   price: number;
+  /** Số tiền thực thu tại PayPal. */
+  totalPrice: number;
+  /** Số tháng AI được kích hoạt sau khi thanh toán. */
+  months: number;
   currency: string;
   periodKey: TranslationKey;
+  chargeKey?: TranslationKey;
   badgeKey?: TranslationKey;
   descriptionKey: TranslationKey;
 }
@@ -38,6 +51,8 @@ const PLANS: Plan[] = [
     id: "trial",
     labelKey: "paywall.plan.trial",
     price: 0,
+    totalPrice: 0,
+    months: 0,
     currency: "USD",
     periodKey: "paywall.plan.trialPeriod",
     descriptionKey: "paywall.plan.trialDesc",
@@ -45,7 +60,9 @@ const PLANS: Plan[] = [
   {
     id: "monthly",
     labelKey: "paywall.plan.monthly",
-    price: 9.99,
+    price: AI_MONTHLY_PRICE,
+    totalPrice: AI_MONTHLY_PRICE,
+    months: 1,
     currency: "USD",
     periodKey: "paywall.plan.monthlyPeriod",
     descriptionKey: "paywall.plan.monthlyDesc",
@@ -53,13 +70,23 @@ const PLANS: Plan[] = [
   {
     id: "quarterly",
     labelKey: "paywall.plan.quarterly",
-    price: 7.99,
+    price: AI_QUARTERLY_MONTHLY_PRICE,
+    totalPrice: AI_QUARTERLY_TOTAL_PRICE,
+    months: AI_QUARTERLY_MONTHS,
     currency: "USD",
     periodKey: "paywall.plan.quarterlyPeriod",
+    chargeKey: "paywall.plan.quarterlyCharge",
     badgeKey: "paywall.plan.quarterlyBadge",
     descriptionKey: "paywall.plan.quarterlyDesc",
   },
 ];
+
+/** Ngày hết hạn tương ứng số tháng đã mua (gửi kèm order PayPal). */
+function endDateAfterMonths(months: number) {
+  const date = new Date();
+  date.setMonth(date.getMonth() + months);
+  return date.toISOString();
+}
 
 const FEATURES: { icon: typeof Zap; textKey: TranslationKey }[] = [
   { icon: Zap, textKey: "paywall.feature.pose" },
@@ -90,9 +117,11 @@ function PayPalButton({ plan }: { plan: Plan }) {
       }
 
       const data = await createOrder.mutateAsync({
-        amount: plan.price,
+        amount: plan.totalPrice,
         currency: plan.currency,
         paymentType: PaymentType.AI_MONITORING,
+        endDate:
+          plan.months > 1 ? endDateAfterMonths(plan.months) : undefined,
       });
 
       const approvalUrl =
@@ -152,7 +181,7 @@ export function AICoachPaywall({
   dayOfWeek,
   onTrainWithoutAI,
 }: AICoachPaywallProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [selected, setSelected] = useState<Plan>(PLANS[1]); // mặc định monthly
 
   return (
@@ -206,7 +235,7 @@ export function AICoachPaywall({
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
                   {t("paywall.choosePlan")}
                 </p>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PLANS.map((plan) => {
                     const isSelected = selected.id === plan.id;
                     return (
@@ -230,7 +259,7 @@ export function AICoachPaywall({
                         <p className="text-2xl font-black">
                           {plan.price === 0
                             ? t("paywall.free")
-                            : `$${plan.price}`}
+                            : formatCurrency(plan.price, locale)}
                         </p>
                         {plan.price > 0 && (
                           <p className="text-xs text-muted-foreground">
@@ -277,10 +306,10 @@ export function AICoachPaywall({
                     <p className="text-2xl font-black">
                       {selected.price === 0
                         ? t("paywall.free")
-                        : `$${selected.price}`}
+                        : formatCurrency(selected.totalPrice, locale)}
                       {selected.price > 0 && (
                         <span className="text-sm font-normal text-muted-foreground ml-1">
-                          {t(selected.periodKey)}
+                          {t(selected.chargeKey ?? selected.periodKey)}
                         </span>
                       )}
                     </p>

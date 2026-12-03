@@ -17,6 +17,7 @@ import { getCurrentUser, type UserProfile } from "@/lib/user-store";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/format";
+import { AI_MONTHLY_PRICE } from "@/lib/pricing";
 import { goalLabel, durationLabel } from "@/lib/workout-labels";
 
 interface WorkoutCardProps {
@@ -162,7 +163,7 @@ export function WorkoutCard({
                 {" · "}
                 {t("workouts.card.aiMonitoring", {
                   fee: formatCurrency(
-                    Number(workout.aiMonitoringFee ?? 9.99),
+                    Number(workout.aiMonitoringFee ?? AI_MONTHLY_PRICE),
                     locale,
                   ),
                 })}

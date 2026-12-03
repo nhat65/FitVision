@@ -54,6 +54,10 @@ import {
   type ProgramPricingItem,
 } from "@/hooks/usePricing";
 import { formatCurrency, formatNumber } from "@/lib/format";
+import {
+  AI_MONTHLY_PRICE,
+  DEFAULT_PREMIUM_PROGRAM_PRICE,
+} from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -97,7 +101,7 @@ export default function AdminPricingPage() {
   const [form, setForm] = useState({
     isPremium: false,
     price: 0,
-    aiMonitoringFee: 9.99,
+    aiMonitoringFee: AI_MONTHLY_PRICE,
   });
 
   useEffect(() => {
@@ -550,7 +554,9 @@ export default function AdminPricingPage() {
                         ...prev,
                         isPremium: option.value,
                         price:
-                          option.value && prev.price <= 0 ? 19.99 : prev.price,
+                          option.value && prev.price <= 0
+                            ? DEFAULT_PREMIUM_PROGRAM_PRICE
+                            : prev.price,
                       }))
                     }
                     className={cn(
