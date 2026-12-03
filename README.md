@@ -57,6 +57,38 @@ npm run typecheck    # tsc --noEmit cho cả hai app
 npm run test         # unit test API (Jest)
 ```
 
+## QA giao diện & camera
+
+Bộ test chạy bằng Chrome thật qua `puppeteer-core` (không tải Chromium). Cần **API (8000) và web (3000) đang chạy** trước khi test:
+
+```bash
+npm run qa          # smoke + camera
+npm run qa:smoke    # chỉ smoke: route, menu, chat, lọc, footer ở 390/768
+npm run qa:camera   # chỉ camera/MediaPipe: fake device, từ chối quyền, http LAN, CDN lỗi
+```
+
+Biến môi trường tuỳ chọn:
+
+- `CHROME_PATH`: đường dẫn `chrome.exe` nếu Chrome không nằm ở vị trí mặc định.
+- `QA_WEB_URL` (mặc định `http://localhost:3000`), `QA_API_URL` (mặc định `http://localhost:8000`).
+- `QA_JWT_SECRET`: secret JWT của API local để ký token QA; mặc định `abcdefgh`.
+- `QA_USER_ID`, `QA_USER_EMAIL`, `QA_USER_NAME`: tài khoản dùng cho các trang cần đăng nhập.
+- `QA_OUT_DIR`: thư mục xuất file (mặc định `.qa-out/`, đã gitignore).
+
+Nhánh "http LAN" cần web truy cập được qua IP LAN; nếu firewall chặn, test tự chuyển sang giả lập `isSecureContext = false` và ghi rõ trong kết quả.
+
+### Checklist trên điện thoại thật
+
+Bộ test tự động chỉ mô phỏng camera, nên vẫn cần một lượt kiểm tra tay trên máy thật:
+
+- Mở site qua **HTTPS** (hoặc `http://localhost` khi test trên chính máy chạy web).
+- Đăng nhập tài khoản có gói AI, mở một buổi tập.
+- Lần đầu vào: trình duyệt hỏi quyền camera → chọn **Cho phép**; khung hình hiện và không bị ngược.
+- Bấm bắt đầu: khung xương bám theo người, số rep tăng khi tập đúng, đổi động tác không bị treo.
+- Thử từ chối quyền camera → thấy thông báo "Bạn chưa cấp quyền camera" và nút **Thử lại**; cấp lại quyền trong cài đặt trình duyệt rồi thử lại.
+- Mở thử qua `http://<IP-LAN>:3000` → thấy thông báo cần HTTPS (đúng như thiết kế).
+- Tắt/mở lại màn hình hoặc chuyển app rồi quay lại → camera tự phục hồi hoặc bấm **Thử lại** thành công.
+
 ## Migration (TypeORM)
 
 ```bash

@@ -25,9 +25,14 @@
     "migration:run": "npm run migration:run -w @fitvision/api",
     "migration:revert": "npm run migration:revert -w @fitvision/api",
     "migration:generate": "npm run migration:generate -w @fitvision/api",
-    "seed:bodyweight": "npm run seed:bodyweight -w @fitvision/api"
+    "seed:bodyweight": "npm run seed:bodyweight -w @fitvision/api",
+    "qa": "node scripts/qa/smoke.mjs && node scripts/qa/camera.mjs",
+    "qa:smoke": "node scripts/qa/smoke.mjs",
+    "qa:camera": "node scripts/qa/camera.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "puppeteer-core": "^24.43.1"
   }
 }
