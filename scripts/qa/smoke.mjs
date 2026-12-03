@@ -276,6 +276,13 @@ async function main() {
     );
 
     await goto(page, "/progress");
+    // Biểu đồ render sau khi API trả số liệu → chờ thay vì đo ngay.
+    await page
+      .waitForFunction(
+        () => document.querySelectorAll("main .h-32, main .h-3").length > 0,
+        { timeout: 15_000, polling: 250 },
+      )
+      .catch(() => {});
     const progress = await page.evaluate(() => ({
       text: document.body.innerText,
       charts: document.querySelectorAll("main .h-32, main .h-3").length,

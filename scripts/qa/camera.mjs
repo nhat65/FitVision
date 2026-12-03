@@ -162,6 +162,16 @@ async function videoState(page) {
   });
 }
 
+async function videoFacing(page) {
+  return page.evaluate(() => {
+    const video = document.querySelector("video");
+    return {
+      facing: video?.dataset.facing ?? "",
+      transform: video ? getComputedStyle(video).transform : "",
+    };
+  });
+}
+
 async function main() {
   await waitForServer(`${WEB_URL}/`);
   const { report, finish } = createReporter();
@@ -186,6 +196,110 @@ async function main() {
         await Promise.all(Object.values(MESSAGES).map((text) => hasMessage(page, text)))
       ).some(Boolean);
       report("camera OK: không hiện thông báo lỗi", !errorShown);
+      await page.close();
+    }
+
+    // ---------------------------------------------------------------------
+    // 1b. Đổi camera trước/sau (giả lập điện thoại Android)
+    // ---------------------------------------------------------------------
+    // Mở browser mới: fake camera của Chrome đôi khi chưa nhả thiết bị ngay
+    // sau khi đóng trang trước, làm lần xin camera kế tiếp bị treo.
+    await browser.close();
+    browser = await launchBrowser({ fakeMedia: true });
+    {
+      const { page } = await openSession(browser);
+      await page.setUserAgent(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+      );
+      // Fake device của Chrome chỉ có 1 camera → khai báo thêm 1 camera trước
+      // để nút "Đổi camera" xuất hiện như trên điện thoại thật.
+      await page.evaluateOnNewDocument(() => {
+        const original = navigator.mediaDevices.enumerateDevices.bind(
+          navigator.mediaDevices,
+        );
+        Object.defineProperty(navigator.mediaDevices, "enumerateDevices", {
+          configurable: true,
+          value: async () => {
+            const devices = await original().catch(() => []);
+            const cameras = devices.filter(
+              (device) => device.kind === "videoinput",
+            );
+            if (cameras.length > 1) return devices;
+            return [
+              ...devices,
+              {
+                deviceId: "qa-front-camera",
+                groupId: "qa-group",
+                kind: "videoinput",
+                label: "QA front camera",
+                toJSON() {
+                  return this;
+                },
+              },
+            ];
+          },
+        });
+      });
+      await gotoSession(page);
+
+      const live = await waitForLiveVideo(page);
+      const rear = await videoFacing(page);
+      report(
+        "đổi camera: mobile mặc định camera sau",
+        live && rear.facing === "environment",
+        rear.facing,
+      );
+      report(
+        "đổi camera: camera sau không lật gương",
+        rear.transform === "none",
+        rear.transform,
+      );
+
+      const button = await page
+        .waitForSelector('button[aria-label="Đổi camera"]', {
+          timeout: 15_000,
+        })
+        .catch(() => null);
+      report("đổi camera: có nút Đổi camera", Boolean(button));
+
+      if (button) {
+        await button.click();
+        const switched = await page
+          .waitForFunction(
+            () => {
+              const video = document.querySelector("video");
+              return Boolean(
+                video?.dataset.facing === "user" &&
+                  video.srcObject instanceof MediaStream &&
+                  video.videoWidth > 0 &&
+                  !video.paused,
+              );
+            },
+            { timeout: 60_000, polling: 500 },
+          )
+          .then(() => true)
+          .catch(() => false);
+
+        const front = await videoFacing(page);
+        report(
+          "đổi camera: chuyển sang camera trước",
+          switched && front.facing === "user",
+          front.facing,
+        );
+        report(
+          "đổi camera: camera trước lật gương",
+          front.transform !== "none",
+          front.transform,
+        );
+
+        const errorShown = (
+          await Promise.all(
+            Object.values(MESSAGES).map((text) => hasMessage(page, text)),
+          )
+        ).some(Boolean);
+        report("đổi camera: không hiện thông báo lỗi", !errorShown);
+      }
+
       await page.close();
     }
 

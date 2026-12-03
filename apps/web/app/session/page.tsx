@@ -31,6 +31,7 @@ import {
   CameraOff,
   Loader2,
   Sparkles,
+  SwitchCamera,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -471,6 +472,15 @@ const cameraErrorKeys: Record<CameraErrorCode, TranslationKey> = {
   unknown: "aiCoach.cameraError.unknown",
 };
 
+type CameraFacing = "user" | "environment";
+
+const MOBILE_UA = /Android|iPhone|iPad|iPod/i;
+
+function defaultFacingMode(): CameraFacing {
+  if (typeof navigator === "undefined") return "user";
+  return MOBILE_UA.test(navigator.userAgent) ? "environment" : "user";
+}
+
 function useMediaPipePose() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -479,10 +489,21 @@ function useMediaPipePose() {
   const rafRef = useRef<number | null>(null);
   const sessionRef = useRef(0);
   const startingRef = useRef(false);
+  const facingModeRef = useRef<CameraFacing>("user");
 
   const [isDetecting, setIsDetecting] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<CameraErrorCode | null>(null);
+  const [facingMode, setFacingMode] = useState<CameraFacing>("user");
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false);
+
+  // Chọn camera mặc định sau khi mount để không lệch với HTML render ở server:
+  // điện thoại mở camera sau, desktop mở webcam trước.
+  useEffect(() => {
+    const initial = defaultFacingMode();
+    facingModeRef.current = initial;
+    setFacingMode(initial);
+  }, []);
 
   // Callback được gọi mỗi frame — component truyền vào qua setter
   const onResultsRef = useRef<((lm: Landmark[]) => void) | null>(null);
@@ -521,20 +542,26 @@ function useMediaPipePose() {
         minTrackingConfidence: 0.6,
       });
       pose.onResults((results: any) => {
-        onResultsRef.current?.(results.poseLandmarks ?? []);
+        const landmarks: Landmark[] = results.poseLandmarks ?? [];
+        // Camera trước hiển thị lật gương → lật x để skeleton khớp với video.
+        // Camera sau giữ nguyên toạ độ để chuyển động không bị ngược.
+        const output =
+          facingModeRef.current === "user"
+            ? landmarks.map((point) => ({ ...point, x: 1 - point.x }))
+            : landmarks;
+        onResultsRef.current?.(output);
       });
       poseRef.current = pose;
 
       const video = videoRef.current;
       if (!video) throw new Error("Video element not found");
 
-      // Điện thoại dùng camera sau (environment), desktop dùng webcam (user)
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      // Điện thoại mặc định camera sau, desktop dùng webcam trước.
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           width: { ideal: 640 },
           height: { ideal: 480 },
-          facingMode: isMobile ? "environment" : "user",
+          facingMode: facingModeRef.current,
         },
       });
 
@@ -548,6 +575,25 @@ function useMediaPipePose() {
       video.srcObject = stream;
       video.muted = true;
       await video.play();
+
+      // Sau khi đã có quyền mới đọc được danh sách thiết bị. Trên điện thoại
+      // luôn hiện nút (máy gần như chắc chắn có camera trước + sau); desktop
+      // chỉ hiện khi thật sự có từ 2 webcam để tránh nút vô dụng.
+      void navigator.mediaDevices
+        .enumerateDevices()
+        .then((devices) => {
+          if (session !== sessionRef.current) return;
+          const cameras = devices.filter(
+            (device) => device.kind === "videoinput",
+          );
+          setCanSwitchCamera(
+            cameras.length > 1 || MOBILE_UA.test(navigator.userAgent),
+          );
+        })
+        .catch(() => {
+          // Trình duyệt cũ không trả danh sách — vẫn cho điện thoại đổi camera.
+          setCanSwitchCamera(MOBILE_UA.test(navigator.userAgent));
+        });
 
       if (session !== sessionRef.current) return;
 
@@ -614,14 +660,36 @@ function useMediaPipePose() {
     setIsStarting(false);
   }, []);
 
+  /**
+   * Đổi camera trước/sau. MediaPipe được khởi tạo lại nhưng state bài tập
+   * (số rep, hiệp, thời gian) nằm ngoài hook nên không bị reset.
+   */
+  const switchCamera = useCallback(async () => {
+    if (startingRef.current) return;
+
+    const next: CameraFacing =
+      facingModeRef.current === "environment" ? "user" : "environment";
+    facingModeRef.current = next;
+    setFacingMode(next);
+
+    // Camera chưa bật: lần bật sau sẽ dùng camera vừa chọn.
+    if (!streamRef.current) return;
+
+    stopDetection();
+    await startDetection();
+  }, [startDetection, stopDetection]);
+
   return {
     videoRef,
     canvasRef,
     isDetecting,
     isStarting,
     error,
+    facingMode,
+    canSwitchCamera,
     startDetection,
     stopDetection,
+    switchCamera,
     setOnResults,
   };
 }
@@ -735,8 +803,11 @@ function AICoachContent() {
     isDetecting,
     isStarting,
     error: cameraError,
+    facingMode,
+    canSwitchCamera,
     startDetection,
     stopDetection,
+    switchCamera,
     setOnResults,
   } = useMediaPipePose();
 
@@ -757,10 +828,9 @@ function AICoachContent() {
         if (ctx) {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // Mirror tọa độ landmark x = 1 - x để khớp với video đã mirror
+          // Landmark đã được hook lật theo camera trước/sau.
           if (lm.length >= 29) {
-            const mirroredLm = lm.map((pt) => ({ ...pt, x: 1 - pt.x }));
-            drawSkeleton(mirroredLm, ctx, canvas.width, canvas.height, cfg.skeleton, phaseRef.current);
+            drawSkeleton(lm, ctx, canvas.width, canvas.height, cfg.skeleton, phaseRef.current);
           }
         }
       }
@@ -1114,12 +1184,17 @@ function AICoachContent() {
                 <CardContent className="p-0 relative">
                   {hasAIMonitoring && !noCamera ? (
                     <>
-                      {/* Video hiển thị trực tiếp (mirror) để camera luôn có hình */}
+                      {/* Video hiển thị trực tiếp; camera trước lật gương */}
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
                         <video
                           ref={videoRef}
                           className="absolute inset-0 h-full w-full object-cover"
-                          style={{ transform: "scaleX(-1)" }}
+                          style={
+                            facingMode === "user"
+                              ? { transform: "scaleX(-1)" }
+                              : undefined
+                          }
+                          data-facing={facingMode}
                           autoPlay
                           muted
                           playsInline
@@ -1155,6 +1230,18 @@ function AICoachContent() {
                               {t("aiCoach.cameraRetry")}
                             </Button>
                           </div>
+                        )}
+
+                        {isDetecting && !cameraError && canSwitchCamera && (
+                          <button
+                            type="button"
+                            onClick={() => void switchCamera()}
+                            aria-label={t("aiCoach.switchCamera")}
+                            title={t("aiCoach.switchCamera")}
+                            className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/25 transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                          >
+                            <SwitchCamera className="h-5 w-5" aria-hidden="true" />
+                          </button>
                         )}
                       </div>                      {/* Phase badge overlay */}
                       {isDetecting && (

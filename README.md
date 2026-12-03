@@ -64,7 +64,7 @@ Bộ test chạy bằng Chrome thật qua `puppeteer-core` (không tải Chromiu
 ```bash
 npm run qa          # smoke + camera
 npm run qa:smoke    # chỉ smoke: route, menu, chat, lọc, footer ở 390/768
-npm run qa:camera   # chỉ camera/MediaPipe: fake device, từ chối quyền, http LAN, CDN lỗi
+npm run qa:camera   # chỉ camera/MediaPipe: fake device, đổi camera, từ chối quyền, http LAN, CDN lỗi
 ```
 
 Biến môi trường tuỳ chọn:
@@ -85,6 +85,7 @@ Bộ test tự động chỉ mô phỏng camera, nên vẫn cần một lượt 
 - Đăng nhập tài khoản có gói AI, mở một buổi tập.
 - Lần đầu vào: trình duyệt hỏi quyền camera → chọn **Cho phép**; khung hình hiện và không bị ngược.
 - Bấm bắt đầu: khung xương bám theo người, số rep tăng khi tập đúng, đổi động tác không bị treo.
+- Bấm **Đổi camera** (góc dưới phải khung hình) để chuyển trước/sau; camera trước lật gương, camera sau thì không, số rep không bị reset.
 - Thử từ chối quyền camera → thấy thông báo "Bạn chưa cấp quyền camera" và nút **Thử lại**; cấp lại quyền trong cài đặt trình duyệt rồi thử lại.
 - Mở thử qua `http://<IP-LAN>:3000` → thấy thông báo cần HTTPS (đúng như thiết kế).
 - Tắt/mở lại màn hình hoặc chuyển app rồi quay lại → camera tự phục hồi hoặc bấm **Thử lại** thành công.
