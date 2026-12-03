@@ -2,6 +2,7 @@ import {
   API_URL,
   WEB_URL,
   WIDTHS,
+  accessToken,
   apiGet,
   createReporter,
   launchBrowser,
@@ -110,7 +111,26 @@ async function main() {
   await waitForServer(`${API_URL}/api/programs`);
 
   const programs = await apiGet("/programs");
-  const freeProgram = programs.find((program) => !program.isPremium) ?? programs[0];
+  const enrollments = await fetch(`${API_URL}/api/enrollments/me`, {
+    headers: { Authorization: `Bearer ${accessToken()}` },
+  })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body) => body?.data ?? [])
+    .catch(() => []);
+  const enrolledPlanIds = new Set(
+    (Array.isArray(enrollments) ? enrollments : []).map(
+      (enrollment) => enrollment.planId,
+    ),
+  );
+  // Ưu tiên chương trình miễn phí mà tài khoản QA đã tham gia, để trang chi
+  // tiết của thành viên mở khoá lịch tập. Thứ tự /programs không ổn định nên
+  // không thể chỉ lấy phần tử miễn phí đầu tiên.
+  const freeProgram =
+    programs.find(
+      (program) => !program.isPremium && enrolledPlanIds.has(program.id),
+    ) ??
+    programs.find((program) => !program.isPremium) ??
+    programs[0];
   const premiumProgram = programs.find((program) => program.isPremium);
   const freeId = freeProgram?.id;
 
