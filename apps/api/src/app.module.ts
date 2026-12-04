@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AdminModule } from '@/modules/admin/admin.module';
+import { AiPlansModule } from '@/modules/ai-plans/ai-plans.module';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { BillingModule } from '@/modules/billing/billing.module';
 import { EnrollmentsModule } from '@/modules/enrollments/enrollments.module';
@@ -33,6 +34,7 @@ import { createDatabaseConfig } from './configs/database.config';
     EnrollmentsModule,
     ProgressModule,
     BillingModule,
+    AiPlansModule,
     UploadsModule,
     AdminModule,
     MailsModule,

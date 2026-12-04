@@ -60,6 +60,7 @@ import {
 } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
+import { AiPlansPanel } from "./ai-plans-panel";
 
 const DIFFICULTY_KEYS: Record<string, TranslationKey> = {
   beginner: "admin.level.beginner",
@@ -93,6 +94,7 @@ export default function AdminPricingPage() {
   } = useProgramPricings();
   const updatePricing = useUpdateProgramPricing();
 
+  const [tab, setTab] = useState<"programs" | "ai">("programs");
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState("all");
   const [sort, setSort] = useState<SortOption>("name");
@@ -177,24 +179,60 @@ export default function AdminPricingPage() {
       title={t("admin.pricing.title")}
       description={t("admin.pricing.subtitle")}
       actions={
-        <Button
-          variant="outline"
-          onClick={() => refetch()}
-          disabled={isFetching || isLoading}
-        >
-          <RefreshCw
-            className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")}
-          />
-          {t("admin.common.refresh")}
-        </Button>
+        tab === "programs" ? (
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching || isLoading}
+          >
+            <RefreshCw
+              className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")}
+            />
+            {t("admin.common.refresh")}
+          </Button>
+        ) : null
       }
     />
   );
+
+  const tabs = (
+    <div className="mb-4 flex w-full rounded-xl border border-border bg-muted/40 p-1 sm:inline-flex sm:w-auto">
+      {[
+        { value: "programs", label: t("admin.pricing.tab.programs") },
+        { value: "ai", label: t("admin.pricing.tab.ai") },
+      ].map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          onClick={() => setTab(item.value as "programs" | "ai")}
+          className={cn(
+            "flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors sm:flex-none",
+            tab === item.value
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (tab === "ai") {
+    return (
+      <div>
+        {header}
+        {tabs}
+        <AiPlansPanel />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
       <div>
         {header}
+        {tabs}
         <div className="mb-4 h-[46px] animate-pulse rounded-2xl bg-muted/40" />
         <Card className="overflow-hidden">
           <AdminTableSkeleton rows={6} cols={5} />
@@ -207,6 +245,7 @@ export default function AdminPricingPage() {
     return (
       <div>
         {header}
+        {tabs}
         <AdminErrorState
           title={t("admin.pricing.loadErrorTitle")}
           message={
@@ -223,6 +262,7 @@ export default function AdminPricingPage() {
   return (
     <div>
       {header}
+      {tabs}
 
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border/70 bg-card/80 px-4 py-3 shadow-sm">
         <span className="flex items-center gap-2 text-sm font-semibold">

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, CheckCircle2, Zap, Clock, Sparkles } from "lucide-react";
 import { useStartAiTrial, useCreatePaypalOrder } from "@/hooks/usePaypal";
+import { useAiPlans } from "@/hooks/useAiPlans";
 import { useI18n } from "@/components/providers/language-provider";
 import { formatCurrency } from "@/lib/format";
 import type { TranslationKey } from "@/lib/i18n";
@@ -17,8 +18,8 @@ import {
 } from "@/lib/pricing";
 
 interface Plan {
-  id: "trial" | "monthly" | "quarterly";
-  labelKey: TranslationKey;
+  id: string;
+  name: string;
   /** Giá quy đổi mỗi tháng, dùng để so sánh giữa các gói. */
   price: number;
   /** Số tiền thực thu tại PayPal. */
@@ -26,10 +27,11 @@ interface Plan {
   /** Số tháng AI được kích hoạt sau khi thanh toán. */
   months: number;
   currency: string;
-  periodKey: TranslationKey;
-  chargeKey?: TranslationKey;
-  badgeKey?: TranslationKey;
-  descriptionKey: TranslationKey;
+  periodLabel: string;
+  chargeLabel?: string;
+  badge?: string;
+  description: string;
+  isTrial?: boolean;
 }
 
 interface AICoachPaywallProps {
@@ -45,41 +47,6 @@ export enum PaymentType {
   SUBSCRIPTION = "subscription",
   OTHER = "other",
 }
-
-const PLANS: Plan[] = [
-  {
-    id: "trial",
-    labelKey: "paywall.plan.trial",
-    price: 0,
-    totalPrice: 0,
-    months: 0,
-    currency: "USD",
-    periodKey: "paywall.plan.trialPeriod",
-    descriptionKey: "paywall.plan.trialDesc",
-  },
-  {
-    id: "monthly",
-    labelKey: "paywall.plan.monthly",
-    price: AI_MONTHLY_PRICE,
-    totalPrice: AI_MONTHLY_PRICE,
-    months: 1,
-    currency: "USD",
-    periodKey: "paywall.plan.monthlyPeriod",
-    descriptionKey: "paywall.plan.monthlyDesc",
-  },
-  {
-    id: "quarterly",
-    labelKey: "paywall.plan.quarterly",
-    price: AI_QUARTERLY_MONTHLY_PRICE,
-    totalPrice: AI_QUARTERLY_TOTAL_PRICE,
-    months: AI_QUARTERLY_MONTHS,
-    currency: "USD",
-    periodKey: "paywall.plan.quarterlyPeriod",
-    chargeKey: "paywall.plan.quarterlyCharge",
-    badgeKey: "paywall.plan.quarterlyBadge",
-    descriptionKey: "paywall.plan.quarterlyDesc",
-  },
-];
 
 /** Ngày hết hạn tương ứng số tháng đã mua (gửi kèm order PayPal). */
 function endDateAfterMonths(months: number) {
@@ -107,9 +74,7 @@ function PayPalButton({ plan }: { plan: Plan }) {
     setError(null);
 
     try {
-      const isTrial = plan.id === "trial";
-
-      if (isTrial) {
+      if (plan.isTrial) {
         // BE kích hoạt trial ngay, không trả approveUrl → reload để check lại quyền
         await startTrial.mutateAsync();
         window.location.reload();
@@ -156,10 +121,10 @@ function PayPalButton({ plan }: { plan: Plan }) {
           </>
         ) : (
           <>
-            {plan.price === 0
+            {plan.isTrial
               ? t("paywall.startTrial")
               : t("paywall.payWithPaypal")}
-            {plan.price > 0 && (
+            {!plan.isTrial && (
               <img
                 src="https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-100px.png"
                 alt="PayPal"
@@ -182,7 +147,87 @@ export function AICoachPaywall({
   onTrainWithoutAI,
 }: AICoachPaywallProps) {
   const { t, locale } = useI18n();
-  const [selected, setSelected] = useState<Plan>(PLANS[1]); // mặc định monthly
+  const { data: aiPlans } = useAiPlans();
+  const [selectedId, setSelectedId] = useState("monthly");
+
+  // Fallback dùng khi API chưa trả về hoặc mất mạng; giá thật nằm trong DB.
+  const plans = useMemo<Plan[]>(() => {
+    const trial: Plan = {
+      id: "trial",
+      name: t("paywall.plan.trial"),
+      price: 0,
+      totalPrice: 0,
+      months: 0,
+      currency: "USD",
+      periodLabel: t("paywall.plan.trialPeriod"),
+      description: t("paywall.plan.trialDesc"),
+      isTrial: true,
+    };
+
+    const paidDescription = (months: number) =>
+      t(
+        months === 1
+          ? "paywall.plan.paidDescOne"
+          : "paywall.plan.paidDescMany",
+        { months },
+      );
+
+    const fallbackPaid: Plan[] = [
+      {
+        id: "monthly",
+        name: t("paywall.plan.monthly"),
+        price: AI_MONTHLY_PRICE,
+        totalPrice: AI_MONTHLY_PRICE,
+        months: 1,
+        currency: "USD",
+        periodLabel: t("paywall.plan.monthlyPeriod"),
+        description: paidDescription(1),
+      },
+      {
+        id: "quarterly",
+        name: t("paywall.plan.quarterly"),
+        price: AI_QUARTERLY_MONTHLY_PRICE,
+        totalPrice: AI_QUARTERLY_TOTAL_PRICE,
+        months: AI_QUARTERLY_MONTHS,
+        currency: "USD",
+        periodLabel: t("paywall.plan.monthlyPeriod"),
+        chargeLabel: t("paywall.plan.monthsCharge", {
+          months: AI_QUARTERLY_MONTHS,
+        }),
+        badge: t("paywall.plan.quarterlyBadge"),
+        description: paidDescription(AI_QUARTERLY_MONTHS),
+      },
+    ];
+
+    if (!aiPlans?.length) {
+      return [trial, ...fallbackPaid];
+    }
+
+    const paid = aiPlans.map<Plan>((plan) => ({
+      id: plan.code,
+      name: locale === "vi" ? plan.nameVi : plan.nameEn,
+      price: Number(plan.pricePerMonth),
+      totalPrice: Number(plan.totalPrice),
+      months: plan.durationMonths,
+      currency: "USD",
+      periodLabel: t("paywall.plan.monthlyPeriod"),
+      chargeLabel:
+        plan.durationMonths > 1
+          ? t("paywall.plan.monthsCharge", {
+              months: plan.durationMonths,
+            })
+          : undefined,
+      badge: (locale === "vi" ? plan.badgeVi : plan.badgeEn) || undefined,
+      description: paidDescription(plan.durationMonths),
+    }));
+
+    return [trial, ...paid];
+  }, [aiPlans, locale, t]);
+
+  const selected =
+    plans.find((plan) => plan.id === selectedId) ??
+    plans.find((plan) => !plan.isTrial) ??
+    plans[0];
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -236,38 +281,38 @@ export function AICoachPaywall({
                   {t("paywall.choosePlan")}
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {PLANS.map((plan) => {
+                  {plans.map((plan) => {
                     const isSelected = selected.id === plan.id;
                     return (
                       <button
                         key={plan.id}
-                        onClick={() => setSelected(plan)}
+                        onClick={() => setSelectedId(plan.id)}
                         className={`relative rounded-2xl border-2 p-4 text-left transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border bg-card hover:border-primary/40"
                         }`}
                       >
-                        {plan.badgeKey && (
+                        {plan.badge && (
                           <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                            {t(plan.badgeKey)}
+                            {plan.badge}
                           </span>
                         )}
                         <p className="text-xs text-muted-foreground font-medium mb-1">
-                          {t(plan.labelKey)}
+                          {plan.name}
                         </p>
                         <p className="text-2xl font-black">
-                          {plan.price === 0
+                          {plan.isTrial
                             ? t("paywall.free")
                             : formatCurrency(plan.price, locale)}
                         </p>
-                        {plan.price > 0 && (
+                        {!plan.isTrial && (
                           <p className="text-xs text-muted-foreground">
-                            {t(plan.periodKey)}
+                            {plan.periodLabel}
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground mt-2 leading-snug">
-                          {t(plan.descriptionKey)}
+                          {plan.description}
                         </p>
                         {isSelected && (
                           <div className="absolute top-3 right-3 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
@@ -294,27 +339,25 @@ export function AICoachPaywall({
                 <CardContent className="pt-6 space-y-5">
                   <div className="bg-secondary rounded-xl p-4 space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold">
-                        {t(selected.labelKey)}
-                      </span>
-                      {selected.badgeKey && (
+                      <span className="font-semibold">{selected.name}</span>
+                      {selected.badge && (
                         <span className="text-xs font-bold bg-primary/20 text-primary-strong px-2 py-0.5 rounded-full">
-                          {t(selected.badgeKey)}
+                          {selected.badge}
                         </span>
                       )}
                     </div>
                     <p className="text-2xl font-black">
-                      {selected.price === 0
+                      {selected.isTrial
                         ? t("paywall.free")
                         : formatCurrency(selected.totalPrice, locale)}
-                      {selected.price > 0 && (
+                      {!selected.isTrial && (
                         <span className="text-sm font-normal text-muted-foreground ml-1">
-                          {t(selected.chargeKey ?? selected.periodKey)}
+                          {selected.chargeLabel ?? selected.periodLabel}
                         </span>
                       )}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t(selected.descriptionKey)}
+                      {selected.description}
                     </p>
                   </div>
 
