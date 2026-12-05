@@ -51,6 +51,14 @@ export class AiPlansService {
     };
   }
 
+  /** Tra một gói đang bật theo mã; dùng cho billing để tự tính giá và hạn. */
+  async findActiveByCode(code: string): Promise<AiPlanResponse | null> {
+    const plan = await this.aiPlanRepository.findOne({
+      where: { code, isActive: true },
+    });
+    return plan ? this.toResponse(plan) : null;
+  }
+
   async findAll(): Promise<{
     status: boolean;
     message: string;

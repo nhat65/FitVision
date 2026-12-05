@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { firstValueFrom } from 'rxjs';
-import { Repository } from 'typeorm';
+import { MoreThan, Repository } from 'typeorm';
 import {
   PaymentMethod,
   PaymentStatus,
@@ -17,6 +17,8 @@ import {
 } from '@/common/enums';
 import { Payment } from '@/entities/payment.entity';
 import { Subscription } from '@/entities/subscription.entity';
+import { WorkoutPlan } from '@/entities/workout-plan.entity';
+import { AiPlansService } from '@/modules/ai-plans/ai-plans.service';
 import { EnrollmentsService } from '@/modules/enrollments/enrollments.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
@@ -34,17 +36,50 @@ export class BillingService {
     private readonly subscriptionRepository: Repository<Subscription>,
     @InjectRepository(Payment)
     private readonly paymentRepository: Repository<Payment>,
+    @InjectRepository(WorkoutPlan)
+    private readonly workoutPlanRepository: Repository<WorkoutPlan>,
     private readonly enrollmentsService: EnrollmentsService,
+    private readonly aiPlansService: AiPlansService,
   ) {}
 
   /* ------------------------------ Subscription ----------------------------- */
 
-  async getSubscription(accountId: string) {
-    const subscription = await this.subscriptionRepository.findOne({
-      where: { accountId },
-      relations: { payment: true },
-      order: { createdAt: 'DESC' },
+  /**
+   * Gói đang dùng = subscription active còn hạn xa nhất.
+   * Tránh trường hợp một order pending (chưa trả tiền) che mất gói đang có.
+   */
+  private findActiveSubscription(accountId: string) {
+    return this.subscriptionRepository.findOne({
+      where: {
+        accountId,
+        isActive: true,
+        status: SubscriptionStatus.ACTIVE,
+        endDate: MoreThan(new Date()),
+      },
+      order: { endDate: 'DESC' },
     });
+  }
+
+  async getSubscription(accountId: string) {
+    const now = new Date();
+    const activeSubscription = await this.subscriptionRepository.findOne({
+      where: {
+        accountId,
+        isActive: true,
+        status: SubscriptionStatus.ACTIVE,
+        endDate: MoreThan(now),
+      },
+      relations: { payment: true },
+      order: { endDate: 'DESC' },
+    });
+
+    const subscription =
+      activeSubscription ??
+      (await this.subscriptionRepository.findOne({
+        where: { accountId },
+        relations: { payment: true },
+        order: { createdAt: 'DESC' },
+      }));
 
     if (!subscription) {
       return {
@@ -61,7 +96,6 @@ export class BillingService {
       };
     }
 
-    const now = new Date();
     const endDate = subscription.endDate;
     const isExpired = Boolean(endDate && new Date(endDate) < now);
     const remainingDays = endDate
@@ -151,28 +185,23 @@ export class BillingService {
 
   /** Chỉ trả về true/false, dùng cho guard/kiểm tra nhanh ở FE. */
   async hasValidSubscription(accountId: string): Promise<boolean> {
-    const subscription = await this.subscriptionRepository.findOne({
-      where: { accountId },
-      order: { createdAt: 'DESC' },
-    });
-    if (!subscription) {
-      return false;
-    }
-
-    const isExpired =
-      subscription.endDate && new Date(subscription.endDate) < new Date();
-    return (
-      subscription.isActive &&
-      subscription.status === SubscriptionStatus.ACTIVE &&
-      !isExpired
-    );
+    const activeSubscription = await this.findActiveSubscription(accountId);
+    return Boolean(activeSubscription);
   }
 
   /* -------------------------------- PayPal -------------------------------- */
 
   async startTrial(accountId: string) {
     const startDate = new Date();
-    const endDate = new Date();
+    const activeSubscription = await this.findActiveSubscription(accountId);
+
+    // Cộng dồn từ gói còn hạn xa nhất để dùng thử không rút ngắn gói đang có.
+    const baseDate =
+      activeSubscription?.endDate &&
+      new Date(activeSubscription.endDate) > startDate
+        ? new Date(activeSubscription.endDate)
+        : startDate;
+    const endDate = new Date(baseDate);
     endDate.setDate(endDate.getDate() + 7);
 
     const payment = await this.paymentRepository.save({
@@ -183,6 +212,7 @@ export class BillingService {
       paymentMethod: PaymentMethod.OTHER,
       paymentType: PaymentType.AI_MONITORING,
       description: 'AI Monitoring Trial (7 days)',
+      metadata: { trial: true, durationDays: 7 },
     });
 
     const subscription = await this.subscriptionRepository.save({
@@ -208,21 +238,13 @@ export class BillingService {
 
   async createOrder(accountId: string, dto: CreateOrderDto) {
     const paymentType = dto.paymentType ?? PaymentType.AI_MONITORING;
-    const amount = dto.amount ?? 0;
     const currency = dto.currency ?? 'USD';
-    const endDate = dto.endDate ? new Date(dto.endDate) : undefined;
-    const courseId = dto.courseId;
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BadRequestException('Payment amount must be greater than 0');
-    }
-
-    if (paymentType === PaymentType.COURSE && !courseId) {
-      throw new BadRequestException('courseId is required for course payments');
-    }
+    // Server tự tra DB để lấy giá + thời hạn; không tin amount/endDate từ client.
+    const resolved = await this.resolveOrder(paymentType, dto);
 
     const accessToken = await this.getAccessToken();
-    const itemTotal = amount.toFixed(2);
+    const itemTotal = resolved.amount.toFixed(2);
 
     const itemNames: Record<PaymentType, string> = {
       [PaymentType.AI_MONITORING]: 'AI Monitoring Subscription',
@@ -231,11 +253,15 @@ export class BillingService {
       [PaymentType.OTHER]: 'Item',
     };
     const itemDescriptions: Record<PaymentType, string> = {
-      [PaymentType.AI_MONITORING]: 'AI Monitoring Subscription - FitVision',
-      [PaymentType.COURSE]: `Course Purchase (ID: ${courseId}) - FitVision`,
+      [PaymentType.AI_MONITORING]: resolved.courseId
+        ? `AI Monitoring + Course (ID: ${resolved.courseId}) - FitVision`
+        : `AI Monitoring Subscription${resolved.planCode ? ` (${resolved.planCode})` : ''} - FitVision`,
+      [PaymentType.COURSE]: `Course Purchase (ID: ${resolved.courseId}) - FitVision`,
       [PaymentType.SUBSCRIPTION]: 'Subscription - FitVision',
       [PaymentType.OTHER]: 'Purchase - FitVision',
     };
+
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
 
     const orderPayload = {
       intent: 'CAPTURE',
@@ -262,7 +288,7 @@ export class BillingService {
       application_context: {
         brand_name: 'FitVision',
         return_url: `${process.env.BASE_URL}/api/billing/paypal/capture?accountId=${accountId}`,
-        cancel_url: `${process.env.FRONTEND_URL}/payment-cancelled`,
+        cancel_url: `${frontendUrl}/payment-cancelled?reason=cancelled`,
         shipping_preference: 'NO_SHIPPING',
         user_action: 'PAY_NOW',
       },
@@ -282,6 +308,13 @@ export class BillingService {
       (link: { rel: string; href: string }) => link.rel === 'approve',
     );
 
+    const metadata: Record<string, any> = {};
+    if (resolved.courseId) metadata.courseId = resolved.courseId;
+    if (resolved.planCode) metadata.planCode = resolved.planCode;
+    if (resolved.durationMonths > 0) {
+      metadata.durationMonths = resolved.durationMonths;
+    }
+
     const payment = await this.paymentRepository.save({
       accountId,
       amount: Number(itemTotal),
@@ -291,8 +324,8 @@ export class BillingService {
       paymentMethod: PaymentMethod.PAYPAL,
       paymentType,
       description: itemDescriptions[paymentType],
-      relatedId: courseId ?? null,
-      metadata: courseId ? { courseId } : null,
+      relatedId: resolved.courseId,
+      metadata: Object.keys(metadata).length ? metadata : null,
     });
 
     if (paymentType === PaymentType.AI_MONITORING) {
@@ -300,7 +333,7 @@ export class BillingService {
         accountId,
         paymentId: payment.id,
         status: SubscriptionStatus.PENDING,
-        endDate: endDate ?? null,
+        endDate: null,
         isActive: false,
       });
 
@@ -310,6 +343,8 @@ export class BillingService {
         paymentId: payment.id,
         subscriptionId: subscription.id,
         paymentType,
+        amount: Number(itemTotal),
+        durationMonths: resolved.durationMonths,
         message: 'AI Monitoring order created. Please approve payment.',
       };
     }
@@ -319,29 +354,16 @@ export class BillingService {
       approveUrl: approveLink?.href,
       paymentId: payment.id,
       paymentType,
-      courseId,
+      courseId: resolved.courseId,
+      amount: Number(itemTotal),
       message: `${paymentType} order created. Please approve payment.`,
     };
   }
 
-  async capturePayment(orderId: string, accountId: string, endDate?: Date) {
+  async capturePayment(orderId: string, accountId: string) {
     if (!orderId) {
       throw new BadRequestException('Missing PayPal order id');
     }
-
-    const accessToken = await this.getAccessToken();
-    const response = await firstValueFrom(
-      this.httpService.post(
-        `${this.baseUrl}/v2/checkout/orders/${orderId}/capture`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      ),
-    );
 
     const payment = await this.paymentRepository.findOne({
       where: { paypalOrderId: orderId, accountId },
@@ -350,31 +372,83 @@ export class BillingService {
       throw new NotFoundException('Payment not found');
     }
 
+    // Capture idempotent: PayPal đã capture trước đó thì không gọi lại.
+    if (payment.status === PaymentStatus.COMPLETED) {
+      return this.buildCaptureResult(payment);
+    }
+
+    const accessToken = await this.getAccessToken();
+
+    let captureData: any;
+    try {
+      const captureResponse = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/v2/checkout/orders/${orderId}/capture`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+          },
+        ),
+      );
+      captureData = captureResponse.data;
+    } catch (error: any) {
+      const issue = error?.response?.data?.details?.[0]?.issue;
+      if (issue !== 'ORDER_ALREADY_CAPTURED') {
+        throw error;
+      }
+
+      // Lần capture trước đã thành công nhưng DB chưa kịp cập nhật.
+      const orderResponse = await firstValueFrom(
+        this.httpService.get(
+          `${this.baseUrl}/v2/checkout/orders/${orderId}`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        ),
+      );
+      captureData = orderResponse.data;
+    }
+
+    const paypalCaptureId =
+      captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id ??
+      captureData?.id ??
+      null;
+
     await this.paymentRepository.update(payment.id, {
       status: PaymentStatus.COMPLETED,
-      paypalCaptureId: response.data.id,
+      paypalCaptureId,
     });
 
     if (payment.paymentType === PaymentType.AI_MONITORING) {
-      // Gói nhiều tháng đã lưu endDate lúc tạo order; giữ đúng số tháng đã mua
-      // thay vì luôn cộng 1 tháng khi capture.
-      const pendingSubscription = await this.subscriptionRepository.findOne({
-        where: { paymentId: payment.id },
-      });
-      const finalEndDate =
-        endDate ?? pendingSubscription?.endDate ?? this.addMonth(new Date());
+      const durationMonths =
+        Number(payment.metadata?.durationMonths) > 0
+          ? Number(payment.metadata?.durationMonths)
+          : 1;
+
+      const now = new Date();
+      const activeSubscription = await this.findActiveSubscription(accountId);
+      const baseDate =
+        activeSubscription?.endDate &&
+        new Date(activeSubscription.endDate) > now
+          ? new Date(activeSubscription.endDate)
+          : now;
+      const finalEndDate = this.addMonths(baseDate, durationMonths);
+
       await this.subscriptionRepository.update(
         { paymentId: payment.id },
         {
           status: SubscriptionStatus.ACTIVE,
-          startDate: new Date(),
+          startDate: now,
           endDate: finalEndDate,
           isActive: true,
         },
       );
 
       this.logger.log(
-        `AI Monitoring subscription activated for account ${accountId}`,
+        `AI Monitoring subscription activated for account ${accountId} (${durationMonths} month(s), until ${finalEndDate.toISOString()})`,
       );
     }
 
@@ -402,6 +476,10 @@ export class BillingService {
       }
     }
 
+    return this.buildCaptureResult(payment);
+  }
+
+  private buildCaptureResult(payment: Payment) {
     return {
       status: true,
       message: `Payment completed successfully for ${payment.paymentType}`,
@@ -411,6 +489,123 @@ export class BillingService {
         courseId: payment.relatedId,
       },
     };
+  }
+
+  /**
+   * Tra DB để quyết định số tiền và số tháng AI.
+   * - AI lẻ: planCode → ai_plans (giá + duration_months).
+   * - Chương trình: courseId → workout_plans.price.
+   * - Chương trình + AI: giá chương trình + phí AI của chương trình
+   *   (fallback giá gói monthly trong ai_plans), tặng 1 tháng AI.
+   */
+  private async resolveOrder(
+    paymentType: PaymentType,
+    dto: CreateOrderDto,
+  ): Promise<{
+    amount: number;
+    durationMonths: number;
+    planCode: string | null;
+    courseId: string | null;
+  }> {
+    if (paymentType === PaymentType.AI_MONITORING) {
+      if (dto.courseId) {
+        const workoutPlan = await this.getWorkoutPlan(dto.courseId);
+        const programPrice = Number(workoutPlan.price ?? 0);
+        if (!Number.isFinite(programPrice) || programPrice <= 0) {
+          throw new BadRequestException(
+            'Program does not require a purchase payment',
+          );
+        }
+
+        const monthlyPlan = await this.aiPlansService.findActiveByCode('monthly');
+        const aiFee =
+          Number(workoutPlan.aiMonitoringFee) ||
+          Number(monthlyPlan?.totalPrice ?? 0);
+
+        if (!Number.isFinite(aiFee) || aiFee <= 0) {
+          throw new BadRequestException(
+            'AI monitoring price is not configured',
+          );
+        }
+
+        return {
+          amount: programPrice + aiFee,
+          durationMonths: 1,
+          planCode: monthlyPlan?.code ?? null,
+          courseId: dto.courseId,
+        };
+      }
+
+      if (!dto.planCode) {
+        throw new BadRequestException(
+          'planCode is required for AI monitoring payments',
+        );
+      }
+
+      const plan = await this.aiPlansService.findActiveByCode(dto.planCode);
+      if (!plan) {
+        throw new NotFoundException('AI plan not found or inactive');
+      }
+
+      const amount = Number(plan.totalPrice);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new BadRequestException('AI plan price is invalid');
+      }
+      if (!Number.isInteger(plan.durationMonths) || plan.durationMonths <= 0) {
+        throw new BadRequestException('AI plan duration is invalid');
+      }
+
+      return {
+        amount,
+        durationMonths: plan.durationMonths,
+        planCode: plan.code,
+        courseId: null,
+      };
+    }
+
+    if (paymentType === PaymentType.COURSE) {
+      if (!dto.courseId) {
+        throw new BadRequestException(
+          'courseId is required for course payments',
+        );
+      }
+
+      const workoutPlan = await this.getWorkoutPlan(dto.courseId);
+      const amount = Number(workoutPlan.price ?? 0);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new BadRequestException(
+          'Program is free; no payment is required',
+        );
+      }
+
+      return {
+        amount,
+        durationMonths: 0,
+        planCode: null,
+        courseId: dto.courseId,
+      };
+    }
+
+    // SUBSCRIPTION / OTHER: chưa có nguồn giá trong DB, giữ amount từ client.
+    const amount = Number(dto.amount ?? 0);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new BadRequestException('Payment amount must be greater than 0');
+    }
+
+    return {
+      amount,
+      durationMonths: 0,
+      planCode: null,
+      courseId: dto.courseId ?? null,
+    };
+  }
+
+  private async getWorkoutPlan(id: string) {
+    const plan = await this.workoutPlanRepository.findOne({ where: { id } });
+    if (!plan) {
+      throw new NotFoundException('Program not found');
+    }
+    return plan;
   }
 
   private async getAccessToken() {
@@ -436,9 +631,18 @@ export class BillingService {
     }
   }
 
-  private addMonth(date: Date) {
+  /** Cộng tháng, giữ ngày gốc nhưng không tràn sang tháng sau (31/01 + 1 = 28/02). */
+  private addMonths(date: Date, months: number) {
     const result = new Date(date);
-    result.setMonth(result.getMonth() + 1);
+    const day = result.getDate();
+    result.setDate(1);
+    result.setMonth(result.getMonth() + months);
+    const daysInMonth = new Date(
+      result.getFullYear(),
+      result.getMonth() + 1,
+      0,
+    ).getDate();
+    result.setDate(Math.min(day, daysInMonth));
     return result;
   }
 }

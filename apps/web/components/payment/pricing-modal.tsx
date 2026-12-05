@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useCreatePaypalOrder } from "@/hooks/usePaypal";
+import { useAiPlans } from "@/hooks/useAiPlans";
 import { useEnroll } from "@/hooks/useEnrollments";
 import { useI18n } from "@/components/providers/language-provider";
 import { formatCurrency } from "@/lib/format";
@@ -35,6 +36,7 @@ export function PricingModal({
   const { t, locale } = useI18n();
   const enroll = useEnroll();
   const createOrder = useCreatePaypalOrder();
+  const { data: aiPlans } = useAiPlans();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] =
@@ -43,7 +45,12 @@ export function PricingModal({
   // API trả giá dạng chuỗi (numeric column) → ép về number trước khi tính toán
   const totalDays = Number(program.totalDays) || 30;
   const price = Number(program.price) || 0;
-  const aiFee = Number(program.aiMonitoringFee) || AI_MONTHLY_PRICE;
+  // Ưu tiên phí AI của chương trình, rồi giá gói monthly trong DB, cuối cùng là fallback.
+  const monthlyPlan = aiPlans?.find((plan) => plan.code === "monthly");
+  const aiFee =
+    Number(program.aiMonitoringFee) ||
+    Number(monthlyPlan?.totalPrice) ||
+    AI_MONTHLY_PRICE;
 
   const selectOption = (option: PurchaseOption) => {
     setSelectedOption(option);
@@ -71,9 +78,8 @@ export function PricingModal({
         return;
       }
 
+      // Server đọc giá chương trình + phí AI từ DB, không nhận amount từ client.
       const data = await createOrder.mutateAsync({
-        amount: selectedOption === "ai" ? price + aiFee : price,
-        currency: "USD",
         paymentType:
           selectedOption === "ai" ? "ai_monitoring" : "course",
         courseId: program.id,

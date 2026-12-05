@@ -29,6 +29,21 @@ const vi = {
     "Có thể do kết nối mạng hoặc máy chủ tạm thời gián đoạn. Bạn thử lại; nếu vẫn lỗi, mở trang Liên hệ để báo cho mình.",
   "status.error.retry": "Thử lại",
   "status.error.code": "Mã lỗi: {code}",
+  "paymentResult.cancelled.eyebrow": "Thanh toán đã huỷ",
+  "paymentResult.cancelled.title": "Bạn đã huỷ thanh toán",
+  "paymentResult.cancelled.desc":
+    "Chưa có khoản nào bị trừ. Bạn có thể quay lại chương trình và thanh toán lại khi sẵn sàng.",
+  "paymentResult.failed.eyebrow": "Thanh toán chưa hoàn tất",
+  "paymentResult.failed.title": "Giao dịch chưa hoàn tất",
+  "paymentResult.failed.desc":
+    "PayPal chưa xác nhận được khoản thanh toán. Bạn kiểm tra lại phương thức thanh toán rồi thử lại.",
+  "paymentResult.declined.desc":
+    "Phương thức thanh toán bị từ chối. Bạn thử thẻ khác hoặc dùng số dư PayPal rồi thanh toán lại.",
+  "paymentResult.invalid.desc":
+    "Thông tin thanh toán không hợp lệ hoặc đã hết hạn. Bạn quay lại chương trình và bắt đầu lại.",
+  "paymentResult.notFound.desc":
+    "Không tìm thấy giao dịch tương ứng. Nếu bạn đã bị trừ tiền, hãy liên hệ để được kiểm tra.",
+  "paymentResult.help": "Cần hỗ trợ? Mở trang Liên hệ",
   "info.related": "Trang liên quan",
   "info.helpTitle": "Cần hỗ trợ?",
   "info.helpDesc": "Trợ lý AI trong ứng dụng trả lời ngay về bài tập, lịch tập và camera.",
@@ -1321,6 +1336,21 @@ const en: Record<keyof typeof vi, string> = {
     "It may be a network hiccup or the server being briefly unavailable. Try again; if it keeps failing, open the contact page and let us know.",
   "status.error.retry": "Try again",
   "status.error.code": "Error code: {code}",
+  "paymentResult.cancelled.eyebrow": "Payment cancelled",
+  "paymentResult.cancelled.title": "You cancelled the payment",
+  "paymentResult.cancelled.desc":
+    "Nothing was charged. You can head back to the program and pay again whenever you're ready.",
+  "paymentResult.failed.eyebrow": "Payment not completed",
+  "paymentResult.failed.title": "The transaction didn't go through",
+  "paymentResult.failed.desc":
+    "PayPal couldn't confirm the payment. Check your payment method and try again.",
+  "paymentResult.declined.desc":
+    "Your payment method was declined. Try another card or use your PayPal balance, then pay again.",
+  "paymentResult.invalid.desc":
+    "The payment details are invalid or expired. Head back to the program and start again.",
+  "paymentResult.notFound.desc":
+    "We couldn't find that transaction. If you were charged, please contact us so we can check.",
+  "paymentResult.help": "Need help? Open the contact page",
   "info.related": "Related pages",
   "info.helpTitle": "Need help?",
   "info.helpDesc": "The in-app AI assistant answers questions about exercises, schedules and the camera.",

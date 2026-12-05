@@ -24,8 +24,6 @@ interface Plan {
   price: number;
   /** Số tiền thực thu tại PayPal. */
   totalPrice: number;
-  /** Số tháng AI được kích hoạt sau khi thanh toán. */
-  months: number;
   currency: string;
   periodLabel: string;
   chargeLabel?: string;
@@ -46,13 +44,6 @@ export enum PaymentType {
   COURSE = "course",
   SUBSCRIPTION = "subscription",
   OTHER = "other",
-}
-
-/** Ngày hết hạn tương ứng số tháng đã mua (gửi kèm order PayPal). */
-function endDateAfterMonths(months: number) {
-  const date = new Date();
-  date.setMonth(date.getMonth() + months);
-  return date.toISOString();
 }
 
 const FEATURES: { icon: typeof Zap; textKey: TranslationKey }[] = [
@@ -81,12 +72,10 @@ function PayPalButton({ plan }: { plan: Plan }) {
         return;
       }
 
+      // Server đọc planCode từ DB để tự tính giá và thời hạn.
       const data = await createOrder.mutateAsync({
-        amount: plan.totalPrice,
-        currency: plan.currency,
+        planCode: plan.id,
         paymentType: PaymentType.AI_MONITORING,
-        endDate:
-          plan.months > 1 ? endDateAfterMonths(plan.months) : undefined,
       });
 
       const approvalUrl =
@@ -157,7 +146,6 @@ export function AICoachPaywall({
       name: t("paywall.plan.trial"),
       price: 0,
       totalPrice: 0,
-      months: 0,
       currency: "USD",
       periodLabel: t("paywall.plan.trialPeriod"),
       description: t("paywall.plan.trialDesc"),
@@ -178,7 +166,6 @@ export function AICoachPaywall({
         name: t("paywall.plan.monthly"),
         price: AI_MONTHLY_PRICE,
         totalPrice: AI_MONTHLY_PRICE,
-        months: 1,
         currency: "USD",
         periodLabel: t("paywall.plan.monthlyPeriod"),
         description: paidDescription(1),
@@ -188,7 +175,6 @@ export function AICoachPaywall({
         name: t("paywall.plan.quarterly"),
         price: AI_QUARTERLY_MONTHLY_PRICE,
         totalPrice: AI_QUARTERLY_TOTAL_PRICE,
-        months: AI_QUARTERLY_MONTHS,
         currency: "USD",
         periodLabel: t("paywall.plan.monthlyPeriod"),
         chargeLabel: t("paywall.plan.monthsCharge", {
@@ -208,7 +194,6 @@ export function AICoachPaywall({
       name: locale === "vi" ? plan.nameVi : plan.nameEn,
       price: Number(plan.pricePerMonth),
       totalPrice: Number(plan.totalPrice),
-      months: plan.durationMonths,
       currency: "USD",
       periodLabel: t("paywall.plan.monthlyPeriod"),
       chargeLabel:

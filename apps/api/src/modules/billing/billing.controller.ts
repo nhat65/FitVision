@@ -1,8 +1,8 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
+  Logger,
   Post,
   Query,
   Req,
@@ -16,6 +16,8 @@ import { CreateOrderDto } from './dto/create-order.dto';
 
 @Controller('billing')
 export class BillingController {
+  private readonly logger = new Logger(BillingController.name);
+
   constructor(private readonly billingService: BillingService) {}
 
   @Post('paypal/trial')
@@ -35,23 +37,37 @@ export class BillingController {
   async captureOrder(
     @Query('token') orderId: string,
     @Query('accountId') accountId: string,
-    @Query('endDate') endDate: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    if (!accountId) {
-      throw new BadRequestException('Missing accountId');
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
+    const redirectToCancelled = (reason: string) => {
+      response.redirect(
+        302,
+        `${frontendUrl}/payment-cancelled?failed=1&reason=${encodeURIComponent(reason)}`,
+      );
+    };
+
+    if (!accountId || !orderId) {
+      redirectToCancelled('invalid');
+      return;
     }
 
-    const result = await this.billingService.capturePayment(
-      orderId,
-      accountId,
-      endDate ? new Date(endDate) : undefined,
-    );
+    let result: Awaited<ReturnType<BillingService['capturePayment']>>;
+    try {
+      result = await this.billingService.capturePayment(orderId, accountId);
+    } catch (error: any) {
+      // Không trả JSON 500 thô ra trình duyệt; đưa người dùng về trang lỗi.
+      this.logger.error(
+        `PayPal capture failed for order ${orderId}: ${error?.message}`,
+        error?.stack,
+      );
+      redirectToCancelled(this.getFailureReason(error));
+      return;
+    }
 
     // Thanh toán cho chương trình → quay về trang chương trình kèm cờ thành công
     const courseId = result.data?.courseId;
     if (courseId) {
-      const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
       response.redirect(
         302,
         `${frontendUrl}/workouts/${courseId}?payment=success`,
@@ -61,6 +77,14 @@ export class BillingController {
 
     // Các đơn khác (AI Monitoring thuần) giữ nguyên phản hồi JSON
     response.json(result);
+  }
+
+  private getFailureReason(error: any): string {
+    const issue = error?.response?.data?.details?.[0]?.issue;
+    if (issue === 'INSTRUMENT_DECLINED') return 'declined';
+    if (issue === 'ORDER_ALREADY_CAPTURED') return 'already_captured';
+    if (error?.status === 404) return 'not_found';
+    return 'failed';
   }
 
   @Get('subscription')

@@ -2,11 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api';
 
 export interface CreatePaypalOrderInput {
+  /** Mã gói AI trong DB (monthly, quarterly...). Server tự đọc giá. */
+  planCode?: string;
+  /** Chương trình mua lẻ hoặc mua kèm AI. Server tự đọc giá. */
+  courseId?: string;
+  paymentType?: string;
+  /** Chỉ dùng cho loại thanh toán chưa có nguồn giá trong DB. */
   amount?: number;
   currency?: string;
-  paymentType?: string;
-  courseId?: string;
-  endDate?: string;
 }
 
 export interface PaypalOrderResult {
