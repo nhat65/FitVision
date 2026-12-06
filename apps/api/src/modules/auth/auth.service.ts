@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -10,15 +11,24 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Request } from 'express';
-import { DataSource, MoreThan, Repository } from 'typeorm';
+import { MoreThan, Repository } from 'typeorm';
+import { randomInt } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { AccountRole } from '@/common/enums';
 import { Account } from '@/entities/account.entity';
 import { RefreshToken } from '@/entities/refresh-token.entity';
 import { Subscription } from '@/entities/subscription.entity';
 import { UserProfile } from '@/entities/user-profile.entity';
+import { MailsService } from '@/modules/mail/mails.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+
+/** Mã xác thực email: 6 số, sống 10 phút, gửi lại tối thiểu sau 60 giây. */
+const VERIFICATION_CODE_TTL_MINUTES = 10;
+const VERIFICATION_RESEND_COOLDOWN_SECONDS = 60;
+const MAX_VERIFICATION_ATTEMPTS = 5;
 
 @Injectable()
 export class AuthService {
@@ -35,15 +45,23 @@ export class AuthService {
     private readonly refreshTokenRepository: Repository<RefreshToken>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
-    private readonly dataSource: DataSource,
+    private readonly mailsService: MailsService,
   ) {}
 
   async login(loginDto: LoginDto, request: Request) {
     try {
-      const { email, password } = loginDto;
+      const { email: rawEmail, password } = loginDto;
+      const email = rawEmail.trim().toLowerCase();
       const account = await this.accountRepository.findOne({
         where: { email },
-        select: ['id', 'email', 'password', 'role', 'lockedAt'],
+        select: [
+          'id',
+          'email',
+          'password',
+          'role',
+          'lockedAt',
+          'emailVerifiedAt',
+        ],
       });
       if (!account) {
         throw new UnauthorizedException('Invalid email!');
@@ -69,6 +87,13 @@ export class AuthService {
       const isPasswordValid = await bcrypt.compare(password, account.password);
       if (!isPasswordValid) {
         throw new UnauthorizedException('Invalid password!');
+      }
+
+      if (!account.emailVerifiedAt) {
+        throw new ForbiddenException({
+          message: 'Please verify your email before signing in',
+          code: 'EMAIL_NOT_VERIFIED',
+        });
       }
 
       const result = await this.generateTokens(
@@ -108,7 +133,8 @@ export class AuthService {
       this.logger.error(`Login error: ${error.message}`, error.stack);
       if (
         error instanceof UnauthorizedException ||
-        error instanceof BadRequestException
+        error instanceof BadRequestException ||
+        error instanceof ForbiddenException
       ) {
         throw error;
       }
@@ -117,38 +143,72 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto) {
-    const { email, password, confirmPassword, role } = registerDto;
+    const { email: rawEmail, password, confirmPassword, role } = registerDto;
+    const email = rawEmail.trim().toLowerCase();
+
     if (password !== confirmPassword) {
-      throw new BadRequestException(
-        'Password must match confirmation password',
-      );
+      throw new BadRequestException({
+        message: 'Password must match confirmation password',
+        code: 'PASSWORD_MISMATCH',
+      });
     }
 
     try {
-      return await this.dataSource.transaction(
-        async (transactionalEntityManager) => {
-          const accountRepo = transactionalEntityManager.getRepository(Account);
-          const existingAccount = await accountRepo.exists({
-            where: { email },
-          });
-          if (existingAccount) {
-            throw new ConflictException('Username has been used');
-          }
+      const existingAccount = await this.accountRepository.findOne({
+        where: { email },
+      });
 
-          const hashedPassword = await bcrypt.hash(password, 10);
-          const newAccount = accountRepo.create({
-            email,
-            password: hashedPassword,
-            role: role ? role : AccountRole.USER,
-          });
-          await accountRepo.save(newAccount);
+      // Email đã xác thực thì không cho đăng ký lại.
+      if (existingAccount?.emailVerifiedAt) {
+        throw new ConflictException({
+          message: 'Email is already registered',
+          code: 'EMAIL_ALREADY_IN_USE',
+        });
+      }
 
-          return {
-            status: true,
-            message: 'Register successfully.',
-          };
-        },
+      let account = existingAccount;
+      if (!account) {
+        const hashedPassword = await bcrypt.hash(password, 10);
+        account = this.accountRepository.create({
+          email,
+          password: hashedPassword,
+          role: role ? role : AccountRole.USER,
+          emailVerifiedAt: null,
+        });
+      }
+
+      const code = this.generateVerificationCode();
+      account.emailVerificationCode = await bcrypt.hash(code, 10);
+      account.emailVerificationExpiresAt = new Date(
+        Date.now() + VERIFICATION_CODE_TTL_MINUTES * 60_000,
       );
+      account.emailVerificationSentAt = new Date();
+      account.emailVerificationAttempts = 0;
+      await this.accountRepository.save(account);
+
+      const sent = await this.mailsService.sendEmailVerificationEmail({
+        email,
+        code,
+        expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+      });
+      if (!sent) {
+        throw new BadRequestException({
+          message: 'Could not send verification email. Please try again.',
+          code: 'VERIFICATION_EMAIL_FAILED',
+        });
+      }
+
+      this.logger.log(`Verification code sent to ${email}`);
+
+      return {
+        status: true,
+        message: 'Verification code sent. Please check your email.',
+        data: {
+          email,
+          requiresVerification: true,
+          expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+        },
+      };
     } catch (error) {
       this.logger.error(`Registration error: ${error.message}`, error.stack);
       if (
@@ -160,6 +220,153 @@ export class AuthService {
       }
       throw new BadRequestException('Registration failed');
     }
+  }
+
+  /** Xác thực email bằng mã 6 số đã gửi khi đăng ký. */
+  async verifyEmail(dto: VerifyEmailDto) {
+    const email = dto.email.trim().toLowerCase();
+    const code = dto.code.trim();
+
+    const account = await this.accountRepository.findOne({
+      where: { email },
+    });
+
+    if (!account) {
+      throw new BadRequestException({
+        message: 'Verification code is invalid or expired',
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+    }
+
+    if (account.emailVerifiedAt) {
+      return {
+        status: true,
+        message: 'Email is already verified',
+        data: { email, verified: true },
+      };
+    }
+
+    if (
+      !account.emailVerificationCode ||
+      !account.emailVerificationExpiresAt
+    ) {
+      throw new BadRequestException({
+        message: 'Verification code is invalid or expired',
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+    }
+
+    if (account.emailVerificationExpiresAt.getTime() < Date.now()) {
+      throw new BadRequestException({
+        message: 'Verification code has expired. Please request a new one.',
+        code: 'VERIFICATION_CODE_EXPIRED',
+      });
+    }
+
+    if (account.emailVerificationAttempts >= MAX_VERIFICATION_ATTEMPTS) {
+      throw new BadRequestException({
+        message: 'Too many incorrect attempts. Please request a new code.',
+        code: 'TOO_MANY_VERIFICATION_ATTEMPTS',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(code, account.emailVerificationCode);
+    if (!isMatch) {
+      await this.accountRepository.update(account.id, {
+        emailVerificationAttempts: account.emailVerificationAttempts + 1,
+      });
+      throw new BadRequestException({
+        message: 'Verification code is incorrect',
+        code: 'INVALID_VERIFICATION_CODE',
+      });
+    }
+
+    account.emailVerifiedAt = new Date();
+    account.emailVerificationCode = null;
+    account.emailVerificationExpiresAt = null;
+    account.emailVerificationSentAt = null;
+    account.emailVerificationAttempts = 0;
+    await this.accountRepository.save(account);
+
+    this.logger.log(`Email verified for ${email}`);
+
+    return {
+      status: true,
+      message: 'Email verified successfully',
+      data: { email, verified: true },
+    };
+  }
+
+  /** Gửi lại mã xác thực, có giới hạn tần suất 60 giây. */
+  async resendVerification(dto: ResendVerificationDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    const account = await this.accountRepository.findOne({
+      where: { email },
+    });
+
+    if (!account) {
+      throw new NotFoundException({
+        message: 'Account not found',
+        code: 'ACCOUNT_NOT_FOUND',
+      });
+    }
+
+    if (account.emailVerifiedAt) {
+      throw new BadRequestException({
+        message: 'Email is already verified',
+        code: 'EMAIL_ALREADY_VERIFIED',
+      });
+    }
+
+    if (account.emailVerificationSentAt) {
+      const elapsedMs =
+        Date.now() - account.emailVerificationSentAt.getTime();
+      const cooldownMs = VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000;
+      if (elapsedMs < cooldownMs) {
+        const retryAfterSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
+        throw new BadRequestException({
+          message: `Please wait ${retryAfterSeconds}s before requesting a new code`,
+          code: 'VERIFICATION_RESEND_TOO_SOON',
+          retryAfterSeconds,
+        });
+      }
+    }
+
+    const code = this.generateVerificationCode();
+    account.emailVerificationCode = await bcrypt.hash(code, 10);
+    account.emailVerificationExpiresAt = new Date(
+      Date.now() + VERIFICATION_CODE_TTL_MINUTES * 60_000,
+    );
+    account.emailVerificationSentAt = new Date();
+    account.emailVerificationAttempts = 0;
+    await this.accountRepository.save(account);
+
+    const sent = await this.mailsService.sendEmailVerificationEmail({
+      email,
+      code,
+      expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+    });
+    if (!sent) {
+      throw new BadRequestException({
+        message: 'Could not send verification email. Please try again.',
+        code: 'VERIFICATION_EMAIL_FAILED',
+      });
+    }
+
+    return {
+      status: true,
+      message: 'Verification code resent',
+      data: {
+        email,
+        requiresVerification: true,
+        expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+      },
+    };
+  }
+
+  private generateVerificationCode(): string {
+    return randomInt(0, 1_000_000).toString().padStart(6, '0');
   }
 
   async logout(refreshToken?: string) {

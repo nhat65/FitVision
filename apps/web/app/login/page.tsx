@@ -16,6 +16,7 @@ import { AuthShell } from "@/components/layout/auth-shell";
 import { useI18n } from "@/components/providers/language-provider";
 import { Eye, EyeOff } from "lucide-react";
 import { useLogin } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -32,6 +34,7 @@ export default function LoginPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setUnverifiedEmail("");
 
     login.mutate(formData, {
       onSuccess: (data) => {
@@ -44,6 +47,12 @@ export default function LoginPage() {
         }
       },
       onError: (err) => {
+        // Email chưa xác thực: đưa người dùng sang trang nhập mã.
+        if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
+          setUnverifiedEmail(formData.email.trim());
+          setError(t("auth.emailNotVerified"));
+          return;
+        }
         setError(err.message || t("auth.loginFailed"));
       },
     });
@@ -62,7 +71,15 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
+                <p>{error}</p>
+                {unverifiedEmail && (
+                  <Link
+                    href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                    className="mt-2 inline-block font-medium underline underline-offset-2"
+                  >
+                    {t("auth.goVerify")}
+                  </Link>
+                )}
               </div>
             )}
 

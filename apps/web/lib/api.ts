@@ -15,6 +15,25 @@ export interface ApiResponse<T = any> {
   [key: string]: any;
 }
 
+/** Lỗi từ API, giữ thêm HTTP status và mã lỗi để UI xử lý riêng từng trường hợp. */
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  payload?: unknown;
+
+  constructor(message: string, status: number, payload?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.payload = payload;
+
+    const code = (payload as { code?: unknown } | undefined)?.code;
+    if (typeof code === 'string') {
+      this.code = code;
+    }
+  }
+}
+
 /**
  * Gộp các lần refresh đồng thời: nếu nhiều request cùng nhận 401,
  * chỉ 1 request gọi /auth/refresh, các request còn lại chờ chung kết quả.
@@ -145,15 +164,21 @@ export async function fetchApi<T = any>(
   const result = await parseResponseBody(response);
 
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       extractErrorMessage(result, `HTTP error! status: ${response.status}`),
+      response.status,
+      result,
     );
   }
 
   // Envelope chuẩn của BE: { status: boolean, message: string, data: T }
   if (result && typeof result === 'object') {
     if ((result as ApiResponse).status === false) {
-      throw new Error(extractErrorMessage(result, 'Thao tác không thành công'));
+      throw new ApiError(
+        extractErrorMessage(result, 'Thao tác không thành công'),
+        response.status,
+        result,
+      );
     }
     if ((result as ApiResponse).data !== undefined) {
       return (result as ApiResponse<T>).data as T;

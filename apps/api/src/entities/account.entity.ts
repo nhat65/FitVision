@@ -40,6 +40,40 @@ export class Account {
   @Column({ name: 'locked_reason', type: 'varchar', length: 255, nullable: true })
   lockedReason: string | null;
 
+  /** Thời điểm email được xác thực; null nghĩa là chưa xác thực. */
+  @Column({ name: 'email_verified_at', type: 'timestamp', nullable: true })
+  emailVerifiedAt: Date | null;
+
+  /** Mã xác thực 6 chữ số đang chờ dùng (đã hash). */
+  @Column({
+    name: 'email_verification_code',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  emailVerificationCode: string | null;
+
+  @Column({
+    name: 'email_verification_expires_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  emailVerificationExpiresAt: Date | null;
+
+  @Column({
+    name: 'email_verification_sent_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  emailVerificationSentAt: Date | null;
+
+  @Column({
+    name: 'email_verification_attempts',
+    type: 'int',
+    default: 0,
+  })
+  emailVerificationAttempts: number;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

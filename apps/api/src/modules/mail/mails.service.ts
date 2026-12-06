@@ -1,4 +1,4 @@
-import { mailerConfig } from '@/configs/nodemailer';
+import { createMailerConfig } from '@/configs/nodemailer';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
@@ -6,7 +6,7 @@ import * as nodemailer from 'nodemailer';
 @Injectable()
 export class MailsService {
   private readonly logger = new Logger(MailsService.name);
-  private transporter: nodemailer.Transporter;
+  private transporter?: nodemailer.Transporter;
 
   constructor(private configService: ConfigService) {}
 
@@ -15,10 +15,19 @@ export class MailsService {
     void this.initializeTransporter();
   }
 
+  /** Tạo transporter lười, sau khi ConfigModule đã nạp xong biến môi trường. */
+  private getTransporter(): nodemailer.Transporter {
+    if (!this.transporter) {
+      this.transporter = nodemailer.createTransport(
+        createMailerConfig(this.configService),
+      );
+    }
+    return this.transporter;
+  }
+
   private async initializeTransporter() {
     try {
-      this.transporter = nodemailer.createTransport(mailerConfig);
-      await this.transporter.verify();
+      await this.getTransporter().verify();
       this.logger.log('Mail server connection verified successfully');
     } catch (error) {
       this.logger.error('Failed to initialize mail transporter:', error);
@@ -33,14 +42,19 @@ export class MailsService {
     from?: string;
   }): Promise<boolean> {
     try {
+      const from =
+        options.from ||
+        this.configService.get<string>('MAIL_FROM') ||
+        this.configService.get<string>('EMAIL_USER');
+
       const mailOptions = {
-        from: options.from || this.configService.get<string>('MAIL_FROM'),
+        from,
         to: options.to,
         subject: options.subject,
         text: options.text,
         html: options.html,
       };
-      const info = await this.transporter.sendMail(mailOptions);
+      const info = await this.getTransporter().sendMail(mailOptions);
       this.logger.log(`Email sent: ${info.messageId}`);
       return true;
     } catch (error) {
@@ -192,5 +206,48 @@ export class MailsService {
     `;
 
     return this.sendMail({ to: user.email, subject, html });
+  }
+
+  // ==================== EMAIL VERIFICATION ====================
+
+  async sendEmailVerificationEmail(user: {
+    email: string;
+    code: string;
+    expiresInMinutes: number;
+  }): Promise<boolean> {
+    const subject = `[FitVision] Mã xác thực email / Email verification code: ${user.code}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <h2 style="margin-bottom: 8px;">Xác thực email của bạn</h2>
+        <p style="color: #666; margin-top: 0;">Verify your FitVision email address</p>
+
+        <p>Chào bạn,</p>
+        <p>Nhập mã dưới đây để hoàn tất đăng ký tài khoản FitVision:</p>
+
+        <div style="background-color: #fdf6e3; border: 1px solid #e6d5a8; padding: 24px; border-radius: 12px; margin: 20px 0; text-align: center;">
+          <p style="margin: 0 0 8px; font-size: 14px; color: #666;">Mã xác thực / Verification code</p>
+          <p style="margin: 0; font-size: 36px; font-weight: bold; letter-spacing: 10px; color: #1f1a0f;">${user.code}</p>
+        </div>
+
+        <p style="color: #666; font-size: 14px;">
+          Mã có hiệu lực trong <strong>${user.expiresInMinutes} phút</strong>.
+          Nếu bạn không đăng ký FitVision, hãy bỏ qua email này.
+        </p>
+        <p style="color: #666; font-size: 14px;">
+          This code expires in <strong>${user.expiresInMinutes} minutes</strong>.
+          If you didn't sign up for FitVision, you can ignore this email.
+        </p>
+
+        <p>Trân trọng,<br><strong>Đội ngũ FitVision</strong></p>
+      </div>
+    `;
+
+    return this.sendMail({
+      to: user.email,
+      subject,
+      text: `Mã xác thực FitVision: ${user.code} (hết hạn sau ${user.expiresInMinutes} phút).`,
+      html,
+    });
   }
 }

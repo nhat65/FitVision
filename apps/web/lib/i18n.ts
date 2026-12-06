@@ -182,6 +182,36 @@ const vi = {
   "auth.registerFailed": "Đăng ký thất bại",
   "auth.showPassword": "Hiện mật khẩu",
   "auth.hidePassword": "Ẩn mật khẩu",
+  "auth.emailInUse": "Email này đã được đăng ký. Bạn thử đăng nhập hoặc dùng email khác.",
+  "auth.emailNotVerified":
+    "Email của bạn chưa được xác thực. Vui lòng nhập mã xác thực đã gửi qua mail.",
+  "auth.goVerify": "Nhập mã xác thực",
+  "auth.verifyTitle": "Xác thực email",
+  "auth.verifySubtitle":
+    "Nhập mã 6 số vừa được gửi tới email của bạn để kích hoạt tài khoản.",
+  "auth.verifyCode": "Mã xác thực",
+  "auth.verifyCodePlaceholder": "Nhập 6 số",
+  "auth.verifySubmit": "Xác thực email",
+  "auth.verifying": "Đang xác thực...",
+  "auth.verifySuccess": "Xác thực email thành công. Bạn có thể đăng nhập.",
+  "auth.resendCode": "Gửi lại mã",
+  "auth.resending": "Đang gửi lại...",
+  "auth.resendIn": "Gửi lại sau {seconds}s",
+  "auth.resendSuccess": "Đã gửi lại mã xác thực. Bạn kiểm tra hộp thư nhé.",
+  "auth.resendTooSoon": "Vui lòng đợi {seconds}s trước khi gửi lại mã.",
+  "auth.verifyInvalid": "Mã xác thực không đúng. Bạn kiểm tra lại giúp mình.",
+  "auth.verifyExpired": "Mã xác thực đã hết hạn. Bạn bấm gửi lại mã để nhận mã mới.",
+  "auth.verifyTooMany":
+    "Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới để tiếp tục.",
+  "auth.verifyAlready": "Email này đã được xác thực trước đó.",
+  "auth.verifyAccountNotFound":
+    "Không tìm thấy tài khoản với email này. Bạn kiểm tra lại hoặc đăng ký mới.",
+  "auth.verifyEmailFailed":
+    "Chưa gửi được email xác thực. Bạn thử lại sau ít phút nhé.",
+  "auth.verifyCodeInvalidFormat": "Mã xác thực phải gồm đúng 6 chữ số.",
+  "auth.emailRequired": "Bạn nhập email đã dùng để đăng ký.",
+  "auth.backToLogin": "Quay lại đăng nhập",
+  "auth.backToSignup": "Đăng ký tài khoản khác",
 
   "workouts.title": "Chương trình tập luyện",
   "workouts.subtitle":
@@ -1489,6 +1519,36 @@ const en: Record<keyof typeof vi, string> = {
   "auth.registerFailed": "Registration failed",
   "auth.showPassword": "Show password",
   "auth.hidePassword": "Hide password",
+  "auth.emailInUse":
+    "This email is already registered. Try signing in or use another email.",
+  "auth.emailNotVerified":
+    "Your email is not verified yet. Enter the code we sent to your inbox.",
+  "auth.goVerify": "Enter verification code",
+  "auth.verifyTitle": "Verify your email",
+  "auth.verifySubtitle":
+    "Enter the 6-digit code we just sent to your email to activate your account.",
+  "auth.verifyCode": "Verification code",
+  "auth.verifyCodePlaceholder": "Enter 6 digits",
+  "auth.verifySubmit": "Verify email",
+  "auth.verifying": "Verifying...",
+  "auth.verifySuccess": "Email verified. You can sign in now.",
+  "auth.resendCode": "Resend code",
+  "auth.resending": "Resending...",
+  "auth.resendIn": "Resend in {seconds}s",
+  "auth.resendSuccess": "A new code was sent. Please check your inbox.",
+  "auth.resendTooSoon": "Please wait {seconds}s before requesting a new code.",
+  "auth.verifyInvalid": "That code is incorrect. Please check and try again.",
+  "auth.verifyExpired": "That code has expired. Request a new one to continue.",
+  "auth.verifyTooMany": "Too many incorrect attempts. Request a new code.",
+  "auth.verifyAlready": "This email has already been verified.",
+  "auth.verifyAccountNotFound":
+    "No account found for this email. Check the address or sign up again.",
+  "auth.verifyEmailFailed":
+    "We couldn't send the verification email. Please try again shortly.",
+  "auth.verifyCodeInvalidFormat": "The code must be exactly 6 digits.",
+  "auth.emailRequired": "Enter the email you signed up with.",
+  "auth.backToLogin": "Back to sign in",
+  "auth.backToSignup": "Sign up another account",
 
   "workouts.title": "Workout programs",
   "workouts.subtitle":

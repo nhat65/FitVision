@@ -5,6 +5,7 @@ import { Account } from '@/entities/account.entity';
 import { RefreshToken } from '@/entities/refresh-token.entity';
 import { Subscription } from '@/entities/subscription.entity';
 import { UserProfile } from '@/entities/user-profile.entity';
+import { MailsModule } from '@/modules/mail/mails.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
@@ -17,6 +18,7 @@ import { AuthService } from './auth.service';
       Subscription,
     ]),
     JwtModule.register({}),
+    MailsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService],

@@ -20,6 +20,21 @@ export interface RegisterPayload {
   confirmPassword: string;
 }
 
+export interface RegisterResult {
+  email: string;
+  requiresVerification: boolean;
+  expiresInMinutes: number;
+}
+
+export interface VerifyEmailPayload {
+  email: string;
+  code: string;
+}
+
+export interface ResendVerificationPayload {
+  email: string;
+}
+
 /** Shape token mà backend trả trong `data` sau login */
 export type LoginResult = TokenResponse;
 
@@ -46,11 +61,43 @@ export function useLogin() {
 export function useRegister() {
   return useMutation({
     mutationFn: async (payload: RegisterPayload) => {
-      return fetchApi("/auth/register", {
+      return fetchApi<RegisterResult>("/auth/register", {
         method: "POST",
         body: JSON.stringify(payload),
         skipAuth: true,
       });
+    },
+  });
+}
+
+/** Xác thực email bằng mã 6 số đã gửi qua mail. */
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: async (payload: VerifyEmailPayload) => {
+      return fetchApi<{ email: string; verified: boolean }>(
+        "/auth/verify-email",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          skipAuth: true,
+        },
+      );
+    },
+  });
+}
+
+/** Gửi lại mã xác thực (BE giới hạn 60 giây/lần). */
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: async (payload: ResendVerificationPayload) => {
+      return fetchApi<{ email: string; expiresInMinutes: number }>(
+        "/auth/resend-verification",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          skipAuth: true,
+        },
+      );
     },
   });
 }

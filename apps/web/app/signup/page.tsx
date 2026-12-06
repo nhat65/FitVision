@@ -15,6 +15,7 @@ import {
 import { AuthShell } from "@/components/layout/auth-shell";
 import { useI18n } from "@/components/providers/language-provider";
 import { useRegister } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function SignupPage() {
@@ -40,10 +41,24 @@ export default function SignupPage() {
     register.mutate(
       { email, password, confirmPassword },
       {
-        onSuccess: () => {
-          router.push("/login?message=signup-success");
+        onSuccess: (data) => {
+          // Tài khoản chưa kích hoạt: chuyển sang nhập mã xác thực đã gửi qua mail.
+          const targetEmail = data?.email || email;
+          router.push(
+            `/verify-email?email=${encodeURIComponent(targetEmail)}`,
+          );
         },
         onError: (err) => {
+          if (err instanceof ApiError) {
+            if (err.code === "EMAIL_ALREADY_IN_USE") {
+              setError(t("auth.emailInUse"));
+              return;
+            }
+            if (err.code === "PASSWORD_MISMATCH") {
+              setError(t("auth.passwordMismatch"));
+              return;
+            }
+          }
           setError(err.message || t("auth.registerFailed"));
         },
       },
