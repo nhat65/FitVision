@@ -3,8 +3,10 @@ import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule } from '@nestjs/schedule';
+import { Account } from '@/entities/account.entity';
 import { Payment } from '@/entities/payment.entity';
 import { Subscription } from '@/entities/subscription.entity';
+import { UserProfile } from '@/entities/user-profile.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
 import { AiPlansModule } from '@/modules/ai-plans/ai-plans.module';
 import { EnrollmentsModule } from '@/modules/enrollments/enrollments.module';
@@ -17,7 +19,13 @@ import { BillingService } from './billing.service';
   imports: [
     HttpModule,
     ScheduleModule.forRoot(),
-    TypeOrmModule.forFeature([Payment, Subscription, WorkoutPlan]),
+    TypeOrmModule.forFeature([
+      Payment,
+      Subscription,
+      WorkoutPlan,
+      Account,
+      UserProfile,
+    ]),
     JwtModule.register({}),
     MailsModule,
     EnrollmentsModule,

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Logger,
   Post,
   Query,
@@ -9,6 +10,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { BillingService } from './billing.service';
@@ -30,6 +32,18 @@ export class BillingController {
   @UseGuards(JwtAuthGuard)
   async createOrder(@Body() body: CreateOrderDto, @Req() request: Request) {
     return this.billingService.createOrder(request['user'].id, body);
+  }
+
+  // PayPal gọi endpoint này khi có sự kiện thanh toán (server-to-server).
+  // Không dùng JWT; bảo vệ bằng chữ ký webhook PayPal. Bỏ rate limit để
+  // không chặn các lần PayPal retry.
+  @Post('paypal/webhook')
+  @SkipThrottle()
+  async paypalWebhook(
+    @Headers() headers: Record<string, any>,
+    @Body() body: any,
+  ) {
+    return this.billingService.handlePaypalWebhook(headers, body);
   }
 
   // PayPal redirect về đây kèm `token` (orderId) và `PayerID`

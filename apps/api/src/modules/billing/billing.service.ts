@@ -15,11 +15,14 @@ import {
   PaymentType,
   SubscriptionStatus,
 } from '@/common/enums';
+import { Account } from '@/entities/account.entity';
 import { Payment } from '@/entities/payment.entity';
 import { Subscription } from '@/entities/subscription.entity';
+import { UserProfile } from '@/entities/user-profile.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
 import { AiPlansService } from '@/modules/ai-plans/ai-plans.service';
 import { EnrollmentsService } from '@/modules/enrollments/enrollments.service';
+import { MailsService } from '@/modules/mail/mails.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
 @Injectable()
@@ -38,8 +41,13 @@ export class BillingService {
     private readonly paymentRepository: Repository<Payment>,
     @InjectRepository(WorkoutPlan)
     private readonly workoutPlanRepository: Repository<WorkoutPlan>,
+    @InjectRepository(Account)
+    private readonly accountRepository: Repository<Account>,
+    @InjectRepository(UserProfile)
+    private readonly userProfileRepository: Repository<UserProfile>,
     private readonly enrollmentsService: EnrollmentsService,
     private readonly aiPlansService: AiPlansService,
+    private readonly mailsService: MailsService,
   ) {}
 
   /* ------------------------------ Subscription ----------------------------- */
@@ -435,6 +443,16 @@ export class BillingService {
       paypalCaptureId,
     });
 
+    await this.fulfillPayment(payment, accountId);
+
+    return this.buildCaptureResult(payment);
+  }
+
+  /**
+   * Kích hoạt quyền lợi sau khi thanh toán chắc chắn thành công.
+   * Dùng chung cho capture qua redirect và PayPal webhook.
+   */
+  private async fulfillPayment(payment: Payment, accountId: string) {
     if (payment.paymentType === PaymentType.AI_MONITORING) {
       const durationMonths =
         Number(payment.metadata?.durationMonths) > 0
@@ -463,6 +481,12 @@ export class BillingService {
       this.logger.log(
         `AI Monitoring subscription activated for account ${accountId} (${durationMonths} month(s), until ${finalEndDate.toISOString()})`,
       );
+
+      await this.sendPurchaseConfirmationEmail(
+        accountId,
+        finalEndDate,
+        Number(payment.amount),
+      );
     }
 
     // COURSE (hoặc AI Monitoring mua kèm chương trình): tự tạo enrollment
@@ -489,8 +513,148 @@ export class BillingService {
         }
       }
     }
+  }
 
-    return this.buildCaptureResult(payment);
+  private async sendPurchaseConfirmationEmail(
+    accountId: string,
+    expiryDate: Date,
+    amount: number,
+  ) {
+    try {
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
+        select: ['id', 'email'],
+      });
+      if (!account) return;
+
+      const profile = await this.userProfileRepository.findOne({
+        where: { accountId },
+        select: ['fullName'],
+      });
+
+      await this.mailsService.sendAiMonitoringPurchaseSuccessEmail({
+        email: account.email,
+        fullName: profile?.fullName || account.email,
+        expiryDate,
+        amount,
+      });
+    } catch (error) {
+      // Lỗi gửi mail không được làm hỏng giao dịch đã thanh toán.
+      this.logger.error(
+        `Failed to send purchase confirmation email: ${error.message}`,
+        error.stack,
+      );
+    }
+  }
+
+  /* ------------------------------ PayPal webhook --------------------------- */
+
+  /**
+   * Xử lý webhook PayPal. Xác thực chữ ký với PayPal trước khi tin dữ liệu,
+   * sau đó kích hoạt quyền lợi idempotent (nếu redirect capture chưa chạy).
+   */
+  async handlePaypalWebhook(headers: Record<string, any>, body: any) {
+    const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+    if (!webhookId) {
+      throw new BadRequestException('PayPal webhook is not configured');
+    }
+
+    const verified = await this.verifyWebhookSignature(webhookId, headers, body);
+    if (!verified) {
+      throw new BadRequestException('Invalid PayPal webhook signature');
+    }
+
+    const eventType = body?.event_type;
+    if (eventType === 'PAYMENT.CAPTURE.COMPLETED') {
+      await this.handleCaptureCompleted(body?.resource);
+    } else if (eventType === 'PAYMENT.CAPTURE.DENIED') {
+      await this.markPaymentStatus(body?.resource, PaymentStatus.FAILED);
+    } else if (eventType === 'PAYMENT.CAPTURE.REFUNDED') {
+      await this.markPaymentStatus(body?.resource, PaymentStatus.REFUNDED);
+    }
+
+    return { status: true };
+  }
+
+  private async verifyWebhookSignature(
+    webhookId: string,
+    headers: Record<string, any>,
+    body: any,
+  ): Promise<boolean> {
+    try {
+      const accessToken = await this.getAccessToken();
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/v1/notifications/verify-webhook-signature`,
+          {
+            auth_algo: headers['paypal-auth-algo'],
+            cert_url: headers['paypal-cert-url'],
+            transmission_id: headers['paypal-transmission-id'],
+            transmission_sig: headers['paypal-transmission-sig'],
+            transmission_time: headers['paypal-transmission-time'],
+            webhook_id: webhookId,
+            webhook_event: body,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+          },
+        ),
+      );
+      return response.data?.verification_status === 'SUCCESS';
+    } catch (error) {
+      this.logger.error(
+        `PayPal webhook verification failed: ${error.message}`,
+        error.stack,
+      );
+      return false;
+    }
+  }
+
+  private async handleCaptureCompleted(resource: any) {
+    const orderId =
+      resource?.supplementary_data?.related_ids?.order_id ??
+      resource?.custom_id ??
+      null;
+    if (!orderId) {
+      this.logger.warn('PayPal webhook capture missing order id');
+      return;
+    }
+
+    const payment = await this.paymentRepository.findOne({
+      where: { paypalOrderId: orderId },
+    });
+    if (!payment) {
+      this.logger.warn(`PayPal webhook: payment not found for order ${orderId}`);
+      return;
+    }
+
+    // Capture qua redirect có thể đã xử lý xong → bỏ qua.
+    if (payment.status === PaymentStatus.COMPLETED) {
+      return;
+    }
+
+    await this.paymentRepository.update(payment.id, {
+      status: PaymentStatus.COMPLETED,
+      paypalCaptureId: resource?.id ?? payment.paypalCaptureId ?? null,
+    });
+
+    await this.fulfillPayment(payment, payment.accountId);
+  }
+
+  private async markPaymentStatus(resource: any, status: PaymentStatus) {
+    const orderId =
+      resource?.supplementary_data?.related_ids?.order_id ?? null;
+    if (!orderId) return;
+
+    const payment = await this.paymentRepository.findOne({
+      where: { paypalOrderId: orderId },
+    });
+    if (!payment || payment.status === PaymentStatus.COMPLETED) return;
+
+    await this.paymentRepository.update(payment.id, { status });
   }
 
   private buildCaptureResult(payment: Payment) {
