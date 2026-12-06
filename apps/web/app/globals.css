@@ -307,3 +307,8 @@
     opacity: 0.18;
   }
 }
+
+/* Toast: bỏ icon trạng thái (check/x/!/spinner), chỉ giữ nội dung chữ. */
+[data-sonner-toast] [data-icon] {
+  display: none !important;
+}
