@@ -112,6 +112,60 @@ const EXERCISES = [
     instructions:
       'Đứng hai chân rộng bằng vai, mũi chân hơi xoay ra. Hạ hông ra sau như ngồi ghế, gối hướng theo mũi chân, đẩy gót chân đứng lên.',
   },
+  {
+    name: 'Diamond Push-up',
+    aliases: ['diamond push-up', 'diamond push up', 'close grip push-up'],
+    muscleGroup: 'Chest & Triceps',
+    difficulty: 'intermediate',
+    description:
+      'Chống đẩy hẹp tay tập trung vào tay sau và ngực trong, tăng độ khó so với chống đẩy thường.',
+    instructions:
+      'Tư thế plank cao, hai bàn tay chụm thành hình kim cương dưới ngực. Hạ ngực gần tay rồi đẩy lên, giữ khuỷu tay sát thân và lõi siết chặt.',
+  },
+  {
+    name: 'Pike Push-up',
+    aliases: ['pike push-up', 'pike push up', 'shoulder push-up'],
+    muscleGroup: 'Shoulders & Triceps',
+    difficulty: 'intermediate',
+    description:
+      'Chống đẩy tư thế chữ V tập vai trước và tay sau, chuẩn bị cho động tác đẩy qua đầu.',
+    instructions:
+      'Từ plank, đẩy hông lên cao tạo hình chữ V, tay rộng bằng vai. Hạ đỉnh đầu về phía sàn giữa hai tay rồi đẩy lên, giữ chân thẳng nếu được.',
+  },
+  {
+    name: 'Bulgarian Split Squat',
+    aliases: [
+      'bulgarian split squat',
+      'bulgarian squat',
+      'rear foot elevated split squat',
+    ],
+    muscleGroup: 'Legs & Glutes',
+    difficulty: 'intermediate',
+    description:
+      'Squat một chân với bàn chân sau kê cao, tăng tải cho đùi trước và mông, cải thiện thăng bằng.',
+    instructions:
+      'Đặt mu bàn chân sau lên ghế hoặc bậc thấp, chân trước bước tới. Hạ gối sau gần sàn, giữ thân thẳng rồi đẩy qua gót chân trước để đứng lên. Đổi chân.',
+  },
+  {
+    name: 'Plank',
+    aliases: ['plank', 'forearm plank', 'front plank'],
+    muscleGroup: 'Core',
+    difficulty: 'beginner',
+    description:
+      'Giữ tĩnh tư thế plank giúp tăng sức bền lõi, ổn định cột sống và cải thiện tư thế.',
+    instructions:
+      'Tì cẳng tay xuống sàn, khuỷu tay dưới vai, mũi chân chống. Giữ thân thẳng từ đầu đến gót, siết bụng và mông, thở đều, không võng lưng.',
+  },
+  {
+    name: 'Bird Dog',
+    aliases: ['bird dog', 'bird-dog', 'quadruped'],
+    muscleGroup: 'Core & Back',
+    difficulty: 'beginner',
+    description:
+      'Động tác đối diện tay chân giúp ổn định lõi, tập cơ lưng và cải thiện thăng bằng.',
+    instructions:
+      'Quỳ bốn điểm tựa, lưng phẳng. Duỗi một tay ra trước và chân đối diện ra sau, giữ hông ngang và lưng không võng. Giữ 2 nhịp rồi đổi bên.',
+  },
 ];
 
 // Lịch tập lặp theo tuần: Thứ 2, 3, 5, 6 (4 buổi/tuần).
@@ -162,6 +216,8 @@ async function main() {
     user: process.env.DB_USERNAME || 'postgres',
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || 'fitvision',
+    ssl:
+      process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   });
   await client.connect();
 
