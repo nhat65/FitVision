@@ -1,13 +1,4 @@
-import {
-  IsEmail,
-  IsNotEmpty,
-  MinLength,
-  Matches,
-  IsEnum,
-  IsUUID,
-  IsOptional,
-} from 'class-validator';
-import { AccountRole } from '@/common/enums';
+import { IsEmail, IsNotEmpty, MinLength, Matches } from 'class-validator';
 
 export class RegisterDto {
   @IsNotEmpty({ message: 'Username must not be empty' })
@@ -26,8 +17,4 @@ export class RegisterDto {
 
   @IsNotEmpty({ message: 'Confirm password must not be empty' })
   confirmPassword: string;
-
-  @IsEnum(AccountRole, { message: 'Role not valid' })
-  @IsOptional()
-  role?: AccountRole;
 }

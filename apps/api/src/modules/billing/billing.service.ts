@@ -192,6 +192,19 @@ export class BillingService {
   /* -------------------------------- PayPal -------------------------------- */
 
   async startTrial(accountId: string) {
+    // Mỗi tài khoản chỉ được dùng thử AI Monitoring một lần duy nhất.
+    const usedTrial = await this.paymentRepository
+      .createQueryBuilder('payment')
+      .where('payment.accountId = :accountId', { accountId })
+      .andWhere("payment.metadata ->> 'trial' = 'true'")
+      .getExists();
+    if (usedTrial) {
+      throw new ConflictException({
+        message: 'AI Monitoring trial has already been used',
+        code: 'TRIAL_ALREADY_USED',
+      });
+    }
+
     const startDate = new Date();
     const activeSubscription = await this.findActiveSubscription(accountId);
 
@@ -458,6 +471,7 @@ export class BillingService {
         await this.enrollmentsService.enroll(
           { planId: payment.relatedId },
           accountId,
+          { paid: true },
         );
         this.logger.log(
           `Enrollment created for account ${accountId} in plan ${payment.relatedId}`,

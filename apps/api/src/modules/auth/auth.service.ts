@@ -143,7 +143,7 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto) {
-    const { email: rawEmail, password, confirmPassword, role } = registerDto;
+    const { email: rawEmail, password, confirmPassword } = registerDto;
     const email = rawEmail.trim().toLowerCase();
 
     if (password !== confirmPassword) {
@@ -172,7 +172,8 @@ export class AuthService {
         account = this.accountRepository.create({
           email,
           password: hashedPassword,
-          role: role ? role : AccountRole.USER,
+          // Không bao giờ lấy role từ client: đăng ký công khai luôn là USER.
+          role: AccountRole.USER,
           emailVerifiedAt: null,
         });
       }

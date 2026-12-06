@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -79,13 +80,26 @@ export class EnrollmentsService {
     }
   }
 
-  async enroll(dto: CreateEnrollmentDto, accountId: string) {
+  async enroll(
+    dto: CreateEnrollmentDto,
+    accountId: string,
+    options: { paid?: boolean } = {},
+  ) {
     try {
       const plan = await this.workoutPlanRepository.findOne({
         where: { id: dto.planId },
       });
       if (!plan) {
         throw new NotFoundException('Program not found');
+      }
+
+      // Chương trình trả phí chỉ được enroll sau khi thanh toán thành công.
+      // `paid` là cờ nội bộ do billing truyền vào, không lấy từ client.
+      if (plan.isPremium && !options.paid) {
+        throw new ForbiddenException({
+          message: 'This program requires payment before enrolling',
+          code: 'PROGRAM_REQUIRES_PAYMENT',
+        });
       }
 
       const existing = await this.enrollmentRepository.findOne({
@@ -116,7 +130,8 @@ export class EnrollmentsService {
       if (
         error instanceof NotFoundException ||
         error instanceof BadRequestException ||
-        error instanceof ConflictException
+        error instanceof ConflictException ||
+        error instanceof ForbiddenException
       ) {
         throw error;
       }
