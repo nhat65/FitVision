@@ -35,6 +35,15 @@ export interface ResendVerificationPayload {
   email: string;
 }
 
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
+  password: string;
+}
+
 /** Shape token mà backend trả trong `data` sau login */
 export type LoginResult = TokenResponse;
 
@@ -98,6 +107,32 @@ export function useResendVerification() {
           skipAuth: true,
         },
       );
+    },
+  });
+}
+
+/** Yêu cầu link đặt lại mật khẩu qua email. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: async (payload: ForgotPasswordPayload) => {
+      return fetchApi<{ message: string }>("/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        skipAuth: true,
+      });
+    },
+  });
+}
+
+/** Đặt lại mật khẩu bằng token trong link email. */
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async (payload: ResetPasswordPayload) => {
+      return fetchApi<{ message: string }>("/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        skipAuth: true,
+      });
     },
   });
 }

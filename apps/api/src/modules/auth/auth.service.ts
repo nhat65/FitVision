@@ -12,7 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Request } from 'express';
 import { MoreThan, Repository } from 'typeorm';
-import { randomInt } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { AccountRole } from '@/common/enums';
 import { Account } from '@/entities/account.entity';
@@ -24,11 +24,17 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 /** Mã xác thực email: 6 số, sống 10 phút, gửi lại tối thiểu sau 60 giây. */
 const VERIFICATION_CODE_TTL_MINUTES = 10;
 const VERIFICATION_RESEND_COOLDOWN_SECONDS = 60;
 const MAX_VERIFICATION_ATTEMPTS = 5;
+
+/** Đặt lại mật khẩu: token sống 60 phút, gửi lại tối thiểu sau 60 giây. */
+const PASSWORD_RESET_TTL_MINUTES = 60;
+const PASSWORD_RESET_RESEND_COOLDOWN_SECONDS = 60;
 
 @Injectable()
 export class AuthService {
@@ -368,6 +374,127 @@ export class AuthService {
 
   private generateVerificationCode(): string {
     return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  }
+
+  /**
+   * Gửi link đặt lại mật khẩu. Luôn trả cùng một thông báo để không lộ
+   * email nào đã đăng ký. Token dạng `<accountId>.<random>`; DB chỉ lưu hash.
+   */
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.trim().toLowerCase();
+    const genericResponse = {
+      status: true,
+      message:
+        'If that email is registered, a password reset link has been sent.',
+    };
+
+    try {
+      const account = await this.accountRepository.findOne({
+        where: { email },
+      });
+      if (!account) {
+        return genericResponse;
+      }
+
+      if (
+        account.resetPasswordSentAt &&
+        Date.now() - account.resetPasswordSentAt.getTime() <
+          PASSWORD_RESET_RESEND_COOLDOWN_SECONDS * 1000
+      ) {
+        return genericResponse;
+      }
+
+      const rawToken = randomBytes(32).toString('hex');
+      account.resetPasswordToken = await bcrypt.hash(rawToken, 10);
+      account.resetPasswordExpiresAt = new Date(
+        Date.now() + PASSWORD_RESET_TTL_MINUTES * 60_000,
+      );
+      account.resetPasswordSentAt = new Date();
+      await this.accountRepository.save(account);
+
+      const profile = await this.userRepository.findOne({
+        where: { accountId: account.id },
+        select: ['fullName'],
+      });
+
+      const sent = await this.mailsService.sendPasswordResetEmail({
+        email: account.email,
+        fullName: profile?.fullName || account.email,
+        resetToken: `${account.id}.${rawToken}`,
+      });
+      if (!sent) {
+        this.logger.error(
+          `Could not send password reset email to ${account.email}`,
+        );
+      }
+
+      return genericResponse;
+    } catch (error) {
+      // Không để lộ lỗi nội bộ hoặc sự tồn tại của email.
+      this.logger.error(
+        `Forgot password error: ${error.message}`,
+        error.stack,
+      );
+      return genericResponse;
+    }
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const [accountId, rawToken] = dto.token.split('.');
+    if (!accountId || !rawToken) {
+      throw new BadRequestException({
+        message: 'Invalid reset token',
+        code: 'INVALID_RESET_TOKEN',
+      });
+    }
+
+    const account = await this.accountRepository.findOne({
+      where: { id: accountId },
+    });
+    if (
+      !account ||
+      !account.resetPasswordToken ||
+      !account.resetPasswordExpiresAt
+    ) {
+      throw new BadRequestException({
+        message: 'Invalid reset token',
+        code: 'INVALID_RESET_TOKEN',
+      });
+    }
+
+    if (account.resetPasswordExpiresAt.getTime() < Date.now()) {
+      throw new BadRequestException({
+        message: 'Reset token has expired',
+        code: 'RESET_TOKEN_EXPIRED',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(
+      rawToken,
+      account.resetPasswordToken,
+    );
+    if (!isMatch) {
+      throw new BadRequestException({
+        message: 'Invalid reset token',
+        code: 'INVALID_RESET_TOKEN',
+      });
+    }
+
+    account.password = await bcrypt.hash(dto.password, 10);
+    account.resetPasswordToken = null;
+    account.resetPasswordExpiresAt = null;
+    account.resetPasswordSentAt = null;
+    await this.accountRepository.save(account);
+
+    // Đổi mật khẩu xong thu hồi mọi phiên cũ để bảo vệ tài khoản.
+    await this.refreshTokenRepository.update(
+      { accountId: account.id },
+      { isRevoked: true },
+    );
+
+    this.logger.log(`Password reset for account ${account.id}`);
+
+    return { status: true, message: 'Password reset successfully' };
   }
 
   async logout(refreshToken?: string) {

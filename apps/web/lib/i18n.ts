@@ -212,6 +212,29 @@ const vi = {
   "auth.emailRequired": "Bạn nhập email đã dùng để đăng ký.",
   "auth.backToLogin": "Quay lại đăng nhập",
   "auth.backToSignup": "Đăng ký tài khoản khác",
+  "auth.forgotPassword": "Quên mật khẩu?",
+  "auth.forgotTitle": "Quên mật khẩu",
+  "auth.forgotSubtitle":
+    "Nhập email đã đăng ký, chúng tôi sẽ gửi link đặt lại mật khẩu.",
+  "auth.sendResetLink": "Gửi link đặt lại",
+  "auth.sendingResetLink": "Đang gửi...",
+  "auth.forgotSent":
+    "Nếu email đã đăng ký, link đặt lại mật khẩu đã được gửi. Bạn kiểm tra hộp thư nhé.",
+  "auth.resetTitle": "Đặt lại mật khẩu",
+  "auth.resetSubtitle": "Tạo mật khẩu mới cho tài khoản của bạn.",
+  "auth.newPassword": "Mật khẩu mới",
+  "auth.newPasswordPlaceholder": "Nhập mật khẩu mới",
+  "auth.confirmNewPassword": "Xác nhận mật khẩu mới",
+  "auth.resetSubmit": "Đặt lại mật khẩu",
+  "auth.resetting": "Đang đặt lại...",
+  "auth.resetSuccess": "Đặt lại mật khẩu thành công. Bạn hãy đăng nhập lại.",
+  "auth.resetInvalidToken":
+    "Link đặt lại không hợp lệ. Bạn yêu cầu lại link mới.",
+  "auth.resetTokenExpired":
+    "Link đặt lại đã hết hạn. Bạn yêu cầu lại link mới.",
+  "auth.resetMissingToken": "Thiếu mã đặt lại trong link.",
+  "auth.passwordRule":
+    "Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.",
 
   "workouts.title": "Chương trình tập luyện",
   "workouts.subtitle":
@@ -1546,6 +1569,27 @@ const en: Record<keyof typeof vi, string> = {
   "auth.emailRequired": "Enter the email you signed up with.",
   "auth.backToLogin": "Back to sign in",
   "auth.backToSignup": "Sign up another account",
+  "auth.forgotPassword": "Forgot password?",
+  "auth.forgotTitle": "Forgot password",
+  "auth.forgotSubtitle":
+    "Enter your registered email and we'll send you a reset link.",
+  "auth.sendResetLink": "Send reset link",
+  "auth.sendingResetLink": "Sending...",
+  "auth.forgotSent":
+    "If the email is registered, a reset link has been sent. Please check your inbox.",
+  "auth.resetTitle": "Reset password",
+  "auth.resetSubtitle": "Create a new password for your account.",
+  "auth.newPassword": "New password",
+  "auth.newPasswordPlaceholder": "Enter a new password",
+  "auth.confirmNewPassword": "Confirm new password",
+  "auth.resetSubmit": "Reset password",
+  "auth.resetting": "Resetting...",
+  "auth.resetSuccess": "Password reset successfully. Please sign in again.",
+  "auth.resetInvalidToken": "This reset link is invalid. Please request a new one.",
+  "auth.resetTokenExpired": "This reset link has expired. Please request a new one.",
+  "auth.resetMissingToken": "The reset token is missing from the link.",
+  "auth.passwordRule":
+    "Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.",
 
   "workouts.title": "Workout programs",
   "workouts.subtitle":

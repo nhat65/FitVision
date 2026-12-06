@@ -74,6 +74,29 @@ export class Account {
   })
   emailVerificationAttempts: number;
 
+  /** Hash token đặt lại mật khẩu đang chờ dùng. */
+  @Column({
+    name: 'reset_password_token',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  resetPasswordToken: string | null;
+
+  @Column({
+    name: 'reset_password_expires_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  resetPasswordExpiresAt: Date | null;
+
+  @Column({
+    name: 'reset_password_sent_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  resetPasswordSentAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
