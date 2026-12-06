@@ -29,10 +29,8 @@ import {
   User,
   Zap,
   Lock,
-  LogOut,
 } from "lucide-react";
 import { getAccessToken } from "@/lib/auth-store";
-import { useLogout } from "@/hooks/useAuth";
 import { formatDate, todayISO } from "@/lib/format";
 import { DateField } from "@/components/forms/date-field";
 import { useI18n } from "@/components/providers/language-provider";
@@ -87,7 +85,6 @@ export default function ProfilePage() {
   } = useUserProfile();
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
-  const logout = useLogout();
 
   const isSaving =
     updateProfileMutation.isPending || changePasswordMutation.isPending;
@@ -165,7 +162,7 @@ export default function ProfilePage() {
     }
   };
 
-  // ... (phần handleChangePassword và handleLogout giữ nguyên)
+  // ... (phần handleChangePassword giữ nguyên)
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,12 +194,6 @@ export default function ProfilePage() {
     } catch (err: any) {
       setErrorMessage(err?.message || t("profile.passwordFailed"));
     }
-  };
-
-  const handleLogout = () => {
-    logout.mutate(undefined, {
-      onSettled: () => router.push("/login"),
-    });
   };
 
   if (!isHydrated || isProfileLoading) {
@@ -580,27 +571,6 @@ export default function ProfilePage() {
                         : t("profile.updatePassword")}
                     </Button>
                   </form>
-                </CardContent>
-              </Card>
-
-              <Card className="border-destructive/30 bg-destructive/5">
-                <CardHeader>
-                  <CardTitle className="text-destructive">
-                    {t("profile.logout.title")}
-                  </CardTitle>
-                  <CardDescription>
-                    {t("profile.logout.desc")}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button
-                    onClick={handleLogout}
-                    variant="destructive"
-                    className="w-full flex items-center gap-2"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    {t("profile.logout.all")}
-                  </Button>
                 </CardContent>
               </Card>
             </TabsContent>
