@@ -32,12 +32,24 @@ Chỉ có **một** lockfile ở root. Không chạy `npm install` riêng trong 
 
 ## Biến môi trường
 
-Tạo file local (đã được gitignore):
+Repo có sẵn file mẫu (được commit): `apps/api/.env.example`, `apps/web/.env.example`.
+Sao chép thành `.env` khi chạy local (file `.env` thật đã được gitignore):
 
-- `apps/api/.env`: `PORT`, `BASE_URL`, `FRONTEND_URL`, `DB_*`, `JWT_*`, `PAYPAL_*`, `SMTP_*`/`EMAIL_*`, `CLOUDINARY_*`
-- `apps/web/.env`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`, `NEXT_PUBLIC_SITE_URL`
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+```
 
+- `apps/api/.env`: `PORT`, `NODE_ENV`, `BASE_URL`, `FRONTEND_URL`, `DB_*`, `JWT_*`, `PAYPAL_*`, `SMTP_*`/`EMAIL_*`, `CLOUDINARY_*`
+- `apps/web/.env`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`
+
+`NEXT_PUBLIC_API_URL` là URL gốc của API, **không** kèm `/api` (code tự ghép tiền tố).
 `NEXT_PUBLIC_SITE_URL` là domain công khai của web, dùng cho canonical, `sitemap.xml`, `robots.txt` và ảnh OG. Bỏ trống khi dev sẽ fallback `http://localhost:3000`; khi deploy phải đặt đúng domain thật.
+
+## Deploy
+
+Hướng dẫn đầy đủ cho **Render (API) + Vercel (web)** nằm trong [`DEPLOY.md`](./DEPLOY.md).
+Cấu hình API đã có sẵn trong [`render.yaml`](./render.yaml); migration production chạy trong bước build.
 
 ## Chạy development
 

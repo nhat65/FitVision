@@ -1,0 +1,87 @@
+# Blueprint deploy API (NestJS) lên Render free tier.
+# Web (Next.js) deploy riêng trên Vercel — xem DEPLOY.md.
+#
+# Các biến có `sync: false` sẽ hiện ô trống trên dashboard Render để điền
+# khi tạo Blueprint; giá trị thật KHÔNG commit vào repo.
+
+services:
+  - type: web
+    name: fitvision-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+
+    # NODE_ENV=production khiến `npm ci` bỏ devDependencies (nest cli, ts...),
+    # nên phải ép cài đủ dev để build được. Migration chạy ngay sau build,
+    # trên bản dist đã biên dịch.
+    buildCommand: npm ci --include=dev && npm run build -w @fitvision/api && npm run migration:run:prod -w @fitvision/api
+    startCommand: npm run start:prod -w @fitvision/api
+
+    # GET /api/programs là route công khai, không qua guard.
+    healthCheckPath: /api/programs
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Neon yêu cầu SSL.
+      - key: DB_SSL
+        value: "true"
+
+      # Domain công khai của API, ví dụ https://fitvision-api.onrender.com
+      # Dùng để ghép return_url của PayPal.
+      - key: BASE_URL
+        sync: false
+
+      # Domain web trên Vercel. Nhiều origin thì ngăn cách bằng dấu phẩy.
+      - key: FRONTEND_URL
+        sync: false
+
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+
+      - key: PAYPAL_CLIENT_ID
+        sync: false
+      - key: PAYPAL_SECRET
+        sync: false
+      # Sandbox: https://api-m.sandbox.paypal.com
+      # Live:    https://api-m.paypal.com
+      - key: PAYPAL_BASE_URL
+        sync: false
+      # Webhook ID tạo trong PayPal Developer Dashboard.
+      # Để trống thì endpoint webhook từ chối mọi request.
+      - key: PAYPAL_WEBHOOK_ID
+        sync: false
+
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
