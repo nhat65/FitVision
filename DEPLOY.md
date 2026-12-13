@@ -81,11 +81,35 @@ rồi start bằng `npm run start:prod -w @fitvision/api`.
 | `PAYPAL_SECRET` | App Secret |
 | `PAYPAL_BASE_URL` | sandbox: `https://api-m.sandbox.paypal.com`; live: `https://api-m.paypal.com` |
 | `PAYPAL_WEBHOOK_ID` | tạo ở mục 2, điền sau cũng được |
-| `EMAIL_USER` | địa chỉ gửi mail, ví dụ `fitvision.mail@gmail.com` |
-| `EMAIL_PASSWORD` | **App Password** của Gmail (không phải mật khẩu đăng nhập) |
-| `SMTP_HOST` | `smtp.gmail.com` |
-| `SMTP_PORT` | `587` (dùng STARTTLS) hoặc `465` (SSL) |
-| `MAIL_FROM` | `FitVision <fitvision.mail@gmail.com>` |
+| `EMAIL_USER` | địa chỉ gửi mail / SMTP login của nhà cung cấp |
+| `EMAIL_PASSWORD` | mật khẩu ứng dụng / SMTP key (không phải mật khẩu đăng nhập) |
+| `SMTP_HOST` | `smtp.gmail.com` (local) hoặc `in-v3.mailjet.com` (Render free) |
+| `SMTP_PORT` | `587` (Gmail, STARTTLS) hoặc **`588`** (Mailjet, Render free) |
+| `MAIL_FROM` | `FitVision <địa chỉ đã xác minh>` |
+
+> **Quan trọng — Render free chặn SMTP cổng 25/465/587** (từ 26/9/2025).
+> Vì vậy Gmail SMTP `587`/`465` sẽ timeout trên Render free dù mật khẩu đúng.
+> Cách miễn phí: dùng **Mailjet SMTP trên cổng 588** (Render không chặn cổng này),
+> đăng ký không cần số điện thoại:
+>
+> 1. Tạo tài khoản free tại [mailjet.com](https://www.mailjet.com), xác minh email.
+> 2. **Account Settings → Senders & Domains → Add a sender address**: thêm địa chỉ gửi
+>    (có thể dùng Gmail) và bấm link xác minh Mailjet gửi tới hộp thư đó.
+> 3. **Account Settings → SMTP and SEND API settings**: copy **API Key** và **Secret Key**.
+> 4. Điền lên Render:
+>
+> ```
+> SMTP_HOST=in-v3.mailjet.com
+> SMTP_PORT=588
+> EMAIL_USER=<API Key>
+> EMAIL_PASSWORD=<Secret Key>
+> MAIL_FROM=FitVision <địa chỉ đã xác minh>
+> ```
+>
+> Mailjet free cho 6.000 mail/tháng (tối đa 200/ngày). Nếu cổng `588` không kết nối được,
+> thử `2525`. Tài khoản mới có thể bị giới hạn người nhận trong lúc chờ duyệt.
+> Cách khác: nâng Render lên gói paid (từ ~$7/tháng) rồi giữ Gmail SMTP `587`.
+> Brevo cũng dùng được nhưng thường yêu cầu xác thực số điện thoại.
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary Dashboard |
 | `CLOUDINARY_API_KEY` | Cloudinary Dashboard |
 | `CLOUDINARY_API_SECRET` | Cloudinary Dashboard |
@@ -202,6 +226,8 @@ Kỳ vọng có header `access-control-allow-origin: https://<project>.vercel.ap
 | Web gọi nhầm `localhost:8000` | Thiếu `NEXT_PUBLIC_API_URL` hoặc chưa redeploy | Thêm biến rồi Redeploy |
 | PayPal redirect về `localhost:3000` | `BASE_URL`/`FRONTEND_URL` còn giá trị local | Cập nhật domain thật trên Render |
 | Webhook trả `400` | Chưa có `PAYPAL_WEBHOOK_ID`, hoặc URL/ID không khớp app | Điền đúng Webhook ID của cùng app sandbox/live |
+| Đăng ký báo `Could not send verification email` | Render free chặn outbound SMTP `25/465/587` | Dùng Mailjet `in-v3.mailjet.com:588` (mục 1.2) hoặc nâng Render paid |
+| SMTP timeout / `ETIMEDOUT` trong Render Logs | Cổng SMTP bị Render free chặn | Đổi sang cổng `588` (Mailjet) hoặc `2525` |
 | Không nhận mail | Dùng mật khẩu Gmail thường thay vì App Password | Bật 2FA, tạo App Password 16 ký tự |
 | Request đầu tiên rất chậm | Render free ngủ sau ~15 phút không dùng | Chờ cold start; có thể dùng cron ping hoặc nâng plan |
 | Ảnh upload mất sau redeploy | Ổ đĩa Render là tạm thời | Ảnh/video phải lưu Cloudinary (đã cấu hình) |
