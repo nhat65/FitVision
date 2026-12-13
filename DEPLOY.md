@@ -81,40 +81,94 @@ rồi start bằng `npm run start:prod -w @fitvision/api`.
 | `PAYPAL_SECRET` | App Secret |
 | `PAYPAL_BASE_URL` | sandbox: `https://api-m.sandbox.paypal.com`; live: `https://api-m.paypal.com` |
 | `PAYPAL_WEBHOOK_ID` | tạo ở mục 2, điền sau cũng được |
-| `EMAIL_USER` | địa chỉ gửi mail / SMTP login của nhà cung cấp |
-| `EMAIL_PASSWORD` | mật khẩu ứng dụng / SMTP key (không phải mật khẩu đăng nhập) |
-| `SMTP_HOST` | `smtp.gmail.com` (local) hoặc `in-v3.mailjet.com` (Render free) |
-| `SMTP_PORT` | `587` (Gmail, STARTTLS) hoặc **`588`** (Mailjet, Render free) |
-| `MAIL_FROM` | `FitVision <địa chỉ đã xác minh>` |
-
-> **Quan trọng — Render free chặn SMTP cổng 25/465/587** (từ 26/9/2025).
-> Vì vậy Gmail SMTP `587`/`465` sẽ timeout trên Render free dù mật khẩu đúng.
-> Cách miễn phí: dùng **Mailjet SMTP trên cổng 588** (Render không chặn cổng này),
-> đăng ký không cần số điện thoại:
->
-> 1. Tạo tài khoản free tại [mailjet.com](https://www.mailjet.com), xác minh email.
-> 2. **Account Settings → Senders & Domains → Add a sender address**: thêm địa chỉ gửi
->    (có thể dùng Gmail) và bấm link xác minh Mailjet gửi tới hộp thư đó.
-> 3. **Account Settings → SMTP and SEND API settings**: copy **API Key** và **Secret Key**.
-> 4. Điền lên Render:
->
-> ```
-> SMTP_HOST=in-v3.mailjet.com
-> SMTP_PORT=588
-> EMAIL_USER=<API Key>
-> EMAIL_PASSWORD=<Secret Key>
-> MAIL_FROM=FitVision <địa chỉ đã xác minh>
-> ```
->
-> Mailjet free cho 6.000 mail/tháng (tối đa 200/ngày). Nếu cổng `588` không kết nối được,
-> thử `2525`. Tài khoản mới có thể bị giới hạn người nhận trong lúc chờ duyệt.
-> Cách khác: nâng Render lên gói paid (từ ~$7/tháng) rồi giữ Gmail SMTP `587`.
-> Brevo cũng dùng được nhưng thường yêu cầu xác thực số điện thoại.
+| `MAIL_WEBHOOK_URL` | URL Apps Script `/exec` — **khuyến nghị cho Render free** |
+| `MAIL_WEBHOOK_SECRET` | chuỗi random, khớp `SECRET` trong Apps Script |
+| `EMAIL_USER` | chỉ dùng khi gửi SMTP; bỏ trống nếu dùng webhook |
+| `EMAIL_PASSWORD` | chỉ dùng khi gửi SMTP |
+| `SMTP_HOST` | `smtp.gmail.com` (local) hoặc `in-v3.mailjet.com` (SMTP dự phòng) |
+| `SMTP_PORT` | `587` (Gmail) hoặc `588` (Mailjet) |
+| `MAIL_FROM` | `FitVision <địa chỉ gửi>` |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary Dashboard |
 | `CLOUDINARY_API_KEY` | Cloudinary Dashboard |
 | `CLOUDINARY_API_SECRET` | Cloudinary Dashboard |
 
 `PORT` do Render tự cấp, **không** khai báo. Không thêm `/api` vào `BASE_URL`.
+
+> **Quan trọng — Render free chặn SMTP cổng 25/465/587** (từ 26/9/2025), nên Gmail
+> SMTP sẽ timeout dù mật khẩu đúng. Cách khuyến nghị: gửi qua **Google Apps Script
+> webhook** (HTTPS 443), dùng Gmail có sẵn, không cần domain/số điện thoại.
+> Khi có `MAIL_WEBHOOK_URL`, API tự bỏ qua SMTP.
+
+### 1.2.1. Gửi mail trên Render free bằng Google Apps Script
+
+1. Mở [script.google.com](https://script.google.com) → **New project**.
+2. Dán code dưới đây, đổi `SECRET` thành một chuỗi random dài (ví dụ output của
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+3. **Deploy → New deployment → Web app**:
+   - **Execute as**: `Me`
+   - **Who has access**: `Anyone`
+   - Bấm **Deploy**, cấp quyền: **Advanced → Go to … → Allow**.
+4. Copy URL kết thúc bằng `/exec`.
+5. Trên Render, đặt:
+   ```
+   MAIL_WEBHOOK_URL=https://script.google.com/macros/s/.../exec
+   MAIL_WEBHOOK_SECRET=<đúng SECRET trong script>
+   ```
+6. Save → Render redeploy → đăng ký lại. Gmail thường cho **100 người nhận/ngày**.
+
+```js
+const SECRET = 'doi_thanh_chuoi_random_dai';
+const FROM_NAME = 'FitVision';
+
+function doPost(e) {
+  try {
+    const data = JSON.parse((e.postData || {}).contents || '{}');
+    if (!data.secret || data.secret !== SECRET) {
+      return json({ ok: false, error: 'unauthorized' });
+    }
+    const to = String(data.to || '').trim();
+    const subject = String(data.subject || '').trim();
+    if (!to || !subject) return json({ ok: false, error: 'missing to/subject' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+      return json({ ok: false, error: 'invalid recipient' });
+    }
+    if (MailApp.getRemainingDailyQuota() < 1) {
+      return json({ ok: false, error: 'daily quota exceeded' });
+    }
+    MailApp.sendEmail({
+      to,
+      subject,
+      body: String(data.text || ' '),
+      htmlBody: String(data.html || ''),
+      name: FROM_NAME,
+    });
+    return json({ ok: true, remaining: MailApp.getRemainingDailyQuota() });
+  } catch (err) {
+    return json({ ok: false, error: String((err && err.message) || err) });
+  }
+}
+
+function json(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON,
+  );
+}
+```
+
+Test nhanh (thay URL và secret):
+
+```bash
+curl -L -X POST "<URL_APPS_SCRIPT>" \
+  -H "Content-Type: application/json" \
+  -d '{"secret":"<SECRET>","to":"email-cua-ban@gmail.com","subject":"Test FitVision","text":"Hello"}'
+```
+
+Kỳ vọng `{"ok":true,...}`. Nếu sửa code script, vào **Manage deployments → Edit → New version**
+để giữ nguyên URL.
+
+> Phương án dự phòng nếu không dùng Apps Script: Mailjet SMTP `in-v3.mailjet.com:588`
+> (free 6.000 mail/tháng, không cần số điện thoại), hoặc nâng Render paid rồi giữ Gmail `587`.
+> Brevo thường yêu cầu xác thực số điện thoại nên không khuyến nghị.
 
 ### 1.3. Kiểm tra API
 
@@ -226,8 +280,8 @@ Kỳ vọng có header `access-control-allow-origin: https://<project>.vercel.ap
 | Web gọi nhầm `localhost:8000` | Thiếu `NEXT_PUBLIC_API_URL` hoặc chưa redeploy | Thêm biến rồi Redeploy |
 | PayPal redirect về `localhost:3000` | `BASE_URL`/`FRONTEND_URL` còn giá trị local | Cập nhật domain thật trên Render |
 | Webhook trả `400` | Chưa có `PAYPAL_WEBHOOK_ID`, hoặc URL/ID không khớp app | Điền đúng Webhook ID của cùng app sandbox/live |
-| Đăng ký báo `Could not send verification email` | Render free chặn outbound SMTP `25/465/587` | Dùng Mailjet `in-v3.mailjet.com:588` (mục 1.2) hoặc nâng Render paid |
-| SMTP timeout / `ETIMEDOUT` trong Render Logs | Cổng SMTP bị Render free chặn | Đổi sang cổng `588` (Mailjet) hoặc `2525` |
+| Đăng ký báo `Could not send verification email` | Render free chặn outbound SMTP `25/465/587` | Dùng Google Apps Script webhook (mục 1.2.1) hoặc nâng Render paid |
+| SMTP timeout / `ETIMEDOUT` trong Render Logs | Cổng SMTP bị Render free chặn | Bật `MAIL_WEBHOOK_URL` để gửi qua HTTPS |
 | Không nhận mail | Dùng mật khẩu Gmail thường thay vì App Password | Bật 2FA, tạo App Password 16 ký tự |
 | Request đầu tiên rất chậm | Render free ngủ sau ~15 phút không dùng | Chờ cold start; có thể dùng cron ping hoặc nâng plan |
 | Ảnh upload mất sau redeploy | Ổ đĩa Render là tạm thời | Ảnh/video phải lưu Cloudinary (đã cấu hình) |

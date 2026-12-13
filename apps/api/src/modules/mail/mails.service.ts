@@ -1,6 +1,7 @@
 import { createMailerConfig } from '@/configs/nodemailer';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
@@ -11,6 +12,12 @@ export class MailsService {
   constructor(private configService: ConfigService) {}
 
   async onModuleInit() {
+    // Khi gửi qua webhook thì không cần kiểm tra SMTP (và tránh timeout lúc khởi động
+    // trên Render free, nơi cổng SMTP bị chặn).
+    if (this.configService.get<string>('MAIL_WEBHOOK_URL')?.trim()) {
+      this.logger.log('Mail delivery configured via webhook');
+      return;
+    }
     // Không chặn khởi động ứng dụng nếu SMTP tạm thời không phản hồi.
     void this.initializeTransporter();
   }
@@ -34,6 +41,70 @@ export class MailsService {
     }
   }
 
+  /**
+   * Gửi qua Google Apps Script webhook (HTTPS 443). Dùng cho Render free vì
+   * dịch vụ này chặn outbound SMTP 25/465/587. Nếu chưa cấu hình webhook thì
+   * quay lại SMTP như cũ (local hoặc Render paid).
+   */
+  private async sendViaWebhook(options: {
+    to: string;
+    subject: string;
+    text?: string;
+    html?: string;
+  }): Promise<boolean> {
+    const url = this.configService.get<string>('MAIL_WEBHOOK_URL')?.trim();
+    if (!url) return false;
+
+    const secret =
+      this.configService.get<string>('MAIL_WEBHOOK_SECRET')?.trim() ?? '';
+
+    try {
+      const response = await axios.post(
+        url,
+        {
+          secret,
+          to: options.to,
+          subject: options.subject,
+          text: options.text ?? '',
+          html: options.html ?? '',
+        },
+        {
+          timeout: 15_000,
+          headers: { 'Content-Type': 'application/json' },
+          maxRedirects: 5,
+        },
+      );
+
+      let data = response.data;
+      // Apps Script có thể trả JSON dưới dạng chuỗi (sau redirect
+      // script.googleusercontent.com), nên parse thủ công cho chắc.
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          this.logger.error(
+            `Mail webhook returned non-JSON response: ${data.slice(0, 200)}`,
+          );
+          return false;
+        }
+      }
+      if (!data || typeof data !== 'object' || data.ok !== true) {
+        this.logger.error(
+          `Mail webhook rejected the email: ${JSON.stringify(data)?.slice(0, 300)}`,
+        );
+        return false;
+      }
+
+      this.logger.log(
+        `Email sent via webhook (quota remaining: ${data.remaining ?? 'n/a'})`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error('Error sending email via webhook:', error);
+      return false;
+    }
+  }
+
   private async sendMail(options: {
     to: string;
     subject: string;
@@ -41,6 +112,10 @@ export class MailsService {
     html?: string;
     from?: string;
   }): Promise<boolean> {
+    if (this.configService.get<string>('MAIL_WEBHOOK_URL')?.trim()) {
+      return this.sendViaWebhook(options);
+    }
+
     try {
       const from =
         options.from ||

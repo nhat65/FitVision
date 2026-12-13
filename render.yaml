@@ -68,6 +68,14 @@ services:
       - key: PAYPAL_WEBHOOK_ID
         sync: false
 
+      # Render free chặn SMTP 25/465/587. Đặt webhook Google Apps Script
+      # (HTTPS 443) để gửi mail; khi có MAIL_WEBHOOK_URL thì API bỏ qua SMTP.
+      - key: MAIL_WEBHOOK_URL
+        sync: false
+      - key: MAIL_WEBHOOK_SECRET
+        sync: false
+
+      # Chỉ dùng khi gửi SMTP (local hoặc Render paid).
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASSWORD
