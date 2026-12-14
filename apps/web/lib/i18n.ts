@@ -315,6 +315,11 @@ const vi = {
   "aiCoach.mode.manual": "Không AI",
   "aiCoach.manualHint":
     "Camera đang tắt và không đếm số lần. Bạn tự đánh dấu khi hoàn thành mỗi bài.",
+  "aiCoach.leave.title": "Rời buổi tập?",
+  "aiCoach.leave.desc":
+    "Buổi tập đã chạy {time} và hoàn thành {done}/{total} bài. Nếu rời trang bây giờ, tiến độ này sẽ bị mất.",
+  "aiCoach.leave.stay": "Ở lại tập tiếp",
+  "aiCoach.leave.confirm": "Rời buổi tập",
   "aiCoach.sessionSubtitle": "Buổi tập hôm nay · Ngày {day}",
   "aiCoach.back": "Quay lại chương trình",
   "aiCoach.cameraOff": "Chế độ camera đang tắt",
@@ -1677,6 +1682,11 @@ const en: Record<keyof typeof vi, string> = {
   "aiCoach.mode.manual": "Without AI",
   "aiCoach.manualHint":
     "The camera is off and reps are not counted. Mark each exercise as done yourself.",
+  "aiCoach.leave.title": "Leave this workout?",
+  "aiCoach.leave.desc":
+    "You have trained for {time} and finished {done}/{total} exercises. If you leave now, this progress will be lost.",
+  "aiCoach.leave.stay": "Keep training",
+  "aiCoach.leave.confirm": "Leave workout",
   "aiCoach.sessionSubtitle": "Today's session · Day {day}",
   "aiCoach.back": "Back to program",
   "aiCoach.cameraOff": "Camera mode disabled",

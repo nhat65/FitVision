@@ -16,6 +16,15 @@ import { AICoachPaywall } from "./AICoachPaywall";
 import { useSubscriptionValidity } from "@/hooks/useSubscription";
 import { usePlanExercises } from "@/hooks/usePrograms";
 import { useCompleteDay } from "@/hooks/useEnrollments";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { secondsLabel } from "@/lib/workout-labels";
@@ -1091,6 +1100,12 @@ function AICoachContent() {
   const completeDayMutation = useCompleteDay();
   const isCompletingDay = completeDayMutation.isPending;
 
+  // Cảnh báo mất dữ liệu khi rời buổi tập: chỉ bật khi đã có tiến độ thật
+  // (đồng hồ đã chạy hoặc đã đánh dấu xong bài) và ngày tập chưa được lưu.
+  const hasUnsavedProgress =
+    !isCompletingDay && (workoutTime > 0 || completedExercises.size > 0);
+  const leaveGuard = useLeaveGuard({ enabled: hasUnsavedProgress });
+
   const startRestTimer = useCallback((seconds: number, onDone: () => void) => {
     restActiveRef.current = true;
     countdownActiveRef.current = true;
@@ -1132,6 +1147,8 @@ function AICoachContent() {
         totalTimeSeconds: workoutTime,
       });
 
+      // Đã lưu ngày tập xong thì không hỏi lại khi điều hướng sang trang chương trình.
+      leaveGuard.disable();
       window.location.href = workoutId ? `/workouts/${workoutId}` : "/workouts";
     } catch (err) {
       console.error("[CompleteDay]", err);
@@ -1143,6 +1160,7 @@ function AICoachContent() {
     totalCalories,
     workoutTime,
     completeDayMutation,
+    leaveGuard.disable,
   ]);
 
   // Phase badge color
@@ -1740,6 +1758,35 @@ function AICoachContent() {
           </div>
         </div>
       </main>
+
+      {/* Cảnh báo mất tiến độ khi rời buổi tập giữa chừng */}
+      <AlertDialog
+        open={leaveGuard.open}
+        onOpenChange={(next) => {
+          if (!next) leaveGuard.stay();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("aiCoach.leave.title")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("aiCoach.leave.desc", {
+                time: formatTime(workoutTime),
+                done: completedExercises.size,
+                total: programExercises.length,
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={leaveGuard.stay}>
+              {t("aiCoach.leave.stay")}
+            </Button>
+            <Button variant="destructive" onClick={leaveGuard.confirmLeave}>
+              {t("aiCoach.leave.confirm")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
