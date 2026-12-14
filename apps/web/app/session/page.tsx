@@ -703,7 +703,11 @@ function AICoachContent() {
   const workoutId = searchParams.get("workout");
   const dayParam = searchParams.get("day");
   const dayOfWeekParam = searchParams.get("dayOfWeek");
-  const noCamera = searchParams.get("mode") === "no-camera";
+  // ?mode=no-camera: mở thẳng chế độ tập không AI (dùng cho link sâu hoặc
+  // nút "tiếp tục không dùng AI" ở paywall).
+  const [manualMode, setManualMode] = useState(
+    () => searchParams.get("mode") === "no-camera",
+  );
 
   const [user, setUser] = useState<ReturnType<typeof getCurrentUser>>(null);
   const [isClientReady, setIsClientReady] = useState(false);
@@ -723,6 +727,9 @@ function AICoachContent() {
   const { data: subscription, isLoading: checkingSubscription } =
     useSubscriptionValidity(Boolean(user));
   const hasAIMonitoring = subscription?.isValid === true;
+  // Người dùng có quyền AI vẫn có thể chọn tập không AI; thiếu quyền thì
+  // luôn ở chế độ không AI (sau khi bỏ qua paywall).
+  const aiEnabled = hasAIMonitoring && !manualMode;
   const subscriptionResolved =
     Boolean(user) && !checkingSubscription && subscription !== undefined;
 
@@ -925,14 +932,14 @@ function AICoachContent() {
   // và không bao giờ gọi startDetection().
   useEffect(() => {
     if (!isClientReady || !subscriptionResolved) return;
-    if (!hasAIMonitoring) {
+    if (!aiEnabled) {
       setIsWorkoutActive(true);
     }
-  }, [isClientReady, subscriptionResolved, hasAIMonitoring]);
+  }, [isClientReady, subscriptionResolved, aiEnabled]);
 
   // Bật camera ngay khi AI Coach sẵn sàng, cleanup để nhả camera khi rời trang
   useEffect(() => {
-    if (!isClientReady || !subscriptionResolved || !hasAIMonitoring || noCamera) {
+    if (!isClientReady || !subscriptionResolved || !aiEnabled) {
       return;
     }
     void startDetection();
@@ -940,8 +947,7 @@ function AICoachContent() {
   }, [
     isClientReady,
     subscriptionResolved,
-    hasAIMonitoring,
-    noCamera,
+    aiEnabled,
     startDetection,
     stopDetection,
   ]);
@@ -965,14 +971,12 @@ function AICoachContent() {
     setIsWorkoutActive(true);
     setIsPaused(false);
 
-    if (!hasAIMonitoring) {
+    if (!aiEnabled) {
       // Manual mode — no camera, no countdown, just mark as active
       return;
     }
 
-    if (!noCamera) {
-      await startDetection();
-    }
+    await startDetection();
 
     // 5-second countdown before AI starts counting reps
     countdownActiveRef.current = true;
@@ -988,7 +992,7 @@ function AICoachContent() {
         setCountdown(count);
       }
     }, 1000);
-  }, [noCamera, hasAIMonitoring, startDetection]);
+  }, [aiEnabled, startDetection]);
 
   const handleStopWorkout = useCallback(() => {
     setIsWorkoutActive(false);
@@ -1012,6 +1016,56 @@ function AICoachContent() {
     const canvas = canvasRef.current;
     if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   }, [canvasRef]);
+
+  /**
+   * Đổi chế độ ngay trong buổi tập: có AI (camera + đếm rep) hoặc tập tay
+   * (không camera, tự đánh dấu hoàn thành). Giữ nguyên thời gian tập và
+   * danh sách bài đã hoàn thành.
+   */
+  const handleModeChange = useCallback(
+    (nextManual: boolean) => {
+      if (nextManual === manualMode) return;
+
+      setIsPaused(false);
+      setCountdown(null);
+      countdownActiveRef.current = false;
+      setRestTimer(null);
+      restActiveRef.current = false;
+      phaseRef.current = "idle";
+      setCurrentPhase("idle");
+      repCountRef.current = 0;
+      setRepCounter(createRepCounter());
+      setCompletedSets(0);
+      completedSetsRef.current = 0;
+      // Tập tay: đồng hồ chạy ngay. Có AI: chờ người dùng bấm bắt đầu.
+      setIsWorkoutActive(nextManual);
+      setManualMode(nextManual);
+
+      // Giữ chế độ trên URL để refresh không bị quay lại AI.
+      const params = new URLSearchParams(window.location.search);
+      if (nextManual) {
+        params.set("mode", "no-camera");
+      } else {
+        params.delete("mode");
+      }
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        query ? `/session?${query}` : "/session",
+      );
+
+      if (nextManual) {
+        stopDetection();
+      }
+
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    },
+    [manualMode, stopDetection, canvasRef],
+  );
 
   const handleSelectExercise = useCallback((ex: Exercise, index: number) => {
     setSelectedExercise(ex);
@@ -1074,7 +1128,7 @@ function AICoachContent() {
       await completeDayMutation.mutateAsync({
         planId: workoutId,
         dayNumber: currentDay,
-        totalCalories: hasAIMonitoring ? totalCalories : 0,
+        totalCalories: aiEnabled ? totalCalories : 0,
         totalTimeSeconds: workoutTime,
       });
 
@@ -1085,7 +1139,7 @@ function AICoachContent() {
   }, [
     workoutId,
     currentDay,
-    hasAIMonitoring,
+    aiEnabled,
     totalCalories,
     workoutTime,
     completeDayMutation,
@@ -1123,21 +1177,14 @@ function AICoachContent() {
       </div>
     );
   }
-  // Paywall
-  if (!hasAIMonitoring && !noCamera) {
+  // Paywall: chưa có quyền AI và chưa chọn tập tay.
+  if (!hasAIMonitoring && !manualMode) {
     return (
       <AICoachPaywall
         workoutId={workoutId ?? undefined}
         currentDay={currentDay}
         dayOfWeek={dayOfWeekParam ?? undefined}
-        onTrainWithoutAI={() => {
-          const params = new URLSearchParams();
-          if (workoutId) params.set("workout", workoutId);
-          params.set("day", String(currentDay));
-          if (dayOfWeekParam) params.set("dayOfWeek", dayOfWeekParam);
-          params.set("mode", "no-camera");
-          window.location.href = `/session?${params.toString()}`;
-        }}
+        onTrainWithoutAI={() => handleModeChange(true)}
       />
     );
   }
@@ -1158,20 +1205,69 @@ function AICoachContent() {
           </Link>
 
           <div className="mb-8">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                {t("aiCoach.sessionTitle")}
-              </h1>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                  {t("aiCoach.sessionTitle")}
+                </h1>
+                {aiEnabled ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary-strong">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t("aiCoach.aiBadge")}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
+                    <Dumbbell className="h-3.5 w-3.5" />
+                    {t("aiCoach.manualBadge")}
+                  </span>
+                )}
+              </div>
+
+              {/* Chọn chế độ. Chỉ hiện khi có quyền AI: người chưa mua luôn
+                  ở chế độ tập tay sau khi bỏ qua paywall. */}
               {hasAIMonitoring && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary-strong">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {t("aiCoach.aiBadge")}
-                </span>
+                <div
+                  role="group"
+                  aria-label={t("aiCoach.mode.label")}
+                  className="inline-flex rounded-lg border border-border bg-secondary p-1"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange(false)}
+                    aria-pressed={aiEnabled}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                      aiEnabled
+                        ? "bg-card text-primary-strong shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t("aiCoach.mode.ai")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange(true)}
+                    aria-pressed={!aiEnabled}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                      !aiEnabled
+                        ? "bg-card text-primary-strong shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Dumbbell className="h-3.5 w-3.5" />
+                    {t("aiCoach.mode.manual")}
+                  </button>
+                </div>
               )}
             </div>
             <p className="mt-2 text-muted-foreground">
               {t("aiCoach.sessionSubtitle", { day: currentDay })}
             </p>
+            {!aiEnabled && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("aiCoach.manualHint")}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -1179,10 +1275,10 @@ function AICoachContent() {
             {/* Main area */}
             <div className="lg:col-span-2 space-y-6">
 
-              {/* Camera feed — only shown when AI monitoring is enabled */}
-              {hasAIMonitoring && <Card className={noCamera ? undefined : "overflow-hidden bg-black py-0"}>
-                <CardContent className="p-0 relative">
-                  {hasAIMonitoring && !noCamera ? (
+              {/* Camera feed — chỉ hiện khi đang bật AI */}
+              {aiEnabled && (
+                <Card className="overflow-hidden bg-black py-0">
+                  <CardContent className="p-0 relative">
                     <>
                       {/* Video hiển thị trực tiếp; camera trước lật gương */}
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
@@ -1256,16 +1352,6 @@ function AICoachContent() {
                         </div>
                       )}
                     </>
-                  ) : (
-                    <div className="aspect-video bg-secondary flex items-center justify-center rounded-lg">
-                      <div className="text-center">
-                        <CameraOff className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground">
-                          {t("aiCoach.cameraOff")}
-                        </p>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Start countdown overlay */}
                   {countdown !== null && restTimer === null && (
@@ -1322,7 +1408,8 @@ function AICoachContent() {
                     </div>
                   )}
                 </CardContent>
-              </Card>}
+                </Card>
+              )}
 
               {/* Exercise info */}
               <Card>
@@ -1361,7 +1448,7 @@ function AICoachContent() {
                     </div>
                   )}
 
-                  {hasAIMonitoring ? (
+                  {aiEnabled ? (
                     /* ── AI MODE: live rep/set tracking ── */
                     <>
                       {/* Stats */}
@@ -1585,7 +1672,7 @@ function AICoachContent() {
                           count: completedExercises.size,
                           time: formatTime(workoutTime),
                         })}
-                        {hasAIMonitoring ? ` · ${totalCalories} cal` : ""}
+                        {aiEnabled ? ` · ${totalCalories} cal` : ""}
                       </p>
                     </div>
                     <Button
@@ -1624,7 +1711,7 @@ function AICoachContent() {
                     <span className="font-semibold font-mono">{formatTime(workoutTime)}</span>
                   </div>
                   {/* AI-only stats */}
-                  {hasAIMonitoring && (
+                  {aiEnabled && (
                     <>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">{t("aiCoach.totalReps")}</span>

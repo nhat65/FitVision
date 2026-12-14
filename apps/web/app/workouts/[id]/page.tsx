@@ -15,6 +15,7 @@ import {
   Calendar,
   CheckCircle2,
   Coffee,
+  Dumbbell,
   Lock,
   type LucideIcon,
 } from "lucide-react";
@@ -337,51 +338,62 @@ function DayCard({
     );
   }
 
+  const sessionHref = `/session?workout=${workoutId}&day=${dayWorkout.day}&dayOfWeek=${encodeURIComponent(dayWorkout.name)}`;
+
   return (
-    <Link
-      href={`/session?workout=${workoutId}&day=${dayWorkout.day}&dayOfWeek=${encodeURIComponent(dayWorkout.name)}`}
-      className="block"
-    >
-      <Card
-        className={`transition-colors duration-300 hover:border-primary/50 ${
-          isCompleted ? "border-primary/40 bg-primary/5" : ""
-        }`}
-      >
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
-                  isCompleted
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-primary/10 text-primary-strong"
-                }`}
-              >
-                {isCompleted ? (
-                  <CheckCircle2 className="h-5 w-5" />
-                ) : (
-                  dayWorkout.day
-                )}
-              </div>
-              <div>
-                <div className="font-medium">
-                  {t("workoutDetail.day", { day: dayWorkout.day })}
+    <div className="space-y-1.5">
+      <Link href={sessionHref} className="block">
+        <Card
+          className={`transition-colors duration-300 hover:border-primary/50 ${
+            isCompleted ? "border-primary/40 bg-primary/5" : ""
+          }`}
+        >
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
+                    isCompleted
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-primary/10 text-primary-strong"
+                  }`}
+                >
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-5 w-5" />
+                  ) : (
+                    dayWorkout.day
+                  )}
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  {t("workoutDetail.focus", {
-                    area: displayName,
-                    count: dayWorkout.exercises.length,
-                  })}
+                <div>
+                  <div className="font-medium">
+                    {t("workoutDetail.day", { day: dayWorkout.day })}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {t("workoutDetail.focus", {
+                      area: displayName,
+                      count: dayWorkout.exercises.length,
+                    })}
+                  </div>
                 </div>
               </div>
+              <Button size="sm" variant="ghost">
+                <Play className="h-4 w-4" />
+              </Button>
             </div>
-            <Button size="sm" variant="ghost">
-              <Play className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+          </CardContent>
+        </Card>
+      </Link>
+
+      {/* Vào buổi tập không bật camera/AI — dùng cho máy yếu hoặc không có
+          quyền AI. Trang session tự chuyển sang chế độ đánh dấu thủ công. */}
+      <Link
+        href={`${sessionHref}&mode=no-camera`}
+        className="inline-flex items-center gap-1.5 px-2 text-xs text-muted-foreground transition-colors hover:text-primary-strong"
+      >
+        <Dumbbell className="h-3.5 w-3.5" />
+        {t("workoutDetail.trainWithoutAI")}
+      </Link>
+    </div>
   );
 }
 
