@@ -29,6 +29,13 @@ import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { secondsLabel } from "@/lib/workout-labels";
 import {
+  playExerciseComplete,
+  playRepTick,
+  playRestEnd,
+  playSetComplete,
+  unlockWorkoutAudio,
+} from "@/lib/workout-sounds";
+import {
   Play,
   Pause,
   ArrowLeft,
@@ -251,23 +258,6 @@ function combineAngles(
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-// Phát âm thanh "beep" ngắn bằng Web Audio API — không cần file âm thanh ngoài
-function playRepSound() {
-  try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    const oscillator = ctx.createOscillator();
-    const gainNode   = ctx.createGain();
-    oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
-    oscillator.type      = "sine";
-    oscillator.frequency.setValueAtTime(880, ctx.currentTime);          // A5
-    gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.15);
-  } catch (_) { /* ignore nếu browser block */ }
-}
-
 function calcAngle(a: Landmark, b: Landmark, c: Landmark): number {
   if (!a || !b || !c) return 0;
   const ab = [a.x - b.x, a.y - b.y];
@@ -893,7 +883,6 @@ function AICoachContent() {
         if (avg > cfg.downThreshold) {
           phaseRef.current = "down";
           setCurrentPhase("down");
-          playRepSound();
 
           const newCount = repCountRef.current + 1;
           repCountRef.current = newCount;
@@ -901,12 +890,18 @@ function AICoachContent() {
 
           const tReps = selectedExerciseRef.current?.reps as number | undefined;
           const tSets = selectedExerciseRef.current?.sets as number | undefined;
-          if (tReps && newCount >= tReps) {
+          const isLastRepOfSet = Boolean(tReps) && newCount >= (tReps as number);
+
+          // Rep cuối set có âm riêng; rep thường chỉ một tiếng tick.
+          if (!isLastRepOfSet) {
+            playRepTick();
+          } else {
             const newSets = completedSetsRef.current + 1;
             completedSetsRef.current = newSets;
             setCompletedSets(newSets);
             if (!tSets || newSets < tSets) {
-              // Còn hiệp — nghỉ rồi reset số lần
+              // Còn hiệp — báo hết set rồi nghỉ, reset số lần.
+              playSetComplete();
               const rest =
                 (selectedExerciseRef.current?.restTime as number | undefined) ??
                 0;
@@ -920,6 +915,9 @@ function AICoachContent() {
                 repCountRef.current = 0;
                 setRepCounter(createRepCounter());
               }
+            } else {
+              // Set cuối của bài — fanfare hoàn thành.
+              playExerciseComplete();
             }
           }
           setTotalCalories((prev) => prev + 5);
@@ -971,6 +969,8 @@ function AICoachContent() {
   }, [isWorkoutActive, isPaused]);
 
   const handleStartWorkout = useCallback(async () => {
+    // Mở khoá Web Audio ngay trong cú click (Safari/iOS yêu cầu user gesture).
+    unlockWorkoutAudio();
     phaseRef.current = "idle";
     setCurrentPhase("idle");
     setCompletedSets(0);
@@ -1119,6 +1119,7 @@ function AICoachContent() {
         countdownActiveRef.current = false;
         setRestTimer(null);
         phaseRef.current = "idle";
+        playRestEnd();
         onDone();
       } else {
         setRestTimer(remaining);
