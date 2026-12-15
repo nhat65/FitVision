@@ -8,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Account } from '@/entities/account.entity';
+import { syncKnowledge } from '@/common/knowledge-sync';
 import { Enrollment } from '@/entities/enrollment.entity';
 import { Exercise } from '@/entities/exercise.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
@@ -151,7 +152,7 @@ export class ProgramsService {
       await this.assertAccountExists(accountId);
       await this.assertExercisesExist(dto);
 
-      return await this.dataSource.transaction(async (manager) => {
+      const result = await this.dataSource.transaction(async (manager) => {
         const plan = await manager.save(
           WorkoutPlan,
           manager.create(WorkoutPlan, {
@@ -195,6 +196,11 @@ export class ProgramsService {
           data: { id: plan.id },
         };
       });
+
+      if (result.data.id) {
+        syncKnowledge('upsert', 'program', result.data.id);
+      }
+      return result;
     } catch (error) {
       this.logger.error(`Create program error: ${error.message}`, error.stack);
       if (
@@ -220,7 +226,7 @@ export class ProgramsService {
 
       await this.assertExercisesExist(dto);
 
-      return await this.dataSource.transaction(async (manager) => {
+      const result = await this.dataSource.transaction(async (manager) => {
         await manager.update(WorkoutPlan, id, {
           name: dto.name,
           description: dto.description,
@@ -265,6 +271,9 @@ export class ProgramsService {
           data: { id },
         };
       });
+
+      syncKnowledge('upsert', 'program', id);
+      return result;
     } catch (error) {
       this.logger.error(`Update program error: ${error.message}`, error.stack);
       if (
@@ -288,6 +297,7 @@ export class ProgramsService {
       plan.price = dto.price;
       plan.aiMonitoringFee = dto.aiMonitoringFee;
       await this.workoutPlanRepository.save(plan);
+      syncKnowledge('upsert', 'program', id);
 
       return {
         status: true,
@@ -326,6 +336,7 @@ export class ProgramsService {
         await manager.delete(WorkoutPlan, { id });
       });
 
+      syncKnowledge('delete', 'program', id);
       return { status: true, message: 'Delete program successfully' };
     } catch (error) {
       this.logger.error(`Delete program error: ${error.message}`, error.stack);

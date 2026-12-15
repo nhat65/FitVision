@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { Account } from '@/entities/account.entity';
 import { Exercise } from '@/entities/exercise.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
+import { syncKnowledge } from '@/common/knowledge-sync';
 import { ExerciseDto } from './dto/exercise.dto';
 
 @Injectable()
@@ -96,6 +97,7 @@ export class ExercisesService {
         createdBy: accountId,
       });
       const saved = await this.exerciseRepository.save(exercise);
+      syncKnowledge('upsert', 'exercise', saved.id);
 
       return {
         status: true,
@@ -135,6 +137,7 @@ export class ExercisesService {
         videoUrl: dto.videoUrl ?? this.resolveVideoUrl(file) ?? existing.videoUrl,
         updatedBy: accountId,
       });
+      syncKnowledge('upsert', 'exercise', saved.id);
 
       return {
         status: true,
@@ -171,6 +174,7 @@ export class ExercisesService {
       }
 
       await this.exerciseRepository.remove(existing);
+      syncKnowledge('delete', 'exercise', id);
 
       return {
         status: true,

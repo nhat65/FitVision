@@ -170,6 +170,24 @@ Kỳ vọng `{"ok":true,...}`. Nếu sửa code script, vào **Manage deployment
 > (free 6.000 mail/tháng, không cần số điện thoại), hoặc nâng Render paid rồi giữ Gmail `587`.
 > Brevo thường yêu cầu xác thực số điện thoại nên không khuyến nghị.
 
+### 1.2.2. Đồng bộ kho tri thức RAG sang n8n (tuỳ chọn)
+
+Khi admin thêm/sửa/xoá bài tập hoặc chương trình, API gọi webhook n8n để embed
+nội dung vào Neon (`fitvision_documents`, pgvector) cho chatbot RAG.
+
+```env
+# n8n chạy local cùng máy
+N8N_KNOWLEDGE_WEBHOOK_URL=http://localhost:5678/webhook/fitvision-knowledge
+N8N_KNOWLEDGE_TOKEN=<token Header Auth của workflow>
+```
+
+- Để trống cả hai biến thì API bỏ qua bước đồng bộ, không ảnh hưởng chức năng khác.
+- Render **không** gọi được `localhost` của máy bạn: muốn production đồng bộ, mở
+  tunnel cho n8n (`cloudflared tunnel --url http://localhost:5678`) rồi dùng URL
+  `https://<random>.trycloudflare.com/webhook/fitvision-knowledge`.
+- Tạo bảng: chạy `n8n/fitvision-vector-setup.sql` trên Neon (một lần).
+- Chi tiết workflow, hợp đồng webhook, cách import: `n8n/README.md`.
+
 ### 1.3. Kiểm tra API
 
 ```bash

@@ -93,3 +93,10 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+
+      # Đồng bộ kho tri thức RAG sang n8n. Để trống nếu n8n chỉ chạy local
+      # (Render không gọi được localhost của máy bạn).
+      - key: N8N_KNOWLEDGE_WEBHOOK_URL
+        sync: false
+      - key: N8N_KNOWLEDGE_TOKEN
+        sync: false

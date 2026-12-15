@@ -1,0 +1,479 @@
+{
+  "name": "FitVision Knowledge Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fitvision-knowledge",
+        "responseMode": "onReceived",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        -80
+      ],
+      "id": "36765c9f-600b-41a8-803b-6fef9a3c3df4",
+      "name": "Webhook FitVision",
+      "webhookId": "68694eab-c694-4b4c-b229-16263f8800e8",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6bXrwNrYrLRQYrQN",
+          "name": "FitVision Webhook Token"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        140
+      ],
+      "id": "5249fb8b-9363-42f1-9a87-c597de08d8ee",
+      "name": "Chạy tay toàn bộ"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Chuẩn hoá payload từ webhook của NestJS hoặc từ lần chạy tay.\n// Webhook: { \"action\": \"upsert\" | \"delete\", \"type\": \"exercise\" | \"program\" | \"all\", \"id\": \"<uuid>\" }\n// Chạy tay (không có body): đồng bộ toàn bộ bài tập + chương trình.\n\nconst input = $input.first().json ?? {};\nconst body = input.body && typeof input.body === 'object' ? input.body : input;\n\nconst action =\n  String(body.action ?? 'upsert').toLowerCase() === 'delete' ? 'delete' : 'upsert';\nconst rawType = String(body.type ?? 'all').toLowerCase();\nconst type = ['exercise', 'program', 'all'].includes(rawType) ? rawType : 'all';\nconst id = typeof body.id === 'string' ? body.id.trim() : '';\n\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif ((action === 'delete' || type !== 'all') && !UUID.test(id)) {\n  throw new Error(\n    'Payload không hợp lệ: cần \"id\" là UUID khi action=delete hoặc type cụ thể',\n  );\n}\n\nconst exerciseSql = `SELECT json_build_object(\n  'type', 'exercise',\n  'id', e.id::text,\n  'name', e.name,\n  'muscle_group', e.muscle_group,\n  'difficulty', e.difficulty,\n  'description', e.description,\n  'instructions', e.instructions,\n  'video_url', e.video_url,\n  'programs', COALESCE(pn.names, '[]'::json)\n) AS doc\nFROM exercises e\nLEFT JOIN (\n  SELECT pe.exercise_id, json_agg(DISTINCT p.name) AS names\n  FROM plan_exercises pe\n  JOIN workout_plans p ON p.id = pe.plan_id\n  GROUP BY pe.exercise_id\n) pn ON pn.exercise_id = e.id`;\n\nconst programSql = `SELECT json_build_object(\n  'type', 'program',\n  'id', p.id::text,\n  'name', p.name,\n  'description', p.description,\n  'difficulty', p.difficulty,\n  'goals', p.goals,\n  'duration_weeks', p.duration_weeks,\n  'sessions_per_week', p.sessions_per_week,\n  'duration_per_session', p.duration_per_session,\n  'calories_per_session', p.calories_per_session,\n  'is_premium', p.is_premium,\n  'price', p.price,\n  'exercises', COALESCE((\n    SELECT json_agg(json_build_object(\n      'day', pe.day_of_week,\n      'exercise', e.name,\n      'muscle_group', e.muscle_group,\n      'sets', pe.sets,\n      'reps', pe.reps,\n      'rest_time', pe.rest_time\n    ) ORDER BY pe.day_of_week, pe.sort_order)\n    FROM plan_exercises pe\n    JOIN exercises e ON e.id = pe.exercise_id\n    WHERE pe.plan_id = p.id\n  ), '[]'::json)\n) AS doc\nFROM workout_plans p`;\n\nlet query = '';\nif (action === 'upsert') {\n  if (type === 'exercise') query = `${exerciseSql}\\nWHERE e.id = '${id}'`;\n  else if (type === 'program') query = `${programSql}\\nWHERE p.id = '${id}'`;\n  else query = `${exerciseSql}\\nUNION ALL\\n${programSql}`;\n}\n\nreturn [{ json: { action, type, id, query } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -20,
+        20
+      ],
+      "id": "48e20372-3978-40c3-a177-0daf68c57768",
+      "name": "Chuẩn hoá yêu cầu"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5c620a85-6c29-4eda-9087-95c6e71d52f5",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "upsert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "adf5b77f-6c5e-440e-9ff3-aaa1dc76e8a7",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        200,
+        20
+      ],
+      "id": "c088099b-612f-4ebb-a4d6-2b1ade6b92f9",
+      "name": "Phân nhánh"
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "={{ $json.query }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        440,
+        -80
+      ],
+      "id": "5a12ac12-41c3-49e2-9cd3-37a1bc99c6c9",
+      "name": "Đọc dữ liệu FitVision",
+      "credentials": {
+        "postgres": {
+          "id": "JHy2aqC0RSvUI3O0",
+          "name": "FitVision Neon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Biến dòng dữ liệu FitVision thành tài liệu tiếng Việt để embed.\n// Mỗi bài tập / chương trình = 1 tài liệu, metadata giữ id để xoá & lọc.\n\nconst DIFFICULTY = {\n  beginner: 'Người mới',\n  intermediate: 'Trung cấp',\n  advanced: 'Nâng cao',\n};\nconst DAYS = {\n  monday: 'Thứ 2',\n  tuesday: 'Thứ 3',\n  wednesday: 'Thứ 4',\n  thursday: 'Thứ 5',\n  friday: 'Thứ 6',\n  saturday: 'Thứ 7',\n  sunday: 'Chủ nhật',\n};\n\nconst text = (value) =>\n  value === null || value === undefined ? '' : String(value).trim();\nconst difficultyLabel = (value) =>\n  DIFFICULTY[text(value).toLowerCase()] || text(value);\nconst dayLabel = (value) => DAYS[text(value).toLowerCase()] || text(value);\n\nfunction exerciseContent(doc) {\n  return [\n    `Bài tập: ${text(doc.name)}`,\n    doc.muscle_group ? `Nhóm cơ: ${text(doc.muscle_group)}` : '',\n    doc.difficulty ? `Độ khó: ${difficultyLabel(doc.difficulty)}` : '',\n    doc.description ? `Mô tả: ${text(doc.description)}` : '',\n    doc.instructions ? `Cách thực hiện: ${text(doc.instructions)}` : '',\n    Array.isArray(doc.programs) && doc.programs.length\n      ? `Có trong chương trình: ${doc.programs.map(text).filter(Boolean).join(', ')}`\n      : '',\n  ]\n    .filter(Boolean)\n    .join('\\n');\n}\n\nfunction programContent(doc) {\n  const goals = Array.isArray(doc.goals)\n    ? doc.goals.map(text).filter(Boolean)\n    : [];\n  const duration = [\n    doc.duration_weeks ? `${doc.duration_weeks} tuần` : '',\n    doc.sessions_per_week ? `${doc.sessions_per_week} buổi/tuần` : '',\n    doc.duration_per_session ? `~${text(doc.duration_per_session)}/buổi` : '',\n    doc.calories_per_session ? `${doc.calories_per_session} calo/buổi` : '',\n  ]\n    .filter(Boolean)\n    .join(' · ');\n\n  const lines = [\n    `Chương trình tập luyện: ${text(doc.name)}`,\n    goals.length ? `Mục tiêu: ${goals.join(', ')}` : '',\n    doc.difficulty ? `Độ khó: ${difficultyLabel(doc.difficulty)}` : '',\n    duration ? `Thời lượng: ${duration}` : '',\n    `Gói: ${doc.is_premium ? 'Premium' : 'Miễn phí'}`,\n    doc.description ? `Mô tả: ${text(doc.description)}` : '',\n  ];\n\n  const rows = Array.isArray(doc.exercises) ? doc.exercises : [];\n  if (rows.length) {\n    lines.push('Lịch tập chi tiết:');\n    for (const row of rows) {\n      const detail = [\n        text(row.exercise),\n        row.muscle_group ? `(${text(row.muscle_group)})` : '',\n        row.sets ? `${row.sets} hiệp` : '',\n        row.reps ? `x ${row.reps} lần` : '',\n        row.rest_time ? `nghỉ ${row.rest_time} giây` : '',\n      ]\n        .filter(Boolean)\n        .join(' ');\n      lines.push(`- ${dayLabel(row.day)}: ${detail}`);\n    }\n  }\n\n  return lines.filter(Boolean).join('\\n');\n}\n\nconst docs = [];\nfor (const item of $input.all()) {\n  const doc = item.json.doc;\n  if (!doc || !doc.type) continue;\n\n  const isExercise = doc.type === 'exercise';\n  const content = isExercise ? exerciseContent(doc) : programContent(doc);\n  if (!content) continue;\n\n  docs.push({\n    json: {\n      content,\n      metadata: {\n        id: text(doc.id),\n        type: doc.type,\n        name: text(doc.name),\n        muscle_group: isExercise ? text(doc.muscle_group) : '',\n        difficulty: text(doc.difficulty),\n        source: 'fitvision',\n      },\n    },\n  });\n}\n\nreturn docs;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -80
+      ],
+      "id": "3b13a114-55de-4528-8b52-1336fd61ac9c",
+      "name": "Xây tài liệu"
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "WITH removed AS (\n  DELETE FROM fitvision_documents\n  WHERE metadata->>'id' = $1 AND metadata->>'type' = $2\n  RETURNING 1\n)\nSELECT count(*)::int AS removed FROM removed",
+        "options": {
+          "queryReplacement": "={{ [$json.metadata.id, $json.metadata.type] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        900,
+        -80
+      ],
+      "id": "c6b8ba0b-4c8b-4ec7-9888-72ab1e230a69",
+      "name": "Xoá vector cũ",
+      "credentials": {
+        "postgres": {
+          "id": "JHy2aqC0RSvUI3O0",
+          "name": "FitVision Neon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Xoá xong mới insert: lấy lại đúng các tài liệu đã dựng ở node \"Xây tài liệu\".\nreturn $('Xây tài liệu')\n  .all()\n  .map((item) => ({ json: item.json }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -80
+      ],
+      "id": "049937e1-00f3-4eca-b247-b0ca8307e047",
+      "name": "Khôi phục tài liệu"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "fitvision_documents",
+        "embeddingBatchSize": 50,
+        "options": {
+          "columnNames": {
+            "values": {
+              "idColumnName": "id",
+              "vectorColumnName": "embedding",
+              "contentColumnName": "text",
+              "metadataColumnName": "metadata"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        1340,
+        -80
+      ],
+      "id": "024d70c5-90cd-400e-8a5e-78dce43d14b4",
+      "name": "Lưu vector (PGVector)",
+      "credentials": {
+        "postgres": {
+          "id": "JHy2aqC0RSvUI3O0",
+          "name": "FitVision Neon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $input.item.json.content }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "id",
+                "value": "={{ $input.item.json.metadata.id }}"
+              },
+              {
+                "name": "type",
+                "value": "={{ $input.item.json.metadata.type }}"
+              },
+              {
+                "name": "name",
+                "value": "={{ $input.item.json.metadata.name }}"
+              },
+              {
+                "name": "muscle_group",
+                "value": "={{ $input.item.json.metadata.muscle_group }}"
+              },
+              {
+                "name": "difficulty",
+                "value": "={{ $input.item.json.metadata.difficulty }}"
+              },
+              {
+                "name": "source",
+                "value": "={{ $input.item.json.metadata.source }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        160
+      ],
+      "id": "e3ce8ee2-a485-4a6a-bc19-0167fae55e6c",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        160
+      ],
+      "id": "285991e1-6c44-408d-98f2-c9e7e3dafdcf",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "k10JLyvhxxOmqNYr",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nhánh xoá chỉ cần id + type; bản ghi có thể đã bị xoá khỏi DB nên không đọc lại.\nreturn [\n  {\n    json: {\n      id: $input.first().json.id,\n      type: $input.first().json.type,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        140
+      ],
+      "id": "fe755b6d-726c-4ffa-8cfa-0df9016148a3",
+      "name": "Chuẩn bị xoá"
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "DELETE FROM fitvision_documents\nWHERE metadata->>'id' = $1 AND metadata->>'type' = $2\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [$json.id, $json.type] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        660,
+        140
+      ],
+      "id": "c191d1c2-d1d8-438a-8477-fc92e22fbd13",
+      "name": "Xoá vector theo id",
+      "credentials": {
+        "postgres": {
+          "id": "JHy2aqC0RSvUI3O0",
+          "name": "FitVision Neon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkSize": 4000,
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "faf9cccb-bb82-43eb-991d-58643c646520",
+      "name": "Text Splitter"
+    }
+  ],
+  "connections": {
+    "Webhook FitVision": {
+      "main": [
+        [
+          {
+            "node": "Chuẩn hoá yêu cầu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chạy tay toàn bộ": {
+      "main": [
+        [
+          {
+            "node": "Chuẩn hoá yêu cầu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuẩn hoá yêu cầu": {
+      "main": [
+        [
+          {
+            "node": "Phân nhánh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phân nhánh": {
+      "main": [
+        [
+          {
+            "node": "Đọc dữ liệu FitVision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chuẩn bị xoá",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc dữ liệu FitVision": {
+      "main": [
+        [
+          {
+            "node": "Xây tài liệu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xây tài liệu": {
+      "main": [
+        [
+          {
+            "node": "Xoá vector cũ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Xoá vector cũ": {
+      "main": [
+        [
+          {
+            "node": "Khôi phục tài liệu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Khôi phục tài liệu": {
+      "main": [
+        [
+          {
+            "node": "Lưu vector (PGVector)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuẩn bị xoá": {
+      "main": [
+        [
+          {
+            "node": "Xoá vector theo id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Lưu vector (PGVector)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Lưu vector (PGVector)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null
+}
