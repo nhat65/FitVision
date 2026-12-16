@@ -326,6 +326,8 @@ const vi = {
   "aiCoach.cameraStarting": "Đang bật camera...",
   "aiCoach.cameraRetry": "Thử lại",
   "aiCoach.switchCamera": "Đổi camera",
+  "aiCoach.fullscreenEnter": "Toàn màn hình",
+  "aiCoach.fullscreenExit": "Thoát toàn màn hình",
   "aiCoach.cameraError.insecure":
     "Camera chỉ hoạt động trên HTTPS hoặc localhost. Hãy mở trang bằng http://localhost:3000.",
   "aiCoach.cameraError.permission":
@@ -1693,6 +1695,8 @@ const en: Record<keyof typeof vi, string> = {
   "aiCoach.cameraStarting": "Starting camera...",
   "aiCoach.cameraRetry": "Retry",
   "aiCoach.switchCamera": "Switch camera",
+  "aiCoach.fullscreenEnter": "Full screen",
+  "aiCoach.fullscreenExit": "Exit full screen",
   "aiCoach.cameraError.insecure":
     "Camera only works on HTTPS or localhost. Please open the app at http://localhost:3000.",
   "aiCoach.cameraError.permission":

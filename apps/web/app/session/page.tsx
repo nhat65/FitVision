@@ -48,6 +48,8 @@ import {
   Loader2,
   Sparkles,
   SwitchCamera,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -775,6 +777,12 @@ function AICoachContent() {
   const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
   const [restTimer, setRestTimer] = useState<number | null>(null); // rest countdown between sets
 
+  // Toàn màn hình cho khung hình tập AI: ưu tiên Fullscreen API (Android
+  // Chrome, desktop), tự lùi về lớp phủ CSS cho iOS Safari (không hỗ trợ
+  // requestFullscreen trên <div>).
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+
   // Phase tracking
   const phaseRef = useRef<"idle" | "up" | "down">("idle");
   const [currentPhase, setCurrentPhase] = useState<"idle" | "up" | "down">("idle");
@@ -1076,6 +1084,70 @@ function AICoachContent() {
     [manualMode, stopDetection, canvasRef],
   );
 
+  const exitFullscreen = useCallback(() => {
+    setIsFullscreen(false);
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
+      }
+    } catch {
+      // Trình duyệt đã tự thoát fullscreen.
+    }
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    if (isFullscreen) {
+      exitFullscreen();
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage) return;
+    // Bật lớp phủ CSS ngay để iOS Safari vẫn có trải nghiệm toàn màn hình
+    // dù requestFullscreen không tồn tại hoặc bị từ chối.
+    setIsFullscreen(true);
+    try {
+      await stage.requestFullscreen?.();
+    } catch {
+      // Giữ lớp phủ CSS.
+    }
+  }, [isFullscreen, exitFullscreen]);
+
+  // Người dùng thoát fullscreen bằng ESC/vuốt cạnh → tắt lớp phủ CSS theo.
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) setIsFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange,
+      );
+    };
+  }, []);
+
+  // Khoá cuộn trang khi phủ toàn màn hình; ESC thoát cho trường hợp chỉ dùng CSS.
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") exitFullscreen();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isFullscreen, exitFullscreen]);
+
+  // Chuyển sang chế độ tập tay: khung hình AI bị gỡ nên phải thoát fullscreen.
+  useEffect(() => {
+    if (!aiEnabled && isFullscreen) exitFullscreen();
+  }, [aiEnabled, isFullscreen, exitFullscreen]);
+
   const handleSelectExercise = useCallback((ex: Exercise, index: number) => {
     setSelectedExercise(ex);
     setCurrentExerciseIndex(index);
@@ -1210,7 +1282,9 @@ function AICoachContent() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header />
+      {/* Ẩn header khi phủ toàn màn hình để khung hình chiếm trọn màn hình
+          (header z-50 sẽ đè lên lớp phủ z-45). */}
+      {!isFullscreen && <Header />}
       <main className="flex-1 pt-24 pb-16">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
 
@@ -1297,13 +1371,26 @@ function AICoachContent() {
               {/* Camera feed — chỉ hiện khi đang bật AI */}
               {aiEnabled && (
                 <Card className="overflow-hidden bg-black py-0">
-                  <CardContent className="p-0 relative">
+                  <CardContent
+                    ref={stageRef}
+                    className={`relative p-0 ${
+                      isFullscreen
+                        ? "fixed inset-0 z-[45] flex h-[100dvh] w-full flex-col justify-center bg-black"
+                        : ""
+                    }`}
+                  >
                     <>
                       {/* Video hiển thị trực tiếp; camera trước lật gương */}
-                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
+                      <div
+                        className={`relative w-full overflow-hidden bg-black ${
+                          isFullscreen ? "flex-1" : "aspect-[4/3]"
+                        }`}
+                      >
                         <video
                           ref={videoRef}
-                          className="absolute inset-0 h-full w-full object-cover"
+                          className={`absolute inset-0 h-full w-full ${
+                            isFullscreen ? "object-contain" : "object-cover"
+                          }`}
                           style={
                             facingMode === "user"
                               ? { transform: "scaleX(-1)" }
@@ -1347,16 +1434,108 @@ function AICoachContent() {
                           </div>
                         )}
 
-                        {isDetecting && !cameraError && canSwitchCamera && (
+                        {/* Nút trên khung hình: toàn màn hình + đổi camera */}
+                        <div className="absolute bottom-3 left-3 flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => void switchCamera()}
-                            aria-label={t("aiCoach.switchCamera")}
-                            title={t("aiCoach.switchCamera")}
-                            className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/25 transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                            onClick={() => void toggleFullscreen()}
+                            aria-label={t(
+                              isFullscreen
+                                ? "aiCoach.fullscreenExit"
+                                : "aiCoach.fullscreenEnter",
+                            )}
+                            title={t(
+                              isFullscreen
+                                ? "aiCoach.fullscreenExit"
+                                : "aiCoach.fullscreenEnter",
+                            )}
+                            aria-pressed={isFullscreen}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/25 transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                           >
-                            <SwitchCamera className="h-5 w-5" aria-hidden="true" />
+                            {isFullscreen ? (
+                              <Minimize className="h-5 w-5" aria-hidden="true" />
+                            ) : (
+                              <Maximize className="h-5 w-5" aria-hidden="true" />
+                            )}
                           </button>
+
+                          {isDetecting && !cameraError && canSwitchCamera && (
+                            <button
+                              type="button"
+                              onClick={() => void switchCamera()}
+                              aria-label={t("aiCoach.switchCamera")}
+                              title={t("aiCoach.switchCamera")}
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/25 transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                            >
+                              <SwitchCamera
+                                className="h-5 w-5"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Toàn màn hình: giữ nút bắt đầu/tạm dừng/kết thúc
+                            ngay trên khung hình để không phải thoát ra. */}
+                        {isFullscreen && !cameraError && (
+                          <div className="absolute inset-x-0 bottom-20 flex justify-center gap-2 px-4">
+                            {!isWorkoutActive ? (
+                              <Button
+                                onClick={() => void handleStartWorkout()}
+                                disabled={isStarting}
+                              >
+                                <Play className="mr-2 h-4 w-4" />
+                                {t("aiCoach.startExercise")}
+                              </Button>
+                            ) : (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => setIsPaused(!isPaused)}
+                                >
+                                  {isPaused ? (
+                                    <>
+                                      <Play className="mr-2 h-4 w-4" />
+                                      {t("aiCoach.resume")}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Pause className="mr-2 h-4 w-4" />
+                                      {t("aiCoach.pause")}
+                                    </>
+                                  )}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={handleStopWorkout}
+                                  disabled={!allSetsDone}
+                                  className={
+                                    allSetsDone
+                                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                      : "cursor-not-allowed opacity-50"
+                                  }
+                                  title={
+                                    !allSetsDone
+                                      ? targetSets
+                                        ? t("aiCoach.completeSetsFirst", {
+                                            sets: targetSets - completedSets,
+                                          })
+                                        : t("aiCoach.completeAllSetsFirst")
+                                      : ""
+                                  }
+                                >
+                                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                                  {targetSets
+                                    ? t("aiCoach.finishWithSets", {
+                                        done: completedSets,
+                                        total: targetSets,
+                                      })
+                                    : t("aiCoach.finish")}
+                                </Button>
+                              </>
+                            )}
+                          </div>
                         )}
                       </div>                      {/* Phase badge overlay */}
                       {isDetecting && (
