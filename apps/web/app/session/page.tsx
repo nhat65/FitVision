@@ -1476,66 +1476,98 @@ function AICoachContent() {
                           )}
                         </div>
 
-                        {/* Toàn màn hình: giữ nút bắt đầu/tạm dừng/kết thúc
-                            ngay trên khung hình để không phải thoát ra. */}
+                        {/* Toàn màn hình: HUD rep/set gọn + nút bắt đầu/tạm dừng/
+                            kết thúc ngay trên khung hình để không phải thoát ra. */}
                         {isFullscreen && !cameraError && (
-                          <div className="absolute inset-x-0 bottom-20 flex justify-center gap-2 px-4">
-                            {!isWorkoutActive ? (
-                              <Button
-                                onClick={() => void handleStartWorkout()}
-                                disabled={isStarting}
-                              >
-                                <Play className="mr-2 h-4 w-4" />
-                                {t("aiCoach.startExercise")}
-                              </Button>
-                            ) : (
-                              <>
+                          <div className="absolute inset-x-0 bottom-16 flex flex-col items-center gap-2 px-4">
+                            {/* Rep/set dạng viên thuốc, chỉ số đậm + nhãn nhỏ */}
+                            <div className="pointer-events-none flex items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 ring-1 ring-white/20">
+                              <span className="font-mono text-base font-bold leading-none text-gold">
+                                {currentReps}
+                                {targetReps ? (
+                                  <span className="text-xs font-medium text-white/70">
+                                    /{targetReps}
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="text-xs font-medium uppercase tracking-wide text-white/70">
+                                {t("aiCoach.repShort")}
+                              </span>
+                              <span
+                                className="h-3.5 w-px bg-white/25"
+                                aria-hidden="true"
+                              />
+                              <span className="font-mono text-base font-bold leading-none text-white">
+                                {completedSets}
+                                {targetSets ? (
+                                  <span className="text-xs font-medium text-white/70">
+                                    /{targetSets}
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="text-xs font-medium uppercase tracking-wide text-white/70">
+                                {t("aiCoach.setShort")}
+                              </span>
+                            </div>
+
+                            <div className="flex justify-center gap-2">
+                              {!isWorkoutActive ? (
                                 <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  onClick={() => setIsPaused(!isPaused)}
+                                  onClick={() => void handleStartWorkout()}
+                                  disabled={isStarting}
                                 >
-                                  {isPaused ? (
-                                    <>
-                                      <Play className="mr-2 h-4 w-4" />
-                                      {t("aiCoach.resume")}
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Pause className="mr-2 h-4 w-4" />
-                                      {t("aiCoach.pause")}
-                                    </>
-                                  )}
+                                  <Play className="mr-2 h-4 w-4" />
+                                  {t("aiCoach.startExercise")}
                                 </Button>
-                                <Button
-                                  size="sm"
-                                  onClick={handleStopWorkout}
-                                  disabled={!allSetsDone}
-                                  className={
-                                    allSetsDone
-                                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                                      : "cursor-not-allowed opacity-50"
-                                  }
-                                  title={
-                                    !allSetsDone
-                                      ? targetSets
-                                        ? t("aiCoach.completeSetsFirst", {
-                                            sets: targetSets - completedSets,
-                                          })
-                                        : t("aiCoach.completeAllSetsFirst")
-                                      : ""
-                                  }
-                                >
-                                  <CheckCircle2 className="mr-2 h-4 w-4" />
-                                  {targetSets
-                                    ? t("aiCoach.finishWithSets", {
-                                        done: completedSets,
-                                        total: targetSets,
-                                      })
-                                    : t("aiCoach.finish")}
-                                </Button>
-                              </>
-                            )}
+                              ) : (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => setIsPaused(!isPaused)}
+                                  >
+                                    {isPaused ? (
+                                      <>
+                                        <Play className="mr-2 h-4 w-4" />
+                                        {t("aiCoach.resume")}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Pause className="mr-2 h-4 w-4" />
+                                        {t("aiCoach.pause")}
+                                      </>
+                                    )}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    onClick={handleStopWorkout}
+                                    disabled={!allSetsDone}
+                                    className={
+                                      allSetsDone
+                                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                        : "cursor-not-allowed opacity-50"
+                                    }
+                                    title={
+                                      !allSetsDone
+                                        ? targetSets
+                                          ? t("aiCoach.completeSetsFirst", {
+                                              sets: targetSets - completedSets,
+                                            })
+                                          : t("aiCoach.completeAllSetsFirst")
+                                        : ""
+                                    }
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                                    {targetSets
+                                      ? t("aiCoach.finishWithSets", {
+                                          done: completedSets,
+                                          total: targetSets,
+                                        })
+                                      : t("aiCoach.finish")}
+                                  </Button>
+                                </>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>                      {/* Phase badge overlay */}
