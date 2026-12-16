@@ -182,11 +182,41 @@ N8N_KNOWLEDGE_TOKEN=<token Header Auth của workflow>
 ```
 
 - Để trống cả hai biến thì API bỏ qua bước đồng bộ, không ảnh hưởng chức năng khác.
-- Render **không** gọi được `localhost` của máy bạn: muốn production đồng bộ, mở
-  tunnel cho n8n (`cloudflared tunnel --url http://localhost:5678`) rồi dùng URL
-  `https://<random>.trycloudflare.com/webhook/fitvision-knowledge`.
+- Render **không** gọi được `localhost` của máy bạn: cần mở tunnel cho n8n. Dùng
+  **ngrok static domain** (free) để URL không đổi sau mỗi lần bật máy:
+
+  ```bash
+  ngrok config add-authtoken <authtoken>       # một lần
+  ngrok http 5678 --url https://<your-static-domain>.ngrok-free.dev
+  ```
+
+  Rồi đặt trên Render:
+
+  ```env
+  N8N_KNOWLEDGE_WEBHOOK_URL=https://<your-static-domain>.ngrok-free.dev/webhook/fitvision-knowledge
+  ```
+
+- Tắt máy/ngrok thì tunnel đứt: website vẫn chạy bình thường, chỉ bước đồng bộ
+  vector bị bỏ qua (log warning). Thay đổi tạo trong lúc tunnel tắt **không tự
+  đồng bộ lại** — sau khi bật lại ngrok, chạy **Execute workflow** trong n8n
+  (“FitVision Knowledge Sync”) để full sync.
 - Tạo bảng: chạy `n8n/fitvision-vector-setup.sql` trên Neon (một lần).
 - Chi tiết workflow, hợp đồng webhook, cách import: `n8n/README.md`.
+
+### 1.2.3. Chatbot web gọi n8n (Chatbot v2)
+
+Chatbot nổi ở góc phải gọi webhook production `/webhook/chatbot2` của workflow
+`Chatbot v2`. Trên Vercel, đặt biến (nhúng lúc build → phải **Redeploy**):
+
+```env
+NEXT_PUBLIC_CHATBOT_WEBHOOK_URL=https://<your-static-domain>.ngrok-free.dev/webhook/chatbot2
+```
+
+Để trống thì web dùng giá trị mặc định trong `apps/web/components/chatbot.tsx`:
+`http://localhost:5678/webhook/chatbot2` khi dev và tunnel ngrok static khi
+production. Workflow phải **Active**, n8n + ngrok phải chạy thì chatbot mới trả
+lời. Dùng `/webhook/chatbot2` (production), **không** dùng `/webhook-test/...`.
+
 
 ### 1.3. Kiểm tra API
 
@@ -239,7 +269,7 @@ https://fitvision-api.onrender.com/api/billing/paypal/webhook
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `https://fitvision-api.onrender.com` (**không** có `/api`) |
 | `NEXT_PUBLIC_SITE_URL` | `https://<project>.vercel.app` |
-| `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL` | tuỳ chọn, để trống nếu không dùng |
+| `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL` | `https://<ngrok-static-domain>/webhook/chatbot2` (xem 1.2.3) |
 
 4. **Deploy**.
 5. Copy domain production Vercel → quay lại Render, sửa `FRONTEND_URL` thành domain đó → **Save**.

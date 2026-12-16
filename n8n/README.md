@@ -116,15 +116,48 @@ N8N_KNOWLEDGE_TOKEN=<token trong credential Header Auth>
 - URL webhook **production** (workflow đã Active) là `/webhook/…`;
   `/webhook-test/…` chỉ sống khi bấm "Listen for test event" trong editor.
 - Render không gọi được `localhost` của máy bạn. Muốn production cũng đồng bộ,
-  mở tunnel công khai cho n8n, ví dụ Cloudflare Tunnel:
+  mở tunnel công khai cho n8n bằng **ngrok static domain** (free) để URL cố định:
 
   ```bash
-  cloudflared tunnel --url http://localhost:5678
-  # → https://<random>.trycloudflare.com
+  ngrok config add-authtoken <authtoken>   # một lần
+  ngrok http 5678 --url https://<your-static-domain>.ngrok-free.dev
   ```
 
-  rồi đặt `N8N_KNOWLEDGE_WEBHOOK_URL=https://<random>.trycloudflare.com/webhook/fitvision-knowledge`
+  rồi đặt `N8N_KNOWLEDGE_WEBHOOK_URL=https://<your-static-domain>.ngrok-free.dev/webhook/fitvision-knowledge`
   trên Render. Không có tunnel thì để trống — chỉ mất tính năng đồng bộ tự động.
+  Thay đổi tạo trong lúc tunnel tắt không tự retry: bật lại ngrok rồi chạy
+  **Execute workflow** để full sync.
+
+### 3.5. Workflow Chatbot v2 (chatbot trên web)
+
+Workflow `Chatbot v2` phục vụ bong bóng chat ở góc phải website.
+
+```
+Web (apps/web/components/chatbot.tsx)
+    │  POST { message, sessionId, locale, timestamp, user }
+    ▼
+n8n "Chatbot v2" — /webhook/chatbot2
+  1. Chuẩn hoá yêu cầu     (Code: đọc payload, chọn ngôn ngữ, ghép hồ sơ user
+                            và system prompt tiếng Việt/Anh)
+  2. RAG AI Agent          (Gemini Chat Model + Postgres Chat Memory
+                            + tool fitvision_knowledge)
+  3. FitVision Knowledge   (PGVector retrieve-as-tool trên Neon,
+                            `fitvision_documents`, embedding gemini-embedding-001)
+  4. Respond to Webhook    (JSON `{ "response": "..." }`)
+```
+
+- Memory lưu ở bảng `fitvision_chat_memory` (tự tạo). `sessionKey` =
+  `sessionId`: user id khi đã đăng nhập, mã ngẫu nhiên lưu `localStorage` khi
+  là khách → không lẫn lịch sử chat giữa các trình duyệt.
+- Chat model dùng `models/gemini-3.5-flash-lite` (model cũ
+  `gemini-2.5-flash` đã bị Google đóng với tài khoản mới).
+- Webhook bật CORS (`allowedOrigins: *`) để trình duyệt gọi trực tiếp được.
+- Import: `n8n/fitvision-chatbot.json` → gán credential **FitVision Neon**
+  (Postgres) và **Google Gemini** → **Active**.
+- Web production cần `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL` trỏ tới
+  `https://<ngrok-static-domain>/webhook/chatbot2` (xem `DEPLOY.md` 1.2.3).
+- Workflow `VectorDB` cũ (dữ liệu sản phẩm laptop của dự án khác) được giữ
+  inactive làm backup, không dùng cho FitVision.
 
 ## 4. Kiểm chứng
 

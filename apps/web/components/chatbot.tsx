@@ -58,10 +58,16 @@ const chatStyles = `
   }
 `
 
-// Webhook N8N của chatbot — cấu hình qua `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`
+// Webhook N8N của chatbot — cấu hình qua `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL`.
+// - Dev: gọi n8n local qua webhook production (`/webhook/...`, không phải
+//   `/webhook-test/...` vì đường test chỉ sống khi bấm "Listen" trong editor).
+// - Production: n8n chạy trên máy dev nên web phải đi qua tunnel công khai
+//   (ngrok static domain) mới gọi được.
 const CHATBOT_WEBHOOK_URL =
   process.env.NEXT_PUBLIC_CHATBOT_WEBHOOK_URL?.trim() ||
-  "http://localhost:5678/webhook-test/chatbot2"
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:5678/webhook/chatbot2"
+    : "https://samiyah-explainable-polly.ngrok-free.dev/webhook/chatbot2")
 
 interface Message {
   id: string
@@ -83,6 +89,25 @@ function calcAge(dateOfBirth?: string): number | undefined {
     age -= 1
   }
   return age >= 0 ? age : undefined
+}
+
+/**
+ * Khoá hội thoại cho memory của n8n.
+ * - Đã đăng nhập: dùng user id để giữ ngữ cảnh qua các trang.
+ * - Khách: mỗi trình duyệt một khoá riêng (lưu localStorage) để không lẫn
+ *   lịch sử chat giữa những người dùng khác nhau.
+ */
+function getChatSessionId(userId?: string): string {
+  if (userId) return userId
+  if (typeof window === "undefined") return "fitvision-guest"
+
+  const key = "fitvision_chat_session"
+  let id = localStorage.getItem(key)
+  if (!id) {
+    id = `guest-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`
+    localStorage.setItem(key, id)
+  }
+  return id
 }
 
 export function ChatBot() {
@@ -175,7 +200,7 @@ export function ChatBot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          sessionId: user?.id ?? "user-session",
+          sessionId: getChatSessionId(user?.id),
           locale,
           timestamp: new Date().toISOString(),
           user: userInfo,
