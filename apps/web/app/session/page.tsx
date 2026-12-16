@@ -1435,8 +1435,10 @@ function AICoachContent() {
                           </div>
                         )}
 
-                        {/* Nút trên khung hình: toàn màn hình + đổi camera */}
-                        <div className="absolute bottom-3 left-3 flex items-center gap-2">
+                        {/* Nút trên khung hình: toàn màn hình + đổi camera.
+                            z-30 để luôn nằm trên lớp phủ đếm ngược/nghỉ — người
+                            dùng vẫn thoát toàn màn hình được khi đang nghỉ. */}
+                        <div className="absolute bottom-3 left-3 z-30 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => void toggleFullscreen()}
@@ -1479,7 +1481,7 @@ function AICoachContent() {
                         {/* Toàn màn hình: HUD rep/set gọn + nút bắt đầu/tạm dừng/
                             kết thúc ngay trên khung hình để không phải thoát ra. */}
                         {isFullscreen && !cameraError && (
-                          <div className="absolute inset-x-0 bottom-16 flex flex-col items-center gap-2 px-4">
+                          <div className="absolute inset-x-0 bottom-16 z-30 flex flex-col items-center gap-2 px-4">
                             {/* Rep/set dạng viên thuốc, chỉ số đậm + nhãn nhỏ */}
                             <div className="pointer-events-none flex items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 ring-1 ring-white/20">
                               <span className="font-mono text-base font-bold leading-none text-gold">
@@ -1584,9 +1586,10 @@ function AICoachContent() {
                       )}
                     </>
 
-                  {/* Start countdown overlay */}
+                  {/* Start countdown overlay — không chặn tương tác để vẫn
+                      bấm được nút thoát toàn màn hình / đổi camera */}
                   {countdown !== null && restTimer === null && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
+                    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/50">
                       <div className="text-center">
                         <div className="text-8xl font-black text-gold drop-shadow-lg animate-pulse">
                           {countdown}
@@ -1598,9 +1601,10 @@ function AICoachContent() {
                     </div>
                   )}
 
-                  {/* Rest timer overlay */}
+                  {/* Rest timer overlay — pointer-events-none để khi đang nghỉ
+                      vẫn bấm được thoát toàn màn hình, tạm dừng, kết thúc */}
                   {restTimer !== null && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/70">
+                    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/70">
                       <div className="text-center px-8 py-6 rounded-2xl border border-white/10 bg-black/40">
                         <p className="text-white/70 text-sm font-medium uppercase tracking-widest mb-2">
                           {t("aiCoach.rest")}
