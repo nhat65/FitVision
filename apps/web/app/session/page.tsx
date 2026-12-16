@@ -942,15 +942,16 @@ function AICoachContent() {
     setOnResults(handlePoseFrame);
   }, [handlePoseFrame, setOnResults]);
 
-  // Auto-start workout timer for manual mode (no AI = no Start button flow).
-  // Phải chờ subscription load xong, nếu không AI mode sẽ bị auto-start như manual
-  // và không bao giờ gọi startDetection().
+  // Tự chạy đồng hồ khi người dùng thực sự ở chế độ tập tay (đã chọn "Không AI"
+  // hoặc vào link ?mode=no-camera). Không dùng điều kiện !aiEnabled: người chưa
+  // có quyền AI vẫn đang ở trang chọn gói, chưa bắt đầu tập — nếu chạy đồng hồ ở
+  // đó thì useLeaveGuard bật theo và chặn mọi điều hướng khỏi trang.
   useEffect(() => {
     if (!isClientReady || !subscriptionResolved) return;
-    if (!aiEnabled) {
+    if (manualMode) {
       setIsWorkoutActive(true);
     }
-  }, [isClientReady, subscriptionResolved, aiEnabled]);
+  }, [isClientReady, subscriptionResolved, manualMode]);
 
   // Bật camera ngay khi AI Coach sẵn sàng, cleanup để nhả camera khi rời trang
   useEffect(() => {
