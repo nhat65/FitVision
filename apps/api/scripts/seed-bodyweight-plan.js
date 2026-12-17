@@ -166,6 +166,56 @@ const EXERCISES = [
     instructions:
       'Quỳ bốn điểm tựa, lưng phẳng. Duỗi một tay ra trước và chân đối diện ra sau, giữ hông ngang và lưng không võng. Giữ 2 nhịp rồi đổi bên.',
   },
+  {
+    name: 'Superman',
+    aliases: ['superman', 'superman hold', 'superman exercise'],
+    muscleGroup: 'Back & Glutes',
+    difficulty: 'beginner',
+    description:
+      'Động tác duỗi lưng nằm sấp giúp tăng sức mạnh cơ lưng dưới, mông và chuỗi sau, hỗ trợ tư thế và giảm đau lưng.',
+    instructions:
+      'Nằm sấp, hai tay duỗi ra trước, hai chân duỗi thẳng. Siết bụng, mông và đồng thời nâng tay, ngực và chân lên vài centimet, mắt nhìn xuống sàn để giữ cổ trung lập. Giữ 2–3 giây rồi hạ chậm có kiểm soát.',
+  },
+  {
+    name: 'Dead Bug',
+    aliases: ['dead bug', 'dead-bug', 'deadbug'],
+    muscleGroup: 'Core',
+    difficulty: 'beginner',
+    description:
+      'Bài tập ổn định lõi ở tư thế nằm ngửa, giúp kiểm soát vùng bụng sâu và bảo vệ lưng dưới tốt hơn sit-up.',
+    instructions:
+      'Nằm ngửa, hai tay hướng lên trần, gối gập 90 độ sao cho cẳng chân song song mặt sàn. Áp lưng dưới xuống sàn, thở ra và duỗi chéo một tay ra sau đầu cùng chân đối diện gần sàn. Giữ lưng không võng, thu về rồi đổi bên.',
+  },
+  {
+    name: 'Wall Sit',
+    aliases: ['wall sit', 'wall-sit', 'wall squat'],
+    muscleGroup: 'Legs & Glutes',
+    difficulty: 'beginner',
+    description:
+      'Giữ tư thế ngồi tựa tường giúp tăng sức bền cơ đùi trước, mông và cơ lõi mà không cần dụng cụ.',
+    instructions:
+      'Dựa lưng sát tường, hai chân rộng bằng vai, bàn chân cách tường khoảng một bước. Hạ hông đến khi đùi song song mặt sàn, gối khoảng 90 độ và hướng theo mũi chân. Giữ lưng sát tường, siết bụng, thở đều trong thời gian khuyến nghị.',
+  },
+  {
+    name: 'Bear Crawl',
+    aliases: ['bear crawl', 'bear-crawl', 'bear crawl exercise'],
+    muscleGroup: 'Full Body & Core',
+    difficulty: 'intermediate',
+    description:
+      'Bò gấu bốn điểm tựa giúp tăng sức mạnh toàn thân, ổn định vai và lõi, cải thiện phối hợp khi di chuyển.',
+    instructions:
+      'Quỳ bốn điểm tựa, tay dưới vai, gối dưới hông. Nhấc gối cách sàn vài centimet, lưng phẳng. Di chuyển chéo tay trái – chân phải rồi tay phải – chân trái thật chậm, giữ hông ngang, không để lưng võng.',
+  },
+  {
+    name: 'Burpee',
+    aliases: ['burpee', 'burpees', 'burpee exercise'],
+    muscleGroup: 'Full Body & Cardio',
+    difficulty: 'intermediate',
+    description:
+      'Chuỗi squat – plank – bật nhảy giúp tăng nhịp tim, đốt calo và rèn sức bền toàn thân.',
+    instructions:
+      'Đứng thẳng, hạ người thành squat và đặt hai tay xuống sàn. Bật chân ra sau thành plank cao (có thể chống đẩy nếu muốn), rồi bật chân về gần tay. Bật mạnh lên cao, tiếp đất nhẹ bằng mũi chân và vào ngay nhịp tiếp theo.',
+  },
 ];
 
 // Lịch tập lặp theo tuần: Thứ 2, 3, 5, 6 (4 buổi/tuần).
