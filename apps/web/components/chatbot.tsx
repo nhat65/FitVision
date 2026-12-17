@@ -16,6 +16,7 @@ import {
 import { useI18n } from "@/components/providers/language-provider"
 import { getCurrentUser, type UserProfile } from "@/lib/user-store"
 import { useUserProfile } from "@/hooks/useUsers"
+import { ChatMarkdown } from "@/components/chat-markdown"
 
 const chatStyles = `
   .chatbot-messages::-webkit-scrollbar {
@@ -409,13 +410,13 @@ export function ChatBot() {
                       }`}
                     >
                       <div
-                        className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                        className={`break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           isUser
-                            ? "rounded-br-md bg-primary text-primary-foreground shadow-sm"
+                            ? "whitespace-pre-wrap rounded-br-md bg-primary text-primary-foreground shadow-sm"
                             : "rounded-bl-md border border-border/70 bg-secondary/60 text-secondary-foreground"
                         }`}
                       >
-                        {message.text}
+                        {isUser ? message.text : <ChatMarkdown text={message.text} />}
                       </div>
                       <span className="px-1 text-xs text-muted-foreground">
                         {isUser ? t("chatbot.you") : t("chatbot.title")}
