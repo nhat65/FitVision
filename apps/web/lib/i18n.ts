@@ -65,8 +65,8 @@ const vi = {
   "goal.heartHealth": "Sức khoẻ tim mạch",
 
   "nav.home": "Trang chủ",
-  "nav.workouts": "Bài tập",
-  "nav.myPrograms": "Chương trình",
+  "nav.workouts": "Chương trình",
+  "nav.myPrograms": "Chương trình của tôi",
   "nav.progress": "Tiến độ",
 
   "header.openMenu": "Mở menu",
@@ -608,8 +608,8 @@ const vi = {
   "admin.nav.groupInsights": "Phân tích",
   "admin.nav.dashboard": "Bảng điều khiển",
   "admin.nav.users": "Người dùng",
-  "admin.nav.programs": "Chương trình",
-  "admin.nav.exercises": "Bài tập",
+  "admin.nav.programs": "Chương trình tập",
+  "admin.nav.exercises": "Thư viện bài tập",
   "admin.nav.pricing": "Bảng giá",
   "admin.nav.enrollments": "Đăng ký tập",
   "admin.nav.billing": "Thanh toán",
@@ -1438,7 +1438,7 @@ const en: Record<keyof typeof vi, string> = {
   "goal.heartHealth": "Heart health",
 
   "nav.home": "Home",
-  "nav.workouts": "Workouts",
+  "nav.workouts": "Programs",
   "nav.myPrograms": "My programs",
   "nav.progress": "Progress",
 
@@ -1979,7 +1979,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.nav.dashboard": "Dashboard",
   "admin.nav.users": "Users",
   "admin.nav.programs": "Programs",
-  "admin.nav.exercises": "Exercises",
+  "admin.nav.exercises": "Exercise library",
   "admin.nav.pricing": "Pricing",
   "admin.nav.enrollments": "Enrollments",
   "admin.nav.billing": "Billing",
