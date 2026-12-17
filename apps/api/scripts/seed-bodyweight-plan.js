@@ -345,7 +345,7 @@ async function main() {
       'beginner',
       4,
       adminId,
-      null,
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1796280991/programs/qqkgwcv8q56etmxjha1s.jpg',
     ];
 
     const existingPlan = await client.query(

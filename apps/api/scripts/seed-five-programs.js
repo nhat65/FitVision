@@ -14,6 +14,9 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const PROGRAMS = [
   {
     name: 'Khởi đầu Bodyweight (2 tuần)',
+    imageUrl:
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1797502162/programs/khoi-dau-bodyweight-2-tuan.jpg',
+    imagePublicId: 'programs/khoi-dau-bodyweight-2-tuan',
     description:
       'Làm quen 6 động tác nền tảng trong 2 tuần, 3 buổi/tuần, mỗi buổi khoảng 20 phút. Ưu tiên tư thế chuẩn và thói quen tập đều trước khi tăng cường độ.',
     goals: ['Nâng cao sức khoẻ', 'Sức mạnh toàn thân'],
@@ -46,6 +49,9 @@ const PROGRAMS = [
   },
   {
     name: 'Toàn thân tối giản (4 tuần)',
+    imageUrl:
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1797502163/programs/toan-than-toi-gian-4-tuan.jpg',
+    imagePublicId: 'programs/toan-than-toi-gian-4-tuan',
     description:
       'Lộ trình circuit 4 động tác lấy cảm hứng từ Minimalist Routine của r/bodyweightfitness: mỗi buổi chỉ 4 bài, 3 buổi/tuần, khoảng 25 phút, tập trung vào chùng chân, đẩy, mông và lõi.',
     goals: ['Sức mạnh toàn thân', 'Sức bền'],
@@ -78,6 +84,9 @@ const PROGRAMS = [
   },
   {
     name: 'Sức mạnh nền tảng (4 tuần)',
+    imageUrl:
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1797502164/programs/suc-manh-nen-tang-4-tuan.jpg',
+    imagePublicId: 'programs/suc-manh-nen-tang-4-tuan',
     description:
       'Lộ trình toàn thân 3 buổi/tuần theo khung Recommended Routine của r/bodyweightfitness (đẩy – chân – lõi – cardio), khoảng 35 phút mỗi buổi, tăng dần số hiệp và số lần theo tuần.',
     goals: ['Sức mạnh toàn thân', 'Tăng cơ', 'Sức bền'],
@@ -113,6 +122,9 @@ const PROGRAMS = [
   },
   {
     name: 'Đốt mỡ HIIT Bodyweight (4 tuần)',
+    imageUrl:
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1797502166/programs/dot-mo-hiit-bodyweight-4-tuan.jpg',
+    imagePublicId: 'programs/dot-mo-hiit-bodyweight-4-tuan',
     description:
       'Chương trình cardio cường độ cao 4 tuần, 4 buổi/tuần, 30 phút mỗi buổi. Kết hợp nhảy dang tay, nâng gối, leo núi, squat bật và chống đẩy để tăng nhịp tim và đốt calo.',
     goals: ['Giảm mỡ', 'Sức bền', 'Sức khoẻ tim mạch'],
@@ -152,6 +164,9 @@ const PROGRAMS = [
   },
   {
     name: 'Sức mạnh Calisthenics (4 tuần)',
+    imageUrl:
+      'https://res.cloudinary.com/da2ahu3jv/image/upload/v1797502167/programs/suc-manh-calisthenics-4-tuan.jpg',
+    imagePublicId: 'programs/suc-manh-calisthenics-4-tuan',
     description:
       'Giáo án upper/lower 4 buổi/tuần dành cho người đã quen bài bản, dựa trên các bậc tiến bộ của Recommended Routine: chống đẩy kim cương, đẩy vai kiểu Pike, squat Bulgaria và squat bật.',
     goals: ['Tăng cơ', 'Sức mạnh toàn thân'],
@@ -288,6 +303,8 @@ async function main() {
                is_premium = false,
                price = 0,
                ai_monitoring_fee = 4.99,
+               image_url = $11,
+               image_public_id = $12,
                updated_by = $10,
                updated_at = now()
              WHERE id = $1`,
@@ -302,6 +319,8 @@ async function main() {
               program.difficulty,
               program.sessionsPerWeek,
               adminId,
+              program.imageUrl,
+              program.imagePublicId,
             ],
           );
           await client.query('DELETE FROM plan_exercises WHERE plan_id = $1', [
@@ -314,8 +333,8 @@ async function main() {
                (name, description, goals, total_days, duration_weeks,
                 duration_per_session, calories_per_session, difficulty,
                 sessions_per_week, is_premium, price, ai_monitoring_fee,
-                created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, 0, 4.99, $10)
+                created_by, image_url, image_public_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, 0, 4.99, $10, $11, $12)
              RETURNING id`,
             [
               program.name,
@@ -328,6 +347,8 @@ async function main() {
               program.difficulty,
               program.sessionsPerWeek,
               adminId,
+              program.imageUrl,
+              program.imagePublicId,
             ],
           );
           planId = inserted.rows[0].id;
