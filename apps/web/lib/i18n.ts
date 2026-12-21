@@ -1158,7 +1158,16 @@ const vi = {
     "Áp dụng khi người dùng đăng ký chương trình trả phí.",
   "admin.pricing.dialog.aiFee": "Phí giám sát AI (USD/tháng)",
   "admin.pricing.dialog.aiFeeHint":
-    "Áp dụng cho thuê bao AI gắn với chương trình này.",
+    "Chọn từ các gói giám sát AI đang bật. Muốn đổi giá gói, sửa ở tab “Gói giám sát AI”.",
+  "admin.pricing.dialog.aiFeePlaceholder": "Chọn gói giám sát AI",
+  "admin.pricing.dialog.aiFeeLoading": "Đang tải gói AI...",
+  "admin.pricing.dialog.aiFeeCurrent": "Mức phí hiện tại — {fee}/tháng",
+  "admin.pricing.dialog.aiFeePlanOption": "{name} — {fee}/tháng",
+  "admin.pricing.dialog.aiFeePlanOptionMulti":
+    "{name} — {fee}/tháng ({months} tháng)",
+  "admin.pricing.dialog.aiFeeNoPlans":
+    "Chưa có gói giám sát AI nào đang bật. Hãy bật một gói ở tab “Gói giám sát AI”.",
+  "admin.pricing.dialog.aiFeeRequired": "Vui lòng chọn gói giám sát AI.",
   "admin.pricing.dialog.preview": "Xem trước",
   "admin.pricing.dialog.previewFree": "Miễn phí",
   "admin.pricing.dialog.previewAi": "+ {fee}/tháng phí AI",
@@ -2528,7 +2537,16 @@ const en: Record<keyof typeof vi, string> = {
     "Applies when a user enrolls in a paid program.",
   "admin.pricing.dialog.aiFee": "AI monitoring fee (USD/month)",
   "admin.pricing.dialog.aiFeeHint":
-    "Applies to the AI subscription tied to this program.",
+    "Choose from the active AI monitoring plans. To change plan prices, edit them in the “AI plans” tab.",
+  "admin.pricing.dialog.aiFeePlaceholder": "Select an AI monitoring plan",
+  "admin.pricing.dialog.aiFeeLoading": "Loading AI plans...",
+  "admin.pricing.dialog.aiFeeCurrent": "Current fee — {fee}/month",
+  "admin.pricing.dialog.aiFeePlanOption": "{name} — {fee}/month",
+  "admin.pricing.dialog.aiFeePlanOptionMulti":
+    "{name} — {fee}/month ({months} months)",
+  "admin.pricing.dialog.aiFeeNoPlans":
+    "No active AI monitoring plans. Activate one in the “AI plans” tab.",
+  "admin.pricing.dialog.aiFeeRequired": "Please select an AI monitoring plan.",
   "admin.pricing.dialog.preview": "Preview",
   "admin.pricing.dialog.previewFree": "Free",
   "admin.pricing.dialog.previewAi": "+ {fee}/month AI fee",

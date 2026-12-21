@@ -49,6 +49,10 @@ import {
 import { FieldLabel, FormSection } from "@/components/admin/admin-form";
 import { useI18n } from "@/components/providers/language-provider";
 import {
+  useAiPlans,
+  type AiPlanItem,
+} from "@/hooks/useAiPlans";
+import {
   useProgramPricings,
   useUpdateProgramPricing,
   type ProgramPricingItem,
@@ -82,6 +86,8 @@ const SORT_OPTIONS = [
 
 type SortOption = (typeof SORT_OPTIONS)[number]["value"];
 
+const LEGACY_AI_FEE = "__current__";
+
 export default function AdminPricingPage() {
   const { t, locale } = useI18n();
   const {
@@ -93,6 +99,7 @@ export default function AdminPricingPage() {
     isFetching,
   } = useProgramPricings();
   const updatePricing = useUpdateProgramPricing();
+  const { data: aiPlans = [], isLoading: aiPlansLoading } = useAiPlans();
 
   const [tab, setTab] = useState<"programs" | "ai">("programs");
   const [search, setSearch] = useState("");
@@ -114,6 +121,51 @@ export default function AdminPricingPage() {
       aiMonitoringFee: Number(editTarget.aiMonitoringFee) || 0,
     });
   }, [editTarget]);
+
+  const activeAiPlans = useMemo(
+    () => aiPlans.filter((plan) => plan.isActive),
+    [aiPlans],
+  );
+
+  const selectedAiPlan = useMemo(
+    () =>
+      activeAiPlans.find(
+        (plan) =>
+          Number(plan.pricePerMonth) === Number(form.aiMonitoringFee),
+      ) ?? null,
+    [activeAiPlans, form.aiMonitoringFee],
+  );
+
+  const hasLegacyAiFee =
+    !selectedAiPlan && Number(form.aiMonitoringFee) > 0;
+
+  const aiFeeSelectValue = selectedAiPlan
+    ? selectedAiPlan.id
+    : hasLegacyAiFee
+      ? LEGACY_AI_FEE
+      : "";
+
+  const formatAiPlanOption = (plan: AiPlanItem) => {
+    const name = locale === "vi" ? plan.nameVi : plan.nameEn;
+    const fee = formatCurrency(Number(plan.pricePerMonth), locale);
+    if (Number(plan.durationMonths) > 1) {
+      return t("admin.pricing.dialog.aiFeePlanOptionMulti", {
+        name,
+        fee,
+        months: plan.durationMonths,
+      });
+    }
+    return t("admin.pricing.dialog.aiFeePlanOption", { name, fee });
+  };
+
+  const handleAiPlanChange = (planId: string) => {
+    const plan = activeAiPlans.find((item) => item.id === planId);
+    if (!plan) return;
+    setForm((prev) => ({
+      ...prev,
+      aiMonitoringFee: Number(plan.pricePerMonth) || 0,
+    }));
+  };
 
   const stats = useMemo(() => {
     const premium = pricings.filter((item) => item.isPremium).length;
@@ -157,6 +209,10 @@ export default function AdminPricingPage() {
 
   const handleSave = async () => {
     if (!editTarget) return;
+    if (!selectedAiPlan && !hasLegacyAiFee) {
+      toast.error(t("admin.pricing.dialog.aiFeeRequired"));
+      return;
+    }
     try {
       setSaving(true);
       await updatePricing.mutateAsync({
@@ -638,22 +694,46 @@ export default function AdminPricingPage() {
                 <FieldLabel htmlFor="pricing-ai-fee">
                   {t("admin.pricing.dialog.aiFee")}
                 </FieldLabel>
-                <Input
-                  id="pricing-ai-fee"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.aiMonitoringFee}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      aiMonitoringFee: Number(event.target.value) || 0,
-                    }))
-                  }
-                />
+                <Select
+                  value={aiFeeSelectValue}
+                  onValueChange={handleAiPlanChange}
+                  disabled={aiPlansLoading || activeAiPlans.length === 0}
+                >
+                  <SelectTrigger id="pricing-ai-fee" className="w-full">
+                    <SelectValue
+                      placeholder={
+                        aiPlansLoading
+                          ? t("admin.pricing.dialog.aiFeeLoading")
+                          : t("admin.pricing.dialog.aiFeePlaceholder")
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeAiPlans.map((plan) => (
+                      <SelectItem key={plan.id} value={plan.id}>
+                        {formatAiPlanOption(plan)}
+                      </SelectItem>
+                    ))}
+                    {hasLegacyAiFee && (
+                      <SelectItem value={LEGACY_AI_FEE}>
+                        {t("admin.pricing.dialog.aiFeeCurrent", {
+                          fee: formatCurrency(
+                            Number(form.aiMonitoringFee),
+                            locale,
+                          ),
+                        })}
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("admin.pricing.dialog.aiFeeHint")}
                 </p>
+                {!aiPlansLoading && activeAiPlans.length === 0 && (
+                  <p className="mt-1 text-xs text-destructive">
+                    {t("admin.pricing.dialog.aiFeeNoPlans")}
+                  </p>
+                )}
               </div>
 
               <div className="rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5">
