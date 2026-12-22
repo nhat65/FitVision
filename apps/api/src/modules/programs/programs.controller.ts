@@ -40,6 +40,13 @@ export class ProgramsController {
     return this.programsService.findOne(id);
   }
 
+  @Get(':id/activity')
+  @Roles(AccountRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  async findActivity(@Param('id') id: string) {
+    return this.programsService.findActivity(id);
+  }
+
   @Get(':id/exercises')
   async findExercises(
     @Param('id') id: string,

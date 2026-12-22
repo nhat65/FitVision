@@ -749,6 +749,24 @@ const vi = {
   "admin.users.detail.lockedReason": "Lý do khoá",
   "admin.users.detail.noReason": "Không có lý do",
   "admin.users.detail.account": "Tài khoản",
+  "admin.users.activity.programsTitle": "Chương trình tham gia",
+  "admin.users.activity.programsHint": "{active} đang tập · {total} tổng",
+  "admin.users.activity.programsEmpty":
+    "Người dùng chưa tham gia chương trình nào.",
+  "admin.users.activity.programProgress": "{completed}/{total} buổi",
+  "admin.users.activity.programWeek": "Tuần {week}/{total}",
+  "admin.users.activity.programStarted": "Bắt đầu {date}",
+  "admin.users.activity.programLastSession": "Buổi cuối {time}",
+  "admin.users.activity.programNoSession": "Chưa có buổi tập",
+  "admin.users.activity.recentTitle": "Hoạt động gần đây",
+  "admin.users.activity.recentEmpty":
+    "Chưa có hoạt động nào được ghi nhận.",
+  "admin.users.activity.sessionTitle": "Buổi tập #{day}",
+  "admin.users.activity.sessionMeta":
+    "{plan} · {calories} kcal · {minutes} phút",
+  "admin.users.activity.enrollmentTitle": "Đăng ký chương trình",
+  "admin.users.activity.enrollmentMeta": "{plan} · {status}",
+  "admin.users.activity.loadError": "Không tải được hoạt động người dùng.",
   "admin.users.manage.title": "Quản trị tài khoản",
   "admin.users.manage.role": "Vai trò",
   "admin.users.manage.roleHint": "Đổi vai trò sẽ buộc người dùng đăng nhập lại.",
@@ -1354,6 +1372,24 @@ const vi = {
   "admin.programDetail.close": "Đóng",
   "admin.programDetail.edit": "Chỉnh sửa",
   "admin.programDetail.delete": "Xoá chương trình",
+  "admin.programs.activity.participantsTitle": "Người tham gia",
+  "admin.programs.activity.participantsHint":
+    "{active} đang tập · {total} học viên",
+  "admin.programs.activity.participantsEmpty":
+    "Chưa có học viên nào tham gia chương trình này.",
+  "admin.programs.activity.participantProgress": "{completed}/{total} buổi",
+  "admin.programs.activity.participantWeek": "Tuần {week}/{total}",
+  "admin.programs.activity.participantStarted": "Bắt đầu {date}",
+  "admin.programs.activity.participantLastActive": "Tập gần nhất {time}",
+  "admin.programs.activity.participantNoActivity": "Chưa tập buổi nào",
+  "admin.programs.activity.recentTitle": "Hoạt động gần đây",
+  "admin.programs.activity.recentEmpty":
+    "Chưa có hoạt động nào trong chương trình này.",
+  "admin.programs.activity.sessionTitle": "Buổi tập #{day}",
+  "admin.programs.activity.sessionMeta": "{calories} kcal · {minutes} phút",
+  "admin.programs.activity.enrollmentTitle": "Đăng ký chương trình",
+  "admin.programs.activity.enrollmentMeta": "Trạng thái: {status}",
+  "admin.programs.activity.loadError": "Không tải được hoạt động chương trình.",
 
   "admin.programDelete.title": "Xoá chương trình?",
   "admin.programDelete.description":
@@ -2127,6 +2163,23 @@ const en: Record<keyof typeof vi, string> = {
   "admin.users.detail.lockedReason": "Lock reason",
   "admin.users.detail.noReason": "No reason",
   "admin.users.detail.account": "Account",
+  "admin.users.activity.programsTitle": "Programs",
+  "admin.users.activity.programsHint": "{active} active · {total} total",
+  "admin.users.activity.programsEmpty":
+    "This user has not joined any program yet.",
+  "admin.users.activity.programProgress": "{completed}/{total} sessions",
+  "admin.users.activity.programWeek": "Week {week}/{total}",
+  "admin.users.activity.programStarted": "Started {date}",
+  "admin.users.activity.programLastSession": "Last session {time}",
+  "admin.users.activity.programNoSession": "No sessions yet",
+  "admin.users.activity.recentTitle": "Recent activity",
+  "admin.users.activity.recentEmpty": "No activity recorded yet.",
+  "admin.users.activity.sessionTitle": "Session #{day}",
+  "admin.users.activity.sessionMeta":
+    "{plan} · {calories} kcal · {minutes} min",
+  "admin.users.activity.enrollmentTitle": "Enrolled in program",
+  "admin.users.activity.enrollmentMeta": "{plan} · {status}",
+  "admin.users.activity.loadError": "Could not load user activity.",
   "admin.users.manage.title": "Account management",
   "admin.users.manage.role": "Role",
   "admin.users.manage.roleHint": "Changing the role forces the user to sign in again.",
@@ -2733,6 +2786,24 @@ const en: Record<keyof typeof vi, string> = {
   "admin.programDetail.close": "Close",
   "admin.programDetail.edit": "Edit",
   "admin.programDetail.delete": "Delete program",
+  "admin.programs.activity.participantsTitle": "Participants",
+  "admin.programs.activity.participantsHint":
+    "{active} active · {total} members",
+  "admin.programs.activity.participantsEmpty":
+    "No one has joined this program yet.",
+  "admin.programs.activity.participantProgress": "{completed}/{total} sessions",
+  "admin.programs.activity.participantWeek": "Week {week}/{total}",
+  "admin.programs.activity.participantStarted": "Started {date}",
+  "admin.programs.activity.participantLastActive": "Last active {time}",
+  "admin.programs.activity.participantNoActivity": "No sessions yet",
+  "admin.programs.activity.recentTitle": "Recent activity",
+  "admin.programs.activity.recentEmpty":
+    "No activity in this program yet.",
+  "admin.programs.activity.sessionTitle": "Session #{day}",
+  "admin.programs.activity.sessionMeta": "{calories} kcal · {minutes} min",
+  "admin.programs.activity.enrollmentTitle": "Enrolled in program",
+  "admin.programs.activity.enrollmentMeta": "Status: {status}",
+  "admin.programs.activity.loadError": "Could not load program activity.",
 
   "admin.programDelete.title": "Delete program?",
   "admin.programDelete.description":

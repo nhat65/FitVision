@@ -78,6 +78,48 @@ export interface UpdatePricingInput {
   aiMonitoringFee: number;
 }
 
+export interface ProgramParticipant {
+  enrollmentId: string;
+  accountId: string;
+  profileId?: string | null;
+  fullName?: string | null;
+  email?: string | null;
+  avatarUrl?: string | null;
+  status: string;
+  startDate?: string;
+  currentWeek?: number;
+  totalWeeks?: number;
+  completedAt?: string | null;
+  enrolledAt?: string;
+  completedSessions: number;
+  totalSessions: number;
+  progressPercent: number;
+  lastActive?: string | null;
+}
+
+export interface ProgramActivityItem {
+  id: string;
+  type: 'session' | 'enrollment';
+  timestamp: string;
+  accountId?: string;
+  profileId?: string | null;
+  fullName?: string | null;
+  email?: string | null;
+  dayNumber?: number;
+  weekNumber?: number;
+  totalCalories?: number;
+  totalTimeSeconds?: number;
+  status?: string;
+}
+
+export interface ProgramActivityResponse {
+  planId: string;
+  planName: string;
+  totalSessions: number;
+  participants: ProgramParticipant[];
+  recentActivities: ProgramActivityItem[];
+}
+
 // 1. Hook lấy danh sách tất cả workout programs
 export function usePrograms() {
   return useQuery<ProgramItem[]>({
@@ -91,6 +133,16 @@ export function useProgram(id: string | null | undefined) {
   return useQuery<ProgramItem>({
     queryKey: ['programs', id],
     queryFn: () => fetchApi<ProgramItem>(`/programs/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+// 2.0. Người tham gia + hoạt động gần đây của chương trình (Admin)
+export function useProgramActivity(id: string | null | undefined) {
+  return useQuery<ProgramActivityResponse>({
+    queryKey: ['programs', id, 'activity'],
+    queryFn: () =>
+      fetchApi<ProgramActivityResponse>(`/programs/${id}/activity`),
     enabled: Boolean(id),
   });
 }

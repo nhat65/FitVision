@@ -15,6 +15,7 @@ import { RefreshToken } from '@/entities/refresh-token.entity';
 import { UserProfile } from '@/entities/user-profile.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
 import { AccountRole, EnrollmentStatus } from '@/common/enums';
+import { getPlanTotals } from '@/common/utils/plan-totals';
 import { UploadFolder } from '@/constants/upload.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ListUsersQueryDto } from './dto/list-users.query.dto';
@@ -36,6 +37,10 @@ export class UsersService {
     private readonly accountRepository: Repository<Account>,
     @InjectRepository(Enrollment)
     private readonly enrollmentRepository: Repository<Enrollment>,
+    @InjectRepository(EnrollmentSession)
+    private readonly sessionRepository: Repository<EnrollmentSession>,
+    @InjectRepository(WorkoutPlan)
+    private readonly workoutPlanRepository: Repository<WorkoutPlan>,
     @InjectRepository(RefreshToken)
     private readonly refreshTokenRepository: Repository<RefreshToken>,
     private readonly dataSource: DataSource,
@@ -269,6 +274,188 @@ export class UsersService {
         throw error;
       }
       throw new BadRequestException('Cannot get user detail');
+    }
+  }
+
+  /**
+   * Chi tiết hoạt động của một tài khoản (dành cho admin):
+   * - Các chương trình user đã/đang tham gia kèm tiến độ từng chương trình.
+   * - Dòng hoạt động gần đây: buổi tập hoàn thành + đăng ký chương trình.
+   */
+  async getActivity(accountId: string) {
+    try {
+      const account = await this.accountRepository.findOne({
+        where: { id: accountId },
+        relations: { profile: true },
+      });
+      if (!account) {
+        throw new NotFoundException('Account not found');
+      }
+
+      const enrollments = await this.enrollmentRepository.find({
+        where: { accountId },
+        relations: { plan: { planExercises: true }, sessions: true },
+        order: { createdAt: 'DESC' },
+      });
+
+      const statusOrder: Record<string, number> = {
+        [EnrollmentStatus.ACTIVE]: 0,
+        [EnrollmentStatus.PAUSED]: 1,
+        [EnrollmentStatus.COMPLETED]: 2,
+        [EnrollmentStatus.DROPPED]: 3,
+      };
+
+      const enrollmentItems = enrollments
+        .map((enrollment) => {
+          const plan = enrollment.plan;
+          const totals = plan
+            ? getPlanTotals(plan)
+            : { totalSessions: 0, weeks: 1 };
+          const sessions = (enrollment.sessions ?? []).filter(
+            (session) => session.completedAt != null,
+          );
+          const completedSessions = sessions.length;
+          const lastSessionAt = sessions.reduce<Date | null>(
+            (latest, session) => {
+              const value = session.completedAt
+                ? new Date(session.completedAt)
+                : null;
+              if (!value) return latest;
+              if (!latest || value.getTime() > latest.getTime()) return value;
+              return latest;
+            },
+            null,
+          );
+          const progressPercent =
+            totals.totalSessions > 0
+              ? Math.min(
+                  Math.round((completedSessions / totals.totalSessions) * 100),
+                  100,
+                )
+              : 0;
+
+          return {
+            id: enrollment.id,
+            planId: enrollment.planId,
+            planName: plan?.name ?? null,
+            planImageUrl: plan?.imageUrl ?? null,
+            difficulty: plan?.difficulty ?? null,
+            isPremium: plan?.isPremium ?? false,
+            status: enrollment.status,
+            startDate: enrollment.startDate,
+            currentWeek: enrollment.currentWeek,
+            totalWeeks: totals.weeks,
+            completedAt: enrollment.completedAt,
+            enrolledAt: enrollment.createdAt,
+            completedSessions,
+            totalSessions: totals.totalSessions,
+            progressPercent,
+            lastSessionAt,
+          };
+        })
+        .sort((a, b) => {
+          const byStatus =
+            (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
+          if (byStatus !== 0) return byStatus;
+          return (
+            new Date(b.enrolledAt).getTime() - new Date(a.enrolledAt).getTime()
+          );
+        });
+
+      const [sessionRows, enrollmentRows] = await Promise.all([
+        this.sessionRepository
+          .createQueryBuilder('session')
+          .innerJoin('session.enrollment', 'enrollment')
+          .innerJoin('enrollment.plan', 'plan')
+          .select('session.id', 'id')
+          .addSelect('session.completedAt', 'timestamp')
+          .addSelect('session.dayNumber', 'dayNumber')
+          .addSelect('session.weekNumber', 'weekNumber')
+          .addSelect('session.totalCalories', 'totalCalories')
+          .addSelect('session.totalTimeSeconds', 'totalTimeSeconds')
+          .addSelect('plan.id', 'planId')
+          .addSelect('plan.name', 'planName')
+          .where('enrollment.accountId = :accountId', { accountId })
+          .andWhere('session.completedAt IS NOT NULL')
+          .orderBy('session.completedAt', 'DESC')
+          .limit(20)
+          .getRawMany<{
+            id: string;
+            timestamp: Date;
+            dayNumber: number;
+            weekNumber: number;
+            totalCalories: number;
+            totalTimeSeconds: number;
+            planId: string;
+            planName: string;
+          }>(),
+        this.enrollmentRepository
+          .createQueryBuilder('enrollment')
+          .innerJoin('enrollment.plan', 'plan')
+          .select('enrollment.id', 'id')
+          .addSelect('enrollment.createdAt', 'timestamp')
+          .addSelect('enrollment.status', 'status')
+          .addSelect('plan.id', 'planId')
+          .addSelect('plan.name', 'planName')
+          .where('enrollment.accountId = :accountId', { accountId })
+          .orderBy('enrollment.createdAt', 'DESC')
+          .limit(20)
+          .getRawMany<{
+            id: string;
+            timestamp: Date;
+            status: string;
+            planId: string;
+            planName: string;
+          }>(),
+      ]);
+
+      const recentActivities = [
+        ...sessionRows.map((row) => ({
+          id: `session-${row.id}`,
+          type: 'session' as const,
+          timestamp: row.timestamp,
+          planId: row.planId,
+          planName: row.planName,
+          dayNumber: Number(row.dayNumber),
+          weekNumber: Number(row.weekNumber),
+          totalCalories: Number(row.totalCalories || 0),
+          totalTimeSeconds: Number(row.totalTimeSeconds || 0),
+        })),
+        ...enrollmentRows.map((row) => ({
+          id: `enrollment-${row.id}`,
+          type: 'enrollment' as const,
+          timestamp: row.timestamp,
+          planId: row.planId,
+          planName: row.planName,
+          status: row.status,
+        })),
+      ]
+        .sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        )
+        .slice(0, 20);
+
+      return {
+        status: true,
+        message: 'Get user activity successfully',
+        data: {
+          accountId: account.id,
+          fullName: account.profile?.fullName ?? null,
+          email: account.email,
+          enrollments: enrollmentItems,
+          recentActivities,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`Get user activity error: ${error.message}`, error.stack);
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException('Cannot get user activity');
     }
   }
 

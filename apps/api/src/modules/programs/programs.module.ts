@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { Account } from '@/entities/account.entity';
 import { Enrollment } from '@/entities/enrollment.entity';
+import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
@@ -16,6 +17,7 @@ import { ProgramsService } from './programs.service';
       PlanExercise,
       Exercise,
       Enrollment,
+      EnrollmentSession,
       Account,
     ]),
     JwtModule.register({}),

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/providers/language-provider";
 import { useProgram, type ProgramItem } from "@/hooks/usePrograms";
+import { ProgramActivitySections } from "./program-activity-sections";
 import {
   DIFFICULTY_KEYS,
   WEEK_ORDER,
@@ -229,6 +230,8 @@ export function ProgramDetailDialog({
                   </div>
                 </FormSection>
               )}
+
+              <ProgramActivitySections programId={program.id} />
 
               <FormSection
                 icon={CalendarDays}

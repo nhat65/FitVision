@@ -67,6 +67,7 @@ import {
   useUsers,
   type UserItem,
 } from "@/hooks/useUsers";
+import { UserActivitySections } from "./user-activity-sections";
 import { getStoredUser } from "@/lib/auth-store";
 import {
   formatDate,
@@ -869,6 +870,8 @@ export default function UsersManagement() {
                     </p>
                   </div>
                 </div>
+
+                <UserActivitySections accountId={selectedAccountId} />
 
                 <FormSection
                   icon={ShieldCheck}

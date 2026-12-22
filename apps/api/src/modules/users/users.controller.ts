@@ -46,6 +46,13 @@ export class UsersController {
     return this.usersService.getMe(request['user'].id);
   }
 
+  @Get(':id/activity')
+  @Roles(AccountRole.ADMIN)
+  @UseGuards(RolesGuard)
+  async getActivity(@Param('id') id: string) {
+    return this.usersService.getActivity(id);
+  }
+
   @Get(':id')
   @Roles(AccountRole.ADMIN)
   @UseGuards(RolesGuard)

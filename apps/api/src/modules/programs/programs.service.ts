@@ -9,7 +9,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Account } from '@/entities/account.entity';
 import { syncKnowledge } from '@/common/knowledge-sync';
+import { getPlanTotals } from '@/common/utils/plan-totals';
 import { Enrollment } from '@/entities/enrollment.entity';
+import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
 import { WorkoutPlan } from '@/entities/workout-plan.entity';
@@ -30,6 +32,8 @@ export class ProgramsService {
     private readonly exerciseRepository: Repository<Exercise>,
     @InjectRepository(Enrollment)
     private readonly enrollmentRepository: Repository<Enrollment>,
+    @InjectRepository(EnrollmentSession)
+    private readonly sessionRepository: Repository<EnrollmentSession>,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
     private readonly dataSource: DataSource,
@@ -102,6 +106,200 @@ export class ProgramsService {
         throw error;
       }
       throw new BadRequestException('Cannot get program detail');
+    }
+  }
+
+  /**
+   * Người tham gia chương trình kèm tiến độ + hoạt động gần đây của chương trình.
+   * Dùng cho dialog chi tiết ở trang admin/programs.
+   */
+  async findActivity(planId: string) {
+    try {
+      const plan = await this.workoutPlanRepository.findOne({
+        where: { id: planId },
+        relations: { planExercises: true },
+      });
+      if (!plan) {
+        throw new NotFoundException('Program not found');
+      }
+
+      const totals = getPlanTotals(plan);
+      const enrollments = await this.enrollmentRepository.find({
+        where: { planId },
+        relations: { account: { profile: true }, sessions: true },
+        order: { createdAt: 'DESC' },
+      });
+
+      const statusOrder: Record<string, number> = {
+        active: 0,
+        paused: 1,
+        completed: 2,
+        dropped: 3,
+      };
+
+      const participants = enrollments
+        .map((enrollment) => {
+          const account = enrollment.account;
+          const profile = account?.profile;
+          const sessions = (enrollment.sessions ?? []).filter(
+            (session) => session.completedAt != null,
+          );
+          const completedSessions = sessions.length;
+          const lastActive = sessions.reduce<Date | null>(
+            (latest, session) => {
+              const value = session.completedAt
+                ? new Date(session.completedAt)
+                : null;
+              if (!value) return latest;
+              if (!latest || value.getTime() > latest.getTime()) return value;
+              return latest;
+            },
+            null,
+          );
+          const progressPercent =
+            totals.totalSessions > 0
+              ? Math.min(
+                  Math.round((completedSessions / totals.totalSessions) * 100),
+                  100,
+                )
+              : 0;
+
+          return {
+            enrollmentId: enrollment.id,
+            accountId: enrollment.accountId,
+            profileId: profile?.id ?? null,
+            fullName: profile?.fullName ?? null,
+            email: account?.email ?? null,
+            avatarUrl: profile?.avatarUrl ?? null,
+            status: enrollment.status,
+            startDate: enrollment.startDate,
+            currentWeek: enrollment.currentWeek,
+            totalWeeks: totals.weeks,
+            completedAt: enrollment.completedAt,
+            enrolledAt: enrollment.createdAt,
+            completedSessions,
+            totalSessions: totals.totalSessions,
+            progressPercent,
+            lastActive,
+          };
+        })
+        .sort((a, b) => {
+          const byStatus =
+            (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99);
+          if (byStatus !== 0) return byStatus;
+          const aTime = a.lastActive ?? a.enrolledAt;
+          const bTime = b.lastActive ?? b.enrolledAt;
+          return new Date(bTime).getTime() - new Date(aTime).getTime();
+        });
+
+      const [sessionRows, enrollmentRows] = await Promise.all([
+        this.sessionRepository
+          .createQueryBuilder('session')
+          .innerJoin('session.enrollment', 'enrollment')
+          .innerJoin('enrollment.account', 'account')
+          .leftJoin('account.profile', 'profile')
+          .select('session.id', 'id')
+          .addSelect('session.completedAt', 'timestamp')
+          .addSelect('session.dayNumber', 'dayNumber')
+          .addSelect('session.weekNumber', 'weekNumber')
+          .addSelect('session.totalCalories', 'totalCalories')
+          .addSelect('session.totalTimeSeconds', 'totalTimeSeconds')
+          .addSelect('enrollment.accountId', 'accountId')
+          .addSelect('profile.id', 'profileId')
+          .addSelect('profile.fullName', 'fullName')
+          .addSelect('account.email', 'email')
+          .where('enrollment.planId = :planId', { planId })
+          .andWhere('session.completedAt IS NOT NULL')
+          .orderBy('session.completedAt', 'DESC')
+          .limit(20)
+          .getRawMany<{
+            id: string;
+            timestamp: Date;
+            dayNumber: number;
+            weekNumber: number;
+            totalCalories: number;
+            totalTimeSeconds: number;
+            accountId: string;
+            profileId: string | null;
+            fullName: string | null;
+            email: string;
+          }>(),
+        this.enrollmentRepository
+          .createQueryBuilder('enrollment')
+          .innerJoin('enrollment.account', 'account')
+          .leftJoin('account.profile', 'profile')
+          .select('enrollment.id', 'id')
+          .addSelect('enrollment.createdAt', 'timestamp')
+          .addSelect('enrollment.status', 'status')
+          .addSelect('enrollment.accountId', 'accountId')
+          .addSelect('profile.id', 'profileId')
+          .addSelect('profile.fullName', 'fullName')
+          .addSelect('account.email', 'email')
+          .where('enrollment.planId = :planId', { planId })
+          .orderBy('enrollment.createdAt', 'DESC')
+          .limit(20)
+          .getRawMany<{
+            id: string;
+            timestamp: Date;
+            status: string;
+            accountId: string;
+            profileId: string | null;
+            fullName: string | null;
+            email: string;
+          }>(),
+      ]);
+
+      const recentActivities = [
+        ...sessionRows.map((row) => ({
+          id: `session-${row.id}`,
+          type: 'session' as const,
+          timestamp: row.timestamp,
+          accountId: row.accountId,
+          profileId: row.profileId,
+          fullName: row.fullName,
+          email: row.email,
+          dayNumber: Number(row.dayNumber),
+          weekNumber: Number(row.weekNumber),
+          totalCalories: Number(row.totalCalories || 0),
+          totalTimeSeconds: Number(row.totalTimeSeconds || 0),
+        })),
+        ...enrollmentRows.map((row) => ({
+          id: `enrollment-${row.id}`,
+          type: 'enrollment' as const,
+          timestamp: row.timestamp,
+          accountId: row.accountId,
+          profileId: row.profileId,
+          fullName: row.fullName,
+          email: row.email,
+          status: row.status,
+        })),
+      ]
+        .sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        )
+        .slice(0, 20);
+
+      return {
+        status: true,
+        message: 'Get program activity successfully',
+        data: {
+          planId: plan.id,
+          planName: plan.name,
+          totalSessions: totals.totalSessions,
+          participants,
+          recentActivities,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`Get program activity error: ${error.message}`, error.stack);
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException('Cannot get program activity');
     }
   }
 

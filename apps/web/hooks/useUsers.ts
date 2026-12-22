@@ -85,6 +85,46 @@ export interface UserListResponse {
   stats?: UserListStats;
 }
 
+export interface UserProgramParticipation {
+  id: string;
+  planId: string;
+  planName?: string | null;
+  planImageUrl?: string | null;
+  difficulty?: string | null;
+  isPremium?: boolean;
+  status: string;
+  startDate?: string;
+  currentWeek?: number;
+  totalWeeks?: number;
+  completedAt?: string | null;
+  enrolledAt?: string;
+  completedSessions: number;
+  totalSessions: number;
+  progressPercent: number;
+  lastSessionAt?: string | null;
+}
+
+export interface UserActivityItem {
+  id: string;
+  type: 'session' | 'enrollment';
+  timestamp: string;
+  planId?: string | null;
+  planName?: string | null;
+  dayNumber?: number;
+  weekNumber?: number;
+  totalCalories?: number;
+  totalTimeSeconds?: number;
+  status?: string;
+}
+
+export interface UserActivityResponse {
+  accountId: string;
+  fullName?: string | null;
+  email: string;
+  enrollments: UserProgramParticipation[];
+  recentActivities: UserActivityItem[];
+}
+
 function mapUser(u: any): UserItem {
   return {
     id: u.id || u.userId || u.accountId || u.account?.id,
@@ -147,6 +187,16 @@ export function useUser(id: string | null | undefined) {
     queryKey: ['users', id],
     queryFn: () => fetchApi<UserItem>(`/users/${id}`),
     enabled: Boolean(id),
+  });
+}
+
+// 2.1. Chương trình đang tham gia + hoạt động gần đây của user (Admin)
+export function useUserActivity(accountId: string | null | undefined) {
+  return useQuery<UserActivityResponse>({
+    queryKey: ['users', accountId, 'activity'],
+    queryFn: () =>
+      fetchApi<UserActivityResponse>(`/users/${accountId}/activity`),
+    enabled: Boolean(accountId),
   });
 }
 
