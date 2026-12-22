@@ -649,6 +649,8 @@ const vi = {
   "admin.common.unknownUser": "Người dùng ẩn danh",
   "admin.common.total": "Tổng cộng",
   "admin.common.sessions": "buổi tập",
+  "admin.common.expandSection": "Mở rộng",
+  "admin.common.collapseSection": "Thu gọn",
 
   "admin.goal.weightLoss": "Giảm cân",
   "admin.goal.muscleGain": "Tăng cơ",
@@ -2064,6 +2066,8 @@ const en: Record<keyof typeof vi, string> = {
   "admin.common.unknownUser": "Unknown user",
   "admin.common.total": "Total",
   "admin.common.sessions": "sessions",
+  "admin.common.expandSection": "Expand",
+  "admin.common.collapseSection": "Collapse",
 
   "admin.goal.weightLoss": "Weight loss",
   "admin.goal.muscleGain": "Muscle gain",

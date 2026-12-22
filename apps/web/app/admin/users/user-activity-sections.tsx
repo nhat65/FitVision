@@ -63,6 +63,8 @@ export function UserActivitySections({
       <FormSection
         icon={Layers}
         title={t("admin.users.activity.programsTitle")}
+        collapsible
+        defaultOpen={false}
         hint={
           !isLoading && !isError
             ? t("admin.users.activity.programsHint", {
@@ -185,6 +187,8 @@ export function UserActivitySections({
       <FormSection
         icon={Activity}
         title={t("admin.users.activity.recentTitle")}
+        collapsible
+        defaultOpen={false}
       >
         {isLoading ? (
           <div className="space-y-2">
