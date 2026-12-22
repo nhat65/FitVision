@@ -56,10 +56,7 @@ export function FormSection({
                 ? t("admin.common.collapseSection")
                 : t("admin.common.expandSection")
             }
-            className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              hint ? "" : "ml-auto",
-            )}
+            className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronDown
               className={cn(
