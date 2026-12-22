@@ -360,6 +360,19 @@ const vi = {
   "aiCoach.startExercise": "Bắt đầu bài tập",
   "aiCoach.resume": "Tiếp tục",
   "aiCoach.pause": "Tạm dừng",
+  "aiCoach.idle.title": "Bạn còn tập không?",
+  "aiCoach.idle.desc":
+    "Chưa có rep mới trong {seconds} giây. Buổi tập sẽ tự tạm dừng sau {remaining} giây và không tính thời gian nghỉ.",
+  "aiCoach.idle.keepGoing": "Tôi vẫn đang tập",
+  "aiCoach.paused.title": "Buổi tập đang tạm dừng",
+  "aiCoach.paused.manualDesc":
+    "Thời gian tạm dừng không được tính vào buổi tập.",
+  "aiCoach.paused.idleTitle": "Đã tự tạm dừng do nghỉ quá lâu",
+  "aiCoach.paused.idleDesc":
+    "Không có rep mới trong {seconds} giây. Thời gian nghỉ không được tính vào buổi tập.",
+  "aiCoach.paused.hiddenTitle": "Đã tự tạm dừng khi rời màn hình",
+  "aiCoach.paused.hiddenDesc":
+    "Bạn đã rời khỏi màn hình tập. Thời gian vừa qua không được tính vào buổi tập.",
   "aiCoach.finish": "Kết thúc",
   "aiCoach.finishWithSets": "Kết thúc ({done}/{total} hiệp)",
   "aiCoach.completeSetsFirst": "Hoàn thành {sets} hiệp còn lại trước",
@@ -1779,6 +1792,19 @@ const en: Record<keyof typeof vi, string> = {
   "aiCoach.startExercise": "Start Exercise",
   "aiCoach.resume": "Resume",
   "aiCoach.pause": "Pause",
+  "aiCoach.idle.title": "Still training?",
+  "aiCoach.idle.desc":
+    "No new rep for {seconds}s. The workout will auto-pause in {remaining}s so rest time is not counted.",
+  "aiCoach.idle.keepGoing": "I'm still training",
+  "aiCoach.paused.title": "Workout paused",
+  "aiCoach.paused.manualDesc":
+    "Paused time is not counted toward your workout.",
+  "aiCoach.paused.idleTitle": "Auto-paused after a long rest",
+  "aiCoach.paused.idleDesc":
+    "No new rep for {seconds}s. Rest time is not counted toward your workout.",
+  "aiCoach.paused.hiddenTitle": "Auto-paused when you left the screen",
+  "aiCoach.paused.hiddenDesc":
+    "You left the workout screen. That time is not counted toward your workout.",
   "aiCoach.finish": "Finish",
   "aiCoach.finishWithSets": "Finish ({done}/{total} sets)",
   "aiCoach.completeSetsFirst": "Complete {sets} more set(s) first",

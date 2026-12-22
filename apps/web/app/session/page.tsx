@@ -80,6 +80,12 @@ const exTypeKeys: Record<ExerciseType, TranslationKey> = {
   unknown: "aiCoach.exType.unknown",
 };
 
+// Chờ tối đa 20 giây không có rep hợp lệ mới → cảnh báo 5 giây → tự tạm dừng.
+// Thời gian nghỉ giữa các rep (và giữa các hiệp) không được cộng vào buổi tập.
+const REP_IDLE_PAUSE_SECONDS = 20;
+const REP_IDLE_WARNING_SECONDS = 15;
+const HIDDEN_PAUSE_DELAY_MS = 2000;
+
 interface Landmark {
   x: number;
   y: number;
@@ -776,6 +782,9 @@ function AICoachContent() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
   const [restTimer, setRestTimer] = useState<number | null>(null); // rest countdown between sets
+  // Số giây còn lại trước khi tự tạm dừng vì không có rep mới (null = không cảnh báo)
+  const [repIdleRemaining, setRepIdleRemaining] = useState<number | null>(null);
+  const [autoPauseReason, setAutoPauseReason] = useState<"idle" | "hidden" | null>(null);
 
   // Toàn màn hình cho khung hình tập AI: ưu tiên Fullscreen API (Android
   // Chrome, desktop), tự lùi về lớp phủ CSS cho iOS Safari (không hỗ trợ
@@ -795,6 +804,7 @@ function AICoachContent() {
   const isPausedRef = useRef(false);
   const countdownActiveRef = useRef(false);
   const restActiveRef = useRef(false);        // true during rest — blocks AI rep counting
+  const lastRepActivityRef = useRef(0);       // mốc rep hợp lệ gần nhất (hoặc lúc bắt đầu chờ)
   const selectedExerciseRef = useRef<Exercise | null>(selectedExercise);
 
   // Chọn bài tập đầu tiên khi danh sách từ API tải xong
@@ -810,6 +820,37 @@ function AICoachContent() {
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => { selectedExerciseRef.current = selectedExercise; }, [selectedExercise]);
   useEffect(() => { repCountRef.current = repCounter.count; }, [repCounter.count]);
+
+  const autoPauseWorkout = useCallback((reason: "idle" | "hidden") => {
+    if (!isWorkoutActiveRef.current || isPausedRef.current) return;
+    isPausedRef.current = true;
+    setIsPaused(true);
+    setAutoPauseReason(reason);
+    setRepIdleRemaining(null);
+  }, []);
+
+  const handlePauseToggle = useCallback(() => {
+    if (isPaused) {
+      // Tiếp tục: đếm lại 20 giây chờ rep và bỏ pha đang dở để tránh cộng nhầm rep.
+      isPausedRef.current = false;
+      setIsPaused(false);
+      setAutoPauseReason(null);
+      setRepIdleRemaining(null);
+      lastRepActivityRef.current = Date.now();
+      phaseRef.current = "idle";
+      setCurrentPhase("idle");
+      return;
+    }
+    isPausedRef.current = true;
+    setIsPaused(true);
+    setAutoPauseReason(null);
+    setRepIdleRemaining(null);
+  }, [isPaused]);
+
+  const handleKeepGoing = useCallback(() => {
+    lastRepActivityRef.current = Date.now();
+    setRepIdleRemaining(null);
+  }, []);
 
   const {
     videoRef,
@@ -894,6 +935,7 @@ function AICoachContent() {
 
           const newCount = repCountRef.current + 1;
           repCountRef.current = newCount;
+          lastRepActivityRef.current = Date.now();
           setRepCounter((prev) => ({ ...prev, count: newCount }));
 
           const tReps = selectedExerciseRef.current?.reps as number | undefined;
@@ -968,14 +1010,98 @@ function AICoachContent() {
     stopDetection,
   ]);
 
-  // Workout timer — runs for both AI and manual mode
+  // Workout timer — runs for both AI and manual mode.
+  // Không tính thời gian đếm ngược bắt đầu và thời gian nghỉ giữa các hiệp;
+  // thời gian nghỉ quá lâu giữa các rep được xử lý bởi auto-pause bên dưới.
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    if (isWorkoutActive && !isPaused) {
+    if (
+      isWorkoutActive &&
+      !isPaused &&
+      countdown === null &&
+      restTimer === null
+    ) {
       interval = setInterval(() => setWorkoutTime((p) => p + 1), 1000);
     }
     return () => { if (interval) clearInterval(interval); };
-  }, [isWorkoutActive, isPaused]);
+  }, [isWorkoutActive, isPaused, countdown, restTimer]);
+
+  // Cảnh báo khi không có rep mới trong 15 giây và tự tạm dừng sau 20 giây.
+  // Dùng mốc thực (Date.now) để vẫn đúng khi trình duyệt throttle timer ở tab ẩn.
+  useEffect(() => {
+    if (
+      !aiEnabled ||
+      !isWorkoutActive ||
+      isPaused ||
+      countdown !== null ||
+      restTimer !== null
+    ) {
+      setRepIdleRemaining(null);
+      return;
+    }
+
+    const checkIdle = () => {
+      const elapsedMs = Date.now() - lastRepActivityRef.current;
+      const pauseMs = REP_IDLE_PAUSE_SECONDS * 1000;
+      if (elapsedMs >= pauseMs) {
+        autoPauseWorkout("idle");
+        return;
+      }
+      if (elapsedMs >= REP_IDLE_WARNING_SECONDS * 1000) {
+        setRepIdleRemaining(
+          Math.max(1, Math.ceil((pauseMs - elapsedMs) / 1000)),
+        );
+      } else {
+        setRepIdleRemaining(null);
+      }
+    };
+
+    checkIdle();
+    const interval = setInterval(checkIdle, 500);
+    return () => clearInterval(interval);
+  }, [
+    aiEnabled,
+    isWorkoutActive,
+    isPaused,
+    countdown,
+    restTimer,
+    autoPauseWorkout,
+  ]);
+
+  // Rời tab / khoá màn hình quá 2 giây khi đang tập → tự tạm dừng để không
+  // cộng giờ oan. Trong lúc đếm ngược hoặc nghỉ giữa hiệp thì bỏ qua vì
+  // đồng hồ vốn đã không chạy.
+  useEffect(() => {
+    if (!aiEnabled || !isWorkoutActive || isPaused) return;
+
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          hideTimer = null;
+          if (
+            document.visibilityState === "hidden" &&
+            isWorkoutActiveRef.current &&
+            !isPausedRef.current &&
+            !countdownActiveRef.current &&
+            !restActiveRef.current
+          ) {
+            autoPauseWorkout("hidden");
+          }
+        }, HIDDEN_PAUSE_DELAY_MS);
+      } else if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [aiEnabled, isWorkoutActive, isPaused, autoPauseWorkout]);
 
   const handleStartWorkout = useCallback(async () => {
     // Mở khoá Web Audio ngay trong cú click (Safari/iOS yêu cầu user gesture).
@@ -986,6 +1112,10 @@ function AICoachContent() {
     completedSetsRef.current = 0;
     repCountRef.current = 0;
     setRepCounter(createRepCounter());
+    setAutoPauseReason(null);
+    setRepIdleRemaining(null);
+    lastRepActivityRef.current = Date.now();
+    isPausedRef.current = false;
     setIsWorkoutActive(true);
     setIsPaused(false);
 
@@ -1006,6 +1136,8 @@ function AICoachContent() {
         clearInterval(cdInterval);
         setCountdown(null);
         countdownActiveRef.current = false;
+        // Bắt đầu tính 20 giây chờ rep đầu tiên sau khi hết đếm ngược.
+        lastRepActivityRef.current = Date.now();
       } else {
         setCountdown(count);
       }
@@ -1013,8 +1145,12 @@ function AICoachContent() {
   }, [aiEnabled, startDetection]);
 
   const handleStopWorkout = useCallback(() => {
+    isWorkoutActiveRef.current = false;
+    isPausedRef.current = false;
     setIsWorkoutActive(false);
     setIsPaused(false);
+    setAutoPauseReason(null);
+    setRepIdleRemaining(null);
     setCountdown(null);
     countdownActiveRef.current = false;
     phaseRef.current = "idle";
@@ -1044,7 +1180,12 @@ function AICoachContent() {
     (nextManual: boolean) => {
       if (nextManual === manualMode) return;
 
+      isPausedRef.current = false;
+      isWorkoutActiveRef.current = false;
       setIsPaused(false);
+      setAutoPauseReason(null);
+      setRepIdleRemaining(null);
+      lastRepActivityRef.current = Date.now();
       setCountdown(null);
       countdownActiveRef.current = false;
       setRestTimer(null);
@@ -1057,6 +1198,7 @@ function AICoachContent() {
       completedSetsRef.current = 0;
       // Tập tay: đồng hồ chạy ngay. Có AI: chờ người dùng bấm bắt đầu.
       setIsWorkoutActive(nextManual);
+      if (nextManual) isWorkoutActiveRef.current = true;
       setManualMode(nextManual);
 
       // Giữ chế độ trên URL để refresh không bị quay lại AI.
@@ -1159,6 +1301,10 @@ function AICoachContent() {
     setRestTimer(null);
     restActiveRef.current = false;
     setIsWorkoutActive(false);
+    isWorkoutActiveRef.current = false;
+    setAutoPauseReason(null);
+    setRepIdleRemaining(null);
+    lastRepActivityRef.current = Date.now();
     phaseRef.current = "idle";
     setCurrentPhase("idle");
     setVideoDemoUrl(null);
@@ -1192,6 +1338,8 @@ function AICoachContent() {
         countdownActiveRef.current = false;
         setRestTimer(null);
         phaseRef.current = "idle";
+        // Nghỉ giữa hiệp xong → cho 20 giây chờ rep đầu tiên của hiệp mới.
+        lastRepActivityRef.current = Date.now();
         playRestEnd();
         onDone();
       } else {
@@ -1526,7 +1674,7 @@ function AICoachContent() {
                                   <Button
                                     size="sm"
                                     variant="secondary"
-                                    onClick={() => setIsPaused(!isPaused)}
+                                    onClick={handlePauseToggle}
                                   >
                                     {isPaused ? (
                                       <>
@@ -1634,6 +1782,85 @@ function AICoachContent() {
                       </div>
                     </div>
                   )}
+
+                  {/* Cảnh báo nghỉ quá lâu giữa các rep: hiện từ giây 15 và tự
+                      tạm dừng ở giây 20 nếu không có rep mới hoặc xác nhận */}
+                  {aiEnabled &&
+                    isWorkoutActive &&
+                    !isPaused &&
+                    countdown === null &&
+                    restTimer === null &&
+                    repIdleRemaining !== null && (
+                      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/55 px-4">
+                        <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-white/15 bg-black/80 p-4 text-center shadow-lg">
+                          <AlertTriangle
+                            className="mx-auto mb-2 h-7 w-7 text-gold"
+                            aria-hidden="true"
+                          />
+                          <p className="text-base font-semibold text-white">
+                            {t("aiCoach.idle.title")}
+                          </p>
+                          <p className="mt-1 text-sm text-white/75" aria-live="polite">
+                            {t("aiCoach.idle.desc", {
+                              seconds: REP_IDLE_PAUSE_SECONDS - repIdleRemaining,
+                              remaining: repIdleRemaining,
+                            })}
+                          </p>
+                          <div className="mt-4 flex flex-wrap justify-center gap-2">
+                            <Button size="sm" onClick={handleKeepGoing}>
+                              {t("aiCoach.idle.keepGoing")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => autoPauseWorkout("idle")}
+                            >
+                              {t("aiCoach.pause")}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                  {/* Lớp phủ khi tạm dừng (thủ công / do nghỉ quá lâu / rời màn hình) */}
+                  {aiEnabled &&
+                    isWorkoutActive &&
+                    isPaused &&
+                    countdown === null &&
+                    restTimer === null && (
+                      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/70 px-4">
+                        <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-white/15 bg-black/80 p-5 text-center shadow-lg">
+                          <Pause
+                            className="mx-auto mb-2 h-7 w-7 text-gold"
+                            aria-hidden="true"
+                          />
+                          <p className="text-base font-semibold text-white">
+                            {autoPauseReason === "idle"
+                              ? t("aiCoach.paused.idleTitle")
+                              : autoPauseReason === "hidden"
+                                ? t("aiCoach.paused.hiddenTitle")
+                                : t("aiCoach.paused.title")}
+                          </p>
+                          <p className="mt-1 text-sm text-white/75">
+                            {autoPauseReason === "idle"
+                              ? t("aiCoach.paused.idleDesc", {
+                                  seconds: REP_IDLE_PAUSE_SECONDS,
+                                })
+                              : autoPauseReason === "hidden"
+                                ? t("aiCoach.paused.hiddenDesc")
+                                : t("aiCoach.paused.manualDesc")}
+                          </p>
+                          <Button
+                            size="sm"
+                            className="mt-4"
+                            onClick={handlePauseToggle}
+                          >
+                            <Play className="h-4 w-4" />
+                            {t("aiCoach.resume")}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
                   {/* Workout timer */}
                   {isWorkoutActive && countdown === null && restTimer === null && (
@@ -1753,7 +1980,7 @@ function AICoachContent() {
                           </Button>
                         ) : (
                           <>
-                            <Button onClick={() => setIsPaused(!isPaused)} variant="secondary" className="flex-1">
+                            <Button onClick={handlePauseToggle} variant="secondary" className="flex-1">
                               {isPaused ? <><Play className="w-4 h-4 mr-2" />{t("aiCoach.resume")}</> : <><Pause className="w-4 h-4 mr-2" />{t("aiCoach.pause")}</>}
                             </Button>
                             <Button
