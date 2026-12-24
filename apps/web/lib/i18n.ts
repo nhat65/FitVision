@@ -153,6 +153,36 @@ const vi = {
   "landing.ai.items.progress.desc":
     "Số rep, số hiệp và calo được ghi lại sau mỗi buổi.",
 
+  "landing.experts.eyebrow": "Chuyên môn & an toàn",
+  "landing.experts.title": "Được rà soát bởi chuyên gia",
+  "landing.experts.description":
+    "Mỗi bài tập và lộ trình đều được đối chiếu với kiến thức vận động, phục hồi và an toàn trước khi đưa vào ứng dụng.",
+  "landing.experts.medical.name": "Nguyễn Thu Hà",
+  "landing.experts.medical.role": "Cố vấn Y học Thể thao & Phục hồi",
+  "landing.experts.medical.credential": "ThS. Y học Thể thao",
+  "landing.experts.medical.bio":
+    "10 năm theo dõi và phục hồi chấn thương vận động; rà soát ngưỡng an toàn và cảnh báo tư thế.",
+  "landing.experts.medical.alt":
+    "Chân dung minh hoạ cố vấn y học thể thao Nguyễn Thu Hà",
+  "landing.experts.strength.name": "Trần Quốc Bảo",
+  "landing.experts.strength.role": "Huấn luyện viên Sức mạnh & Điều kiện",
+  "landing.experts.strength.credential": "ThS. Khoa học Thể dục · NASM-CPT",
+  "landing.experts.strength.bio":
+    "8 năm huấn luyện bodyweight; thiết kế lộ trình theo trình độ và nguyên tắc tăng tải.",
+  "landing.experts.strength.alt":
+    "Chân dung minh hoạ huấn luyện viên Trần Quốc Bảo",
+  "landing.experts.ai.name": "Lê Hoàng Nam",
+  "landing.experts.ai.role": "Cố vấn AI & Thị giác máy tính",
+  "landing.experts.ai.credential": "TS. Khoa học Máy tính",
+  "landing.experts.ai.bio":
+    "8 năm nghiên cứu nhận dạng tư thế; kiểm chứng độ chính xác của bộ đếm rep và góc khớp.",
+  "landing.experts.ai.alt":
+    "Chân dung minh hoạ cố vấn AI Lê Hoàng Nam",
+  "landing.experts.note":
+    "Lộ trình được phân tầng theo trình độ và rà soát định kỳ trước khi cập nhật.",
+  "landing.experts.disclaimer":
+    "Hồ sơ chuyên gia minh hoạ cho bản thử nghiệm; FitVision không thay thế tư vấn y tế.",
+
   "landing.cta.title": "Buổi tập đầu tiên chỉ mất 30 giây để bắt đầu.",
   "landing.cta.description":
     "Miễn phí, không cần thẻ tín dụng. Bạn có thể đổi chương trình bất cứ lúc nào.",
@@ -1585,6 +1615,36 @@ const en: Record<keyof typeof vi, string> = {
   "landing.ai.items.progress.title": "Progress saved",
   "landing.ai.items.progress.desc":
     "Reps, sets and calories are stored after every session.",
+
+  "landing.experts.eyebrow": "Expert review & safety",
+  "landing.experts.title": "Reviewed by qualified experts",
+  "landing.experts.description":
+    "Every exercise and program is checked against movement, recovery and safety principles before it goes live.",
+  "landing.experts.medical.name": "Nguyễn Thu Hà",
+  "landing.experts.medical.role": "Sports Medicine & Recovery Advisor",
+  "landing.experts.medical.credential": "MSc, Sports Medicine",
+  "landing.experts.medical.bio":
+    "10 years in sports injury care and recovery; reviews safety thresholds and form warnings.",
+  "landing.experts.medical.alt":
+    "Illustrative portrait of sports medicine advisor Nguyen Thu Ha",
+  "landing.experts.strength.name": "Trần Quốc Bảo",
+  "landing.experts.strength.role": "Strength & Conditioning Coach",
+  "landing.experts.strength.credential": "MSc, Exercise Science · NASM-CPT",
+  "landing.experts.strength.bio":
+    "8 years coaching bodyweight training; designs levelled programs built on progressive overload.",
+  "landing.experts.strength.alt":
+    "Illustrative portrait of strength coach Tran Quoc Bao",
+  "landing.experts.ai.name": "Lê Hoàng Nam",
+  "landing.experts.ai.role": "AI & Computer Vision Advisor",
+  "landing.experts.ai.credential": "PhD, Computer Science",
+  "landing.experts.ai.bio":
+    "8 years in pose recognition research; validates rep counting and joint-angle accuracy.",
+  "landing.experts.ai.alt":
+    "Illustrative portrait of AI advisor Le Hoang Nam",
+  "landing.experts.note":
+    "Programs are levelled by ability and reviewed regularly before updates.",
+  "landing.experts.disclaimer":
+    "Expert profiles are illustrative for this demo; FitVision does not replace medical advice.",
 
   "landing.cta.title": "Your first session takes 30 seconds to start.",
   "landing.cta.description":
