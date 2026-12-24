@@ -33,6 +33,7 @@ import {
 import { getAccessToken } from "@/lib/auth-store";
 import { formatDate, todayISO } from "@/lib/format";
 import { DateField } from "@/components/forms/date-field";
+import { FaceEnrollmentCard } from "@/components/face/face-enrollment-card";
 import { useI18n } from "@/components/providers/language-provider";
 import {
   useUserProfile,
@@ -573,6 +574,8 @@ export default function ProfilePage() {
                   </form>
                 </CardContent>
               </Card>
+
+              <FaceEnrollmentCard />
             </TabsContent>
           </Tabs>
         </div>

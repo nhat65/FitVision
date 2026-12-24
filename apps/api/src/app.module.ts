@@ -17,6 +17,8 @@ import { ProgramsModule } from '@/modules/programs/programs.module';
 import { ProgressModule } from '@/modules/progress/progress.module';
 import { UploadsModule } from '@/modules/uploads/uploads.module';
 import { UsersModule } from '@/modules/users/users.module';
+import { FaceModule } from '@/modules/face/face.module';
+import { AiSessionsModule } from '@/modules/ai-sessions/ai-sessions.module';
 import { createDatabaseConfig } from './configs/database.config';
 
 @Module({
@@ -41,6 +43,8 @@ import { createDatabaseConfig } from './configs/database.config';
     UploadsModule,
     AdminModule,
     MailsModule,
+    FaceModule,
+    AiSessionsModule,
   ],
   controllers: [AppController],
   providers: [

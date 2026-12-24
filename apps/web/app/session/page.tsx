@@ -13,6 +13,13 @@ import {
 import { workoutPrograms, exercises, Exercise } from "@/lib/workout-data";
 import { getCurrentUser } from "@/lib/user-store";
 import { AICoachPaywall } from "./AICoachPaywall";
+import { FaceVerificationGate } from "@/components/face/face-verification-gate";
+import {
+  endAiSessionLease,
+  getApiErrorCode,
+  heartbeatAiSessionLease,
+  type AiSessionLeaseStart,
+} from "@/lib/face/face-client";
 import { useSubscriptionValidity } from "@/hooks/useSubscription";
 import { usePlanExercises } from "@/hooks/usePrograms";
 import { useCompleteDay } from "@/hooks/useEnrollments";
@@ -47,6 +54,7 @@ import {
   CameraOff,
   Loader2,
   Sparkles,
+  ScanFace,
   SwitchCamera,
   Maximize,
   Minimize,
@@ -784,7 +792,11 @@ function AICoachContent() {
   const [restTimer, setRestTimer] = useState<number | null>(null); // rest countdown between sets
   // Số giây còn lại trước khi tự tạm dừng vì không có rep mới (null = không cảnh báo)
   const [repIdleRemaining, setRepIdleRemaining] = useState<number | null>(null);
-  const [autoPauseReason, setAutoPauseReason] = useState<"idle" | "hidden" | null>(null);
+  const [autoPauseReason, setAutoPauseReason] = useState<
+    "idle" | "hidden" | "replaced" | null
+  >(null);
+  const [isFaceGateOpen, setIsFaceGateOpen] = useState(false);
+  const faceGateActionRef = useRef<"start" | "reverify">("start");
 
   // Toàn màn hình cho khung hình tập AI: ưu tiên Fullscreen API (Android
   // Chrome, desktop), tự lùi về lớp phủ CSS cho iOS Safari (không hỗ trợ
@@ -829,8 +841,23 @@ function AICoachContent() {
     setRepIdleRemaining(null);
   }, []);
 
+  /** Phiên AI bị thiết bị khác tiếp quản → luôn tạm dừng và bắt xác thực lại. */
+  const pauseForLeaseLoss = useCallback(() => {
+    if (!isWorkoutActiveRef.current) return;
+    isPausedRef.current = true;
+    setIsPaused(true);
+    setAutoPauseReason("replaced");
+    setRepIdleRemaining(null);
+  }, []);
+
   const handlePauseToggle = useCallback(() => {
     if (isPaused) {
+      if (autoPauseReason === "replaced") {
+        // Phiên đã mất lease: phải xác thực khuôn mặt lại mới được tiếp tục.
+        faceGateActionRef.current = "reverify";
+        setIsFaceGateOpen(true);
+        return;
+      }
       // Tiếp tục: đếm lại 20 giây chờ rep và bỏ pha đang dở để tránh cộng nhầm rep.
       isPausedRef.current = false;
       setIsPaused(false);
@@ -845,7 +872,7 @@ function AICoachContent() {
     setIsPaused(true);
     setAutoPauseReason(null);
     setRepIdleRemaining(null);
-  }, [isPaused]);
+  }, [isPaused, autoPauseReason]);
 
   const handleKeepGoing = useCallback(() => {
     lastRepActivityRef.current = Date.now();
@@ -865,6 +892,77 @@ function AICoachContent() {
     switchCamera,
     setOnResults,
   } = useMediaPipePose();
+
+  // ── Phiên AI: lease gắn thiết bị + heartbeat để chống dùng song song ──
+  const leaseRef = useRef<{
+    leaseId: string;
+    deviceId: string;
+    intervalId: number | null;
+  } | null>(null);
+
+  const stopLeaseHeartbeat = useCallback((endOnServer: boolean) => {
+    const lease = leaseRef.current;
+    if (!lease) return;
+    if (lease.intervalId !== null) window.clearInterval(lease.intervalId);
+    leaseRef.current = null;
+    if (endOnServer) {
+      void endAiSessionLease(lease.leaseId, lease.deviceId).catch(
+        () => undefined,
+      );
+    }
+  }, []);
+
+  const beginLease = useCallback(
+    (lease: AiSessionLeaseStart) => {
+      const existing = leaseRef.current;
+      if (existing?.intervalId != null) {
+        window.clearInterval(existing.intervalId);
+      }
+      const intervalId = window.setInterval(
+        () => {
+          void heartbeatAiSessionLease(lease.leaseId, lease.deviceId).catch(
+            (error) => {
+              const code = getApiErrorCode(error);
+              if (
+                code === "LEASE_REPLACED" ||
+                code === "LEASE_ENDED" ||
+                code === "LEASE_DEVICE_MISMATCH" ||
+                code === "LEASE_NOT_FOUND"
+              ) {
+                if (leaseRef.current?.leaseId === lease.leaseId) {
+                  stopLeaseHeartbeat(false);
+                  pauseForLeaseLoss();
+                }
+              }
+            },
+          );
+        },
+        Math.max(5000, lease.heartbeatIntervalMs || 10000),
+      );
+      leaseRef.current = {
+        leaseId: lease.leaseId,
+        deviceId: lease.deviceId,
+        intervalId,
+      };
+    },
+    [pauseForLeaseLoss, stopLeaseHeartbeat],
+  );
+
+  const handleFaceGateOpenChange = useCallback((open: boolean) => {
+    setIsFaceGateOpen(open);
+    if (!open) faceGateActionRef.current = "start";
+  }, []);
+
+  // Nhả camera MediaPipe khi mở bước xác thực khuôn mặt (tránh mở 2 stream).
+  useEffect(() => {
+    if (isFaceGateOpen) stopDetection();
+  }, [isFaceGateOpen, stopDetection]);
+
+  useEffect(() => {
+    return () => {
+      stopLeaseHeartbeat(true);
+    };
+  }, [stopLeaseHeartbeat]);
 
   // Xử lý mỗi frame pose
   const handlePoseFrame = useCallback(
@@ -995,9 +1093,10 @@ function AICoachContent() {
     }
   }, [isClientReady, subscriptionResolved, manualMode]);
 
-  // Bật camera ngay khi AI Coach sẵn sàng, cleanup để nhả camera khi rời trang
+  // Bật camera ngay khi AI Coach sẵn sàng, cleanup để nhả camera khi rời trang.
+  // Tạm nhả camera khi đang mở bước xác thực khuôn mặt.
   useEffect(() => {
-    if (!isClientReady || !subscriptionResolved || !aiEnabled) {
+    if (!isClientReady || !subscriptionResolved || !aiEnabled || isFaceGateOpen) {
       return;
     }
     void startDetection();
@@ -1006,6 +1105,7 @@ function AICoachContent() {
     isClientReady,
     subscriptionResolved,
     aiEnabled,
+    isFaceGateOpen,
     startDetection,
     stopDetection,
   ]);
@@ -1103,7 +1203,7 @@ function AICoachContent() {
     };
   }, [aiEnabled, isWorkoutActive, isPaused, autoPauseWorkout]);
 
-  const handleStartWorkout = useCallback(async () => {
+  const beginWorkout = useCallback(async () => {
     // Mở khoá Web Audio ngay trong cú click (Safari/iOS yêu cầu user gesture).
     unlockWorkoutAudio();
     phaseRef.current = "idle";
@@ -1144,7 +1244,43 @@ function AICoachContent() {
     }, 1000);
   }, [aiEnabled, startDetection]);
 
+  const handleFaceVerified = useCallback(
+    async (lease: AiSessionLeaseStart) => {
+      const action = faceGateActionRef.current;
+      faceGateActionRef.current = "start";
+      beginLease(lease);
+
+      if (action === "reverify") {
+        await startDetection();
+        isPausedRef.current = false;
+        setIsPaused(false);
+        setAutoPauseReason(null);
+        setRepIdleRemaining(null);
+        lastRepActivityRef.current = Date.now();
+        phaseRef.current = "idle";
+        setCurrentPhase("idle");
+        return;
+      }
+
+      await beginWorkout();
+    },
+    [beginLease, beginWorkout, startDetection],
+  );
+
+  const handleStartWorkout = useCallback(async () => {
+    if (!aiEnabled) {
+      await beginWorkout();
+      return;
+    }
+    // Mở khoá âm thanh ngay trong cú click trước khi mở bước xác thực khuôn mặt.
+    unlockWorkoutAudio();
+    faceGateActionRef.current = "start";
+    stopDetection();
+    setIsFaceGateOpen(true);
+  }, [aiEnabled, beginWorkout, stopDetection]);
+
   const handleStopWorkout = useCallback(() => {
+    stopLeaseHeartbeat(true);
     isWorkoutActiveRef.current = false;
     isPausedRef.current = false;
     setIsWorkoutActive(false);
@@ -1169,7 +1305,7 @@ function AICoachContent() {
     // Clear canvas
     const canvas = canvasRef.current;
     if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-  }, [canvasRef]);
+  }, [canvasRef, stopLeaseHeartbeat]);
 
   /**
    * Đổi chế độ ngay trong buổi tập: có AI (camera + đếm rep) hoặc tập tay
@@ -1180,6 +1316,8 @@ function AICoachContent() {
     (nextManual: boolean) => {
       if (nextManual === manualMode) return;
 
+      stopLeaseHeartbeat(true);
+      setAutoPauseReason(null);
       isPausedRef.current = false;
       isWorkoutActiveRef.current = false;
       setIsPaused(false);
@@ -1224,7 +1362,7 @@ function AICoachContent() {
         canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
       }
     },
-    [manualMode, stopDetection, canvasRef],
+    [manualMode, stopDetection, canvasRef, stopLeaseHeartbeat],
   );
 
   const exitFullscreen = useCallback(() => {
@@ -1292,6 +1430,7 @@ function AICoachContent() {
   }, [aiEnabled, isFullscreen, exitFullscreen]);
 
   const handleSelectExercise = useCallback((ex: Exercise, index: number) => {
+    stopLeaseHeartbeat(true);
     setSelectedExercise(ex);
     setCurrentExerciseIndex(index);
     repCountRef.current = 0;
@@ -1308,7 +1447,7 @@ function AICoachContent() {
     phaseRef.current = "idle";
     setCurrentPhase("idle");
     setVideoDemoUrl(null);
-  }, []);
+  }, [stopLeaseHeartbeat]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -1830,16 +1969,25 @@ function AICoachContent() {
                     restTimer === null && (
                       <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/70 px-4">
                         <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-white/15 bg-black/80 p-5 text-center shadow-lg">
-                          <Pause
-                            className="mx-auto mb-2 h-7 w-7 text-gold"
-                            aria-hidden="true"
-                          />
+                          {autoPauseReason === "replaced" ? (
+                            <AlertTriangle
+                              className="mx-auto mb-2 h-7 w-7 text-gold"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Pause
+                              className="mx-auto mb-2 h-7 w-7 text-gold"
+                              aria-hidden="true"
+                            />
+                          )}
                           <p className="text-base font-semibold text-white">
                             {autoPauseReason === "idle"
                               ? t("aiCoach.paused.idleTitle")
                               : autoPauseReason === "hidden"
                                 ? t("aiCoach.paused.hiddenTitle")
-                                : t("aiCoach.paused.title")}
+                                : autoPauseReason === "replaced"
+                                  ? t("aiCoach.paused.replacedTitle")
+                                  : t("aiCoach.paused.title")}
                           </p>
                           <p className="mt-1 text-sm text-white/75">
                             {autoPauseReason === "idle"
@@ -1848,15 +1996,23 @@ function AICoachContent() {
                                 })
                               : autoPauseReason === "hidden"
                                 ? t("aiCoach.paused.hiddenDesc")
-                                : t("aiCoach.paused.manualDesc")}
+                                : autoPauseReason === "replaced"
+                                  ? t("aiCoach.paused.replacedDesc")
+                                  : t("aiCoach.paused.manualDesc")}
                           </p>
                           <Button
                             size="sm"
                             className="mt-4"
                             onClick={handlePauseToggle}
                           >
-                            <Play className="h-4 w-4" />
-                            {t("aiCoach.resume")}
+                            {autoPauseReason === "replaced" ? (
+                              <ScanFace className="h-4 w-4" />
+                            ) : (
+                              <Play className="h-4 w-4" />
+                            )}
+                            {autoPauseReason === "replaced"
+                              ? t("aiCoach.paused.reverify")
+                              : t("aiCoach.resume")}
                           </Button>
                         </div>
                       </div>
@@ -2231,6 +2387,12 @@ function AICoachContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <FaceVerificationGate
+        open={isFaceGateOpen}
+        onOpenChange={handleFaceGateOpenChange}
+        onVerified={(lease) => void handleFaceVerified(lease)}
+      />
     </div>
   );
 }

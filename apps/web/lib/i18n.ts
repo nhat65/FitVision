@@ -1464,6 +1464,115 @@ const vi = {
   "createProfile.notLoggedIn": "Bạn chưa đăng nhập",
   "createProfile.success": "Tạo hồ sơ thành công! Chào mừng đến FitVision 💪",
   "createProfile.error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+
+  "aiCoach.paused.replacedTitle": "Phiên AI đã mở trên thiết bị khác",
+  "aiCoach.paused.replacedDesc":
+    "Mỗi tài khoản chỉ dùng được phiên AI trên một thiết bị tại một thời điểm. Buổi tập đã tạm dừng và thời gian vừa qua không được tính. Xác thực khuôn mặt để tiếp tục trên thiết bị này.",
+  "aiCoach.paused.reverify": "Xác thực để tiếp tục",
+
+  "face.action.blink": "Chớp mắt",
+  "face.action.turn_left": "Quay đầu sang trái",
+  "face.action.turn_right": "Quay đầu sang phải",
+
+  "face.capture.prompt.blink": "Nhìn thẳng và chớp mắt một lần",
+  "face.capture.prompt.turn_left": "Quay đầu chậm sang trái",
+  "face.capture.prompt.turn_right": "Quay đầu chậm sang phải",
+  "face.capture.prompt.align": "Đưa khuôn mặt vào giữa khung hình",
+  "face.capture.prompt.capturing": "Giữ yên, đang ghi nhận khuôn mặt",
+  "face.capture.done.blink": "Đã chớp mắt",
+  "face.capture.done.turn_left": "Đã quay đầu sang trái",
+  "face.capture.done.turn_right": "Đã quay đầu sang phải",
+  "face.capture.videoLabel": "Khung hình camera nhận diện khuôn mặt",
+  "face.capture.startingCamera": "Đang mở camera...",
+  "face.capture.loadingModels": "Đang tải mô hình nhận diện...",
+  "face.capture.submitting": "Đang xác minh khuôn mặt...",
+  "face.capture.doneMessage": "Xác minh thành công",
+  "face.capture.cameraError":
+    "Không mở được camera. Bạn kiểm tra quyền camera của trình duyệt rồi thử lại.",
+  "face.capture.modelError":
+    "Không tải được mô hình nhận diện khuôn mặt. Kiểm tra kết nối mạng rồi thử lại.",
+  "face.capture.submitError":
+    "Không thể gửi kết quả xác minh. Bạn thử lại giúp mình.",
+  "face.capture.livenessHint":
+    "Ảnh và video không rời khỏi thiết bị. Chỉ đặc trưng khuôn mặt đã mã hoá được gửi lên máy chủ.",
+
+  "face.error.generic": "Không thể xác minh khuôn mặt. Bạn thử lại giúp mình.",
+  "face.error.locked":
+    "Bạn đã nhập sai quá nhiều lần. Xác thực khuôn mặt tạm khoá đến {time}.",
+  "face.error.mismatch":
+    "Khuôn mặt không khớp với chủ tài khoản. Còn {count} lần thử trước khi bị tạm khoá.",
+  "face.error.expired":
+    "Phiên xác minh đã hết hạn. Bạn xác minh lại giúp mình.",
+  "face.error.notEnrolled":
+    "Tài khoản chưa đăng ký khuôn mặt. Hãy đăng ký trước khi dùng phiên AI.",
+  "face.error.subscription":
+    "Gói AI Coach đã hết hạn hoặc chưa kích hoạt. Bạn gia hạn để tiếp tục tập với AI.",
+
+  "face.gate.titleVerify": "Xác thực khuôn mặt để bắt đầu",
+  "face.gate.titleEnroll": "Đăng ký khuôn mặt để bắt đầu",
+  "face.gate.descVerify":
+    "Mỗi phiên AI cần xác thực đúng chủ tài khoản. Camera chỉ xử lý trên thiết bị của bạn.",
+  "face.gate.descEnroll":
+    "Tài khoản chưa có khuôn mặt đăng ký. Bạn cần đồng ý lưu đặc trưng khuôn mặt đã mã hoá và thực hiện một lần đăng ký trước khi dùng AI Coach.",
+  "face.gate.preparing": "Đang chuẩn bị...",
+  "face.gate.loadError": "Không tải được trạng thái xác thực khuôn mặt.",
+  "face.gate.close": "Đóng",
+  "face.gate.retry": "Thử lại",
+  "face.gate.lockedTitle": "Xác thực khuôn mặt đang tạm khoá",
+  "face.gate.lockedDesc":
+    "Bạn đã thất bại quá nhiều lần. Vui lòng thử lại sau {time}.",
+  "face.gate.consentLabel": "Tôi đồng ý lưu đặc trưng khuôn mặt để xác thực",
+  "face.gate.consentNote":
+    "Khuôn mặt được xử lý ngay trên thiết bị. Máy chủ chỉ lưu vector đặc trưng 128 chiều đã mã hoá và nhật ký xác thực, không lưu ảnh hay video. Bạn có thể xoá bất cứ lúc nào trong Hồ sơ → Bảo mật bằng mật khẩu.",
+  "face.gate.consentRequired":
+    "Bạn cần đồng ý xử lý dữ liệu khuôn mặt trước khi tiếp tục.",
+  "face.gate.startVerify": "Bắt đầu xác thực",
+  "face.gate.startEnroll": "Bắt đầu đăng ký",
+
+  "profile.face.title": "Xác thực khuôn mặt",
+  "profile.face.desc":
+    "Chống chia sẻ tài khoản: mỗi phiên AI Coach yêu cầu đúng chủ tài khoản xác thực khuôn mặt.",
+  "profile.face.loading": "Đang tải trạng thái khuôn mặt...",
+  "profile.face.loadError": "Không tải được trạng thái xác thực khuôn mặt.",
+  "profile.face.retry": "Thử lại",
+  "profile.face.statusEnrolled": "Đã đăng ký khuôn mặt",
+  "profile.face.statusNotEnrolled": "Chưa đăng ký khuôn mặt",
+  "profile.face.statusLocked": "Đang tạm khoá",
+  "profile.face.lastVerified": "Xác thực thành công gần nhất: {time}",
+  "profile.face.notVerifiedYet": "Chưa có lần xác thực nào sau khi đăng ký.",
+  "profile.face.notEnrolledHint":
+    "Bạn vẫn có thể tập ở chế độ thủ công. Đăng ký khuôn mặt để dùng AI Coach.",
+  "profile.face.lockedNotice":
+    "Đã sai quá nhiều lần nên xác thực khuôn mặt bị tạm khoá đến {time}.",
+  "profile.face.privacyNote":
+    "Đặc trưng khuôn mặt được mã hoá AES-256-GCM trên máy chủ, ảnh/video không được tải lên. Bạn có thể đổi hoặc xoá bằng mật khẩu.",
+  "profile.face.privacyLink": "Chính sách quyền riêng tư",
+  "profile.face.enroll": "Đăng ký khuôn mặt",
+  "profile.face.reEnroll": "Đổi khuôn mặt",
+  "profile.face.delete": "Xoá dữ liệu khuôn mặt",
+  "profile.face.enrollTitle": "Đăng ký khuôn mặt",
+  "profile.face.enrollDesc":
+    "Bật camera nơi đủ sáng, nhìn thẳng và làm theo hướng dẫn để ghi nhận khuôn mặt.",
+  "profile.face.reEnrollTitle": "Đổi khuôn mặt đã đăng ký",
+  "profile.face.reEnrollDesc":
+    "Nhập mật khẩu hiện tại để xác nhận chủ tài khoản, sau đó quay lại bước đăng ký khuôn mặt.",
+  "profile.face.passwordLabel": "Mật khẩu hiện tại",
+  "profile.face.passwordPlaceholder": "Nhập mật khẩu tài khoản",
+  "profile.face.passwordRequired":
+    "Bạn cần nhập mật khẩu hiện tại để tiếp tục.",
+  "profile.face.passwordInvalid": "Mật khẩu hiện tại không đúng.",
+  "profile.face.startEnroll": "Tiếp tục",
+  "profile.face.preparing": "Đang chuẩn bị...",
+  "profile.face.cancel": "Huỷ",
+  "profile.face.enrollSuccess": "Đăng ký khuôn mặt thành công.",
+  "profile.face.enrollFailed": "Không thể đăng ký khuôn mặt. Bạn thử lại giúp mình.",
+  "profile.face.deleteTitle": "Xoá dữ liệu khuôn mặt?",
+  "profile.face.deleteDesc":
+    "Đặc trưng khuôn mặt đã lưu sẽ bị xoá và các phiên AI đang hoạt động sẽ kết thúc. Bạn sẽ cần đăng ký lại để dùng AI Coach.",
+  "profile.face.deleteConfirm": "Xoá khuôn mặt",
+  "profile.face.deleting": "Đang xoá...",
+  "profile.face.deleteSuccess": "Đã xoá dữ liệu khuôn mặt.",
+  "profile.face.deleteFailed": "Không thể xoá dữ liệu khuôn mặt.",
 } as const;
 
 const en: Record<keyof typeof vi, string> = {
@@ -2923,6 +3032,114 @@ const en: Record<keyof typeof vi, string> = {
   "createProfile.notLoggedIn": "You are not logged in",
   "createProfile.success": "Profile created successfully! Welcome to FitVision 💪",
   "createProfile.error": "Something went wrong. Please try again.",
+
+  "aiCoach.paused.replacedTitle": "AI session opened on another device",
+  "aiCoach.paused.replacedDesc":
+    "Each account can run an AI session on only one device at a time. Your workout is paused and the elapsed time is not counted. Verify your face to continue on this device.",
+  "aiCoach.paused.reverify": "Verify to continue",
+
+  "face.action.blink": "Blink",
+  "face.action.turn_left": "Turn your head left",
+  "face.action.turn_right": "Turn your head right",
+
+  "face.capture.prompt.blink": "Look straight ahead and blink once",
+  "face.capture.prompt.turn_left": "Slowly turn your head left",
+  "face.capture.prompt.turn_right": "Slowly turn your head right",
+  "face.capture.prompt.align": "Center your face in the frame",
+  "face.capture.prompt.capturing": "Hold still, capturing your face",
+  "face.capture.done.blink": "Blink detected",
+  "face.capture.done.turn_left": "Turned left",
+  "face.capture.done.turn_right": "Turned right",
+  "face.capture.videoLabel": "Face verification camera preview",
+  "face.capture.startingCamera": "Starting camera...",
+  "face.capture.loadingModels": "Loading recognition models...",
+  "face.capture.submitting": "Verifying your face...",
+  "face.capture.doneMessage": "Verification successful",
+  "face.capture.cameraError":
+    "Could not access the camera. Check your browser camera permission and try again.",
+  "face.capture.modelError":
+    "Could not load the face recognition models. Check your connection and try again.",
+  "face.capture.submitError":
+    "Could not send the verification result. Please try again.",
+  "face.capture.livenessHint":
+    "Photos and video never leave your device. Only the encrypted face descriptor is sent to the server.",
+
+  "face.error.generic": "Could not verify your face. Please try again.",
+  "face.error.locked":
+    "Too many failed attempts. Face verification is locked until {time}.",
+  "face.error.mismatch":
+    "This face does not match the account owner. {count} attempt(s) left before a temporary lock.",
+  "face.error.expired": "This verification session expired. Please verify again.",
+  "face.error.notEnrolled":
+    "No face is enrolled on this account. Enroll before using AI sessions.",
+  "face.error.subscription":
+    "Your AI Coach plan is inactive or expired. Renew it to keep training with AI.",
+
+  "face.gate.titleVerify": "Verify your face to start",
+  "face.gate.titleEnroll": "Enroll your face to start",
+  "face.gate.descVerify":
+    "Each AI session verifies that the account owner is present. The camera only processes on your device.",
+  "face.gate.descEnroll":
+    "This account has no enrolled face yet. Agree to store an encrypted face descriptor and complete a one-time enrollment before using AI Coach.",
+  "face.gate.preparing": "Preparing...",
+  "face.gate.loadError": "Could not load face verification status.",
+  "face.gate.close": "Close",
+  "face.gate.retry": "Try again",
+  "face.gate.lockedTitle": "Face verification is temporarily locked",
+  "face.gate.lockedDesc":
+    "Too many failed attempts. Please try again after {time}.",
+  "face.gate.consentLabel": "I agree to store my face descriptor for verification",
+  "face.gate.consentNote":
+    "Your face is processed on your device. The server only stores an encrypted 128-dimensional descriptor and verification logs, never photos or video. You can delete it anytime in Profile → Security with your password.",
+  "face.gate.consentRequired":
+    "Please consent to face data processing to continue.",
+  "face.gate.startVerify": "Start verification",
+  "face.gate.startEnroll": "Start enrollment",
+
+  "profile.face.title": "Face verification",
+  "profile.face.desc":
+    "Prevents account sharing: every AI Coach session requires the account owner's face.",
+  "profile.face.loading": "Loading face status...",
+  "profile.face.loadError": "Could not load face verification status.",
+  "profile.face.retry": "Try again",
+  "profile.face.statusEnrolled": "Face enrolled",
+  "profile.face.statusNotEnrolled": "No face enrolled",
+  "profile.face.statusLocked": "Temporarily locked",
+  "profile.face.lastVerified": "Last successful verification: {time}",
+  "profile.face.notVerifiedYet": "No verification since enrollment yet.",
+  "profile.face.notEnrolledHint":
+    "You can still train in manual mode. Enroll your face to use AI Coach.",
+  "profile.face.lockedNotice":
+    "Too many failed attempts. Face verification is locked until {time}.",
+  "profile.face.privacyNote":
+    "Face descriptors are encrypted with AES-256-GCM on the server; photos/video are never uploaded. You can change or delete them with your password.",
+  "profile.face.privacyLink": "Privacy Policy",
+  "profile.face.enroll": "Enroll face",
+  "profile.face.reEnroll": "Change face",
+  "profile.face.delete": "Delete face data",
+  "profile.face.enrollTitle": "Enroll your face",
+  "profile.face.enrollDesc":
+    "Use a well-lit spot, look straight ahead and follow the prompts to capture your face.",
+  "profile.face.reEnrollTitle": "Change enrolled face",
+  "profile.face.reEnrollDesc":
+    "Enter your current password to confirm you own the account, then capture your face again.",
+  "profile.face.passwordLabel": "Current password",
+  "profile.face.passwordPlaceholder": "Enter your account password",
+  "profile.face.passwordRequired":
+    "Enter your current password to continue.",
+  "profile.face.passwordInvalid": "Current password is incorrect.",
+  "profile.face.startEnroll": "Continue",
+  "profile.face.preparing": "Preparing...",
+  "profile.face.cancel": "Cancel",
+  "profile.face.enrollSuccess": "Face enrolled successfully.",
+  "profile.face.enrollFailed": "Could not enroll your face. Please try again.",
+  "profile.face.deleteTitle": "Delete face data?",
+  "profile.face.deleteDesc":
+    "Your stored face descriptor will be deleted and active AI sessions will end. You will need to enroll again to use AI Coach.",
+  "profile.face.deleteConfirm": "Delete face",
+  "profile.face.deleting": "Deleting...",
+  "profile.face.deleteSuccess": "Face data deleted.",
+  "profile.face.deleteFailed": "Could not delete face data.",
 };
 
 export const dictionaries = { vi, en } as const;

@@ -728,6 +728,7 @@ export const infoPages: Record<
             "Hồ sơ tập luyện: mục tiêu, chiều cao, cân nặng, ngày sinh nếu bạn nhập.",
             "Kết quả buổi tập: số rep, thời gian, calo ước tính, ngày tập.",
             "Chương trình đã tham gia và trạng thái thanh toán.",
+            "Đặc trưng khuôn mặt đã mã hoá, phiên bản đồng ý và nhật ký xác thực nếu bạn đăng ký xác thực khuôn mặt.",
           ],
         },
         {
@@ -737,10 +738,20 @@ export const infoPages: Record<
           ],
         },
         {
+          heading: "Dữ liệu khuôn mặt",
+          paragraphs: [
+            "Để chống chia sẻ tài khoản AI Coach, mỗi phiên AI yêu cầu xác thực khuôn mặt của chủ tài khoản. Khuôn mặt được nhận diện hoàn toàn trên trình duyệt bằng mô hình face-api tự lưu trữ; ảnh và video không được tải lên máy chủ.",
+            "Khi bạn đồng ý đăng ký, máy chủ chỉ lưu vector đặc trưng 128 chiều đã mã hoá AES-256-GCM, phiên bản đồng ý, thời điểm xác thực gần nhất và nhật ký các lần xác thực (thành công, thất bại, khoá tạm thời) để chống lạm dụng.",
+            "Bạn có thể đổi hoặc xoá dữ liệu khuôn mặt bất cứ lúc nào trong Hồ sơ → Bảo mật; thao tác này yêu cầu nhập mật khẩu hiện tại. Sai quá 5 lần liên tiếp sẽ tạm khoá xác thực 10 phút. Mỗi tài khoản chỉ chạy được một phiên AI tại một thời điểm; mở phiên trên thiết bị khác sẽ tạm dừng thiết bị cũ.",
+            "Giới hạn: kiểm tra cử động (chớp mắt, quay đầu) được thực hiện ở phía trình duyệt nên không chống được kẻ tấn công sửa đổi client hoặc phát lại video tinh vi. Cơ chế này nhằm ngăn chia sẻ tài khoản thông thường, không phải hệ thống sinh trắc học chống giả mạo cấp cao.",
+          ],
+        },
+        {
           heading: "Lưu trên thiết bị",
           bullets: [
             "Token đăng nhập (access và refresh) trong localStorage để giữ phiên.",
             "Ngôn ngữ đã chọn (VI/EN) trong localStorage.",
+            "Mã thiết bị ẩn danh trong localStorage để gắn phiên xác thực với đúng thiết bị.",
             "Ứng dụng dùng Vercel Analytics để đếm lượt truy cập, không dùng để nhận diện cá nhân.",
           ],
         },
@@ -754,6 +765,7 @@ export const infoPages: Record<
           heading: "Quyền của bạn",
           bullets: [
             "Xem và sửa hồ sơ trong mục Tài khoản.",
+            "Đổi hoặc xoá dữ liệu khuôn mặt trong Hồ sơ → Bảo mật.",
             "Yêu cầu xoá tài khoản và dữ liệu tập luyện.",
             "Rút lại quyền camera bất cứ lúc nào trong cài đặt trình duyệt.",
           ],
@@ -787,6 +799,7 @@ export const infoPages: Record<
             "Training profile: goal, height, weight and date of birth if you enter them.",
             "Session results: reps, duration, estimated calories, training date.",
             "Programs you joined and payment status.",
+            "Encrypted face descriptor, consent version and verification logs if you enroll face verification.",
           ],
         },
         {
@@ -796,10 +809,20 @@ export const infoPages: Record<
           ],
         },
         {
+          heading: "Face data",
+          paragraphs: [
+            "To prevent AI Coach account sharing, each AI session requires the account owner's face. Face recognition runs entirely in your browser using self-hosted face-api models; photos and video are never uploaded to the server.",
+            "When you consent to enrollment, the server only stores a 128-dimensional face descriptor encrypted with AES-256-GCM, the consent version, the last verification time and verification logs (success, failure, temporary lockout) for abuse prevention.",
+            "You can change or delete face data at any time in Profile → Security; this requires your current password. Five consecutive failures trigger a 10-minute lockout. Each account can run only one AI session at a time; starting on another device pauses the previous one.",
+            "Limitation: liveness checks (blink, head turn) run in the browser and cannot stop a modified client or sophisticated video replay. This mechanism deters casual account sharing; it is not a high-assurance anti-spoofing biometric system.",
+          ],
+        },
+        {
           heading: "Stored on your device",
           bullets: [
             "Sign-in tokens (access and refresh) in localStorage to keep you signed in.",
             "Your chosen language (VI/EN) in localStorage.",
+            "An anonymous device ID in localStorage to bind verification to this device.",
             "The app uses Vercel Analytics to count visits, not to identify individuals.",
           ],
         },
@@ -813,6 +836,7 @@ export const infoPages: Record<
           heading: "Your rights",
           bullets: [
             "View and edit your profile in Account.",
+            "Change or delete face data in Profile → Security.",
             "Request deletion of your account and training data.",
             "Revoke camera permission at any time in your browser settings.",
           ],
