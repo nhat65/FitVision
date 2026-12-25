@@ -8,7 +8,7 @@
 type FaceApiModule = typeof import("@vladmandic/face-api");
 
 export interface FaceFrameResult {
-  descriptor: number[];
+  descriptor: number[] | null;
   ear: number;
   yaw: number;
   faceWidth: number;
@@ -74,27 +74,11 @@ function eyeAspectRatio(
 const LEFT_EYE = [36, 37, 38, 39, 40, 41];
 const RIGHT_EYE = [42, 43, 44, 45, 46, 47];
 
-export async function detectFaceFrame(
-  faceapi: FaceApiModule,
-  video: HTMLVideoElement,
-): Promise<FaceFrameResult | null> {
-  if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
-    return null;
-  }
-  if (!detectorOptions) {
-    detectorOptions = new faceapi.TinyFaceDetectorOptions({
-      inputSize: 224,
-      scoreThreshold: 0.4,
-    });
-  }
-
-  const detection = await faceapi
-    .detectSingleFace(video, detectorOptions)
-    .withFaceLandmarks()
-    .withFaceDescriptor();
-  if (!detection) return null;
-
-  const points = detection.landmarks.positions;
+function buildFrameResult(
+  points: Array<{ x: number; y: number }>,
+  faceWidth: number,
+  descriptor: number[] | null,
+): FaceFrameResult | null {
   if (points.length < 68) return null;
 
   const earLeft = eyeAspectRatio(points, LEFT_EYE);
@@ -114,12 +98,55 @@ export async function detectFaceFrame(
   // dịch sang phải trong ảnh (yaw > 0).
   const yaw = (nose.x - eyeCenter.x) / eyeDistance;
 
-  return {
-    descriptor: Array.from(detection.descriptor),
-    ear,
-    yaw,
-    faceWidth: detection.detection.box.width,
-  };
+  return { descriptor, ear, yaw, faceWidth };
+}
+
+/**
+ * Nhận diện khuôn mặt trên một khung video.
+ *
+ * Mặc định chỉ chạy detector + landmark (nhẹ hơn) để dùng cho các tác vụ
+ * kiểm tra tư thế khuôn mặt; chỉ khi `withDescriptor` bật mới chạy thêm
+ * mạng nhận dạng (~130ms/khung) cho các khung thu mẫu. Vòng lặp liveness
+ * (chớp mắt/quay đầu) dùng Face Mesh ở `face-liveness.ts` để bám mí mắt
+ * nhạy hơn trên video.
+ */
+export async function detectFaceFrame(
+  faceapi: FaceApiModule,
+  video: HTMLVideoElement,
+  withDescriptor = false,
+): Promise<FaceFrameResult | null> {
+  if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    return null;
+  }
+  if (!detectorOptions) {
+    detectorOptions = new faceapi.TinyFaceDetectorOptions({
+      inputSize: 224,
+      scoreThreshold: 0.4,
+    });
+  }
+
+  if (withDescriptor) {
+    const detection = await faceapi
+      .detectSingleFace(video, detectorOptions)
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+    if (!detection) return null;
+    return buildFrameResult(
+      detection.landmarks.positions,
+      detection.detection.box.width,
+      Array.from(detection.descriptor),
+    );
+  }
+
+  const detection = await faceapi
+    .detectSingleFace(video, detectorOptions)
+    .withFaceLandmarks();
+  if (!detection) return null;
+  return buildFrameResult(
+    detection.landmarks.positions,
+    detection.detection.box.width,
+    null,
+  );
 }
 
 function averagePoint(
@@ -151,12 +178,19 @@ export function averageDescriptors(descriptors: number[][]): number[] {
 }
 
 export const FACE_LIVENESS = {
-  blinkClosedThreshold: 0.19,
-  blinkOpenThreshold: 0.24,
-  turnThreshold: 0.26,
-  frontalYawThreshold: 0.18,
-  frontalEarMin: 0.2,
-  minFaceWidth: 96,
+  // EAR của Face Mesh (MediaPipe) tách rõ mắt mở (~0.35-0.42) và mắt nhắm
+  // (~0.06-0.15). Ngưỡng chớp mắt thích nghi theo mức EAR mắt mở của chính
+  // người dùng: coi là nhắm khi EAR tụt dưới 65% mức mở thường, mở lại khi
+  // hồi phục trên 82%; blink 1 khung chỉ được tính khi mí khép rất sâu.
+  blinkClosedRatio: 0.65,
+  blinkClosedFloor: 0.12,
+  blinkOpenRatio: 0.82,
+  blinkOpenMinDelta: 0.05,
+  blinkDeepRatio: 0.45,
+  turnThreshold: 0.2,
+  frontalYawThreshold: 0.24,
+  frontalEarMin: 0.14,
+  minFaceWidth: 72,
 };
 
 export function isFrontal(frame: FaceFrameResult): boolean {

@@ -18,6 +18,10 @@ import {
   isFrontal,
   loadFaceModels,
 } from "@/lib/face/face-engine";
+import {
+  createFaceLivenessTracker,
+  type FaceLivenessTracker,
+} from "@/lib/face/face-liveness";
 import type { FaceAction } from "@/lib/face/face-client";
 
 type CapturePhase =
@@ -44,7 +48,8 @@ const ACTION_DONE_KEY: Record<FaceAction, TranslationKey> = {
 };
 
 const REQUIRED_FRAMES = 4;
-const CAPTURE_MIN_INTERVAL_MS = 140;
+const CAPTURE_MIN_INTERVAL_MS = 120;
+const LIVENESS_MIN_FRAME_MS = 45;
 
 interface FaceCameraPanelProps {
   challengeId: string;
@@ -87,16 +92,24 @@ export function FaceCameraPanel({
     let cancelled = false;
     let timer: number | null = null;
     let stream: MediaStream | null = null;
+    let tracker: FaceLivenessTracker | null = null;
     let faceapi: Awaited<ReturnType<typeof loadFaceModels>> | null = null;
+    let faceModelsPromise: Promise<Awaited<
+      ReturnType<typeof loadFaceModels>
+    > | null> | null = null;
 
     const done = new Set<FaceAction>();
     let blinkClosed = false;
+    let blinkClosedAt = 0;
+    let blinkClosedFrames = 0;
+    let blinkMinEar = 0;
+    let earBaseline = 0;
+    let baselineFrames = 0;
     let leftFrames = 0;
     let rightFrames = 0;
     let capturing = false;
     let submitted = false;
     let noFaceFrames = 0;
-    let lastFrameAt = 0;
     let lastCaptureAt = 0;
     let captureFrames: number[][] = [];
 
@@ -106,11 +119,11 @@ export function FaceCameraPanel({
       if (videoRef.current) videoRef.current.srcObject = null;
     };
 
-    const scheduleNext = () => {
+    const scheduleNext = (delay = 0) => {
       if (cancelled) return;
       timer = window.setTimeout(() => {
         void processFrame();
-      }, 80);
+      }, delay);
     };
 
     const fail = (kind: CaptureError) => {
@@ -121,45 +134,81 @@ export function FaceCameraPanel({
     };
 
     const processFrame = async () => {
-      if (cancelled || !faceapi || !videoRef.current) return;
-      const now = performance.now();
-      if (now - lastFrameAt < 110) {
-        scheduleNext();
-        return;
-      }
-      lastFrameAt = now;
-
-      let frame = null;
-      try {
-        frame = await detectFaceFrame(faceapi, videoRef.current);
-      } catch {
-        frame = null;
-      }
       if (cancelled) return;
-
-      if (!frame) {
-        noFaceFrames += 1;
-        if (noFaceFrames >= 4) setShowAlignHint(true);
-        scheduleNext();
-        return;
-      }
-      noFaceFrames = 0;
-      setShowAlignHint((current) => (current ? false : current));
+      const video = videoRef.current;
+      if (!video) return;
+      const startedAt = performance.now();
 
       if (!capturing) {
-        if (frame.ear < FACE_LIVENESS.blinkClosedThreshold) {
-          blinkClosed = true;
-        } else if (
-          blinkClosed &&
-          frame.ear > FACE_LIVENESS.blinkOpenThreshold
+        if (!tracker) return;
+        const aspect = (video.videoWidth || 640) / (video.videoHeight || 480);
+        const frame = await tracker.process(video, aspect);
+        if (cancelled) return;
+
+        if (!frame) {
+          noFaceFrames += 1;
+          if (noFaceFrames >= 4) setShowAlignHint(true);
+          scheduleNext(
+            Math.max(
+              0,
+              LIVENESS_MIN_FRAME_MS - (performance.now() - startedAt),
+            ),
+          );
+          return;
+        }
+        noFaceFrames = 0;
+        setShowAlignHint((current) => (current ? false : current));
+
+        if (frame.ear > 0.03 && frame.ear < 0.6) {
+          if (earBaseline === 0) {
+            earBaseline = frame.ear;
+          } else if (frame.ear > earBaseline) {
+            earBaseline += (frame.ear - earBaseline) * 0.25;
+          } else {
+            earBaseline = Math.max(frame.ear, earBaseline * 0.998);
+          }
+          earBaseline = Math.min(0.5, Math.max(0.08, earBaseline));
+          baselineFrames += 1;
+        }
+
+        if (
+          actions.includes("blink") &&
+          !done.has("blink") &&
+          baselineFrames >= 3 &&
+          earBaseline >= 0.15
         ) {
-          blinkClosed = false;
-          if (
-            actions.includes("blink") &&
-            !done.has("blink")
-          ) {
-            done.add("blink");
-            setDoneActions(Array.from(done));
+          const closedThreshold = Math.max(
+            FACE_LIVENESS.blinkClosedFloor,
+            earBaseline * FACE_LIVENESS.blinkClosedRatio,
+          );
+          const openThreshold = Math.max(
+            closedThreshold + FACE_LIVENESS.blinkOpenMinDelta,
+            earBaseline * FACE_LIVENESS.blinkOpenRatio,
+          );
+          const deepThreshold = Math.max(
+            FACE_LIVENESS.blinkClosedFloor,
+            earBaseline * FACE_LIVENESS.blinkDeepRatio,
+          );
+          if (!blinkClosed) {
+            if (frame.ear <= closedThreshold) {
+              blinkClosed = true;
+              blinkClosedAt = performance.now();
+              blinkClosedFrames = 1;
+              blinkMinEar = frame.ear;
+            }
+          } else if (frame.ear >= openThreshold) {
+            blinkClosed = false;
+            // Chấp nhận blink 1 khung nếu mí khép rất sâu, còn nếu chỉ
+            // khép vừa phải thì cần ít nhất 2 khung để tránh nhiễu landmark.
+            if (blinkClosedFrames >= 2 || blinkMinEar <= deepThreshold) {
+              done.add("blink");
+              setDoneActions(Array.from(done));
+            }
+          } else if (performance.now() - blinkClosedAt > 3000) {
+            blinkClosed = false;
+          } else if (frame.ear <= closedThreshold) {
+            blinkClosedFrames += 1;
+            blinkMinEar = Math.min(blinkMinEar, frame.ear);
           }
         }
 
@@ -193,38 +242,68 @@ export function FaceCameraPanel({
 
         if (actions.every((action) => done.has(action))) {
           capturing = true;
+          leftFrames = 0;
+          rightFrames = 0;
           setPhase("capturing");
           setCaptureCount(0);
+          scheduleNext(0);
+          return;
         }
-      } else if (isFrontal(frame)) {
-        const captureNow = performance.now();
-        if (captureNow - lastCaptureAt >= CAPTURE_MIN_INTERVAL_MS) {
-          lastCaptureAt = captureNow;
-          captureFrames = [...captureFrames, frame.descriptor];
-          setCaptureCount(captureFrames.length);
-
-          if (captureFrames.length >= REQUIRED_FRAMES && !submitted) {
-            submitted = true;
-            setPhase("submitting");
-            const descriptor = averageDescriptors(captureFrames);
-            const performedActions = actions.filter((action) =>
-              done.has(action),
-            );
-            try {
-              await onSubmitRef.current({ descriptor, performedActions });
-              if (!cancelled) {
-                setPhase("done");
-                stopCamera();
-              }
-            } catch {
-              fail("submit");
-            }
+      } else {
+        if (!faceapi) {
+          if (!faceModelsPromise) {
+            faceModelsPromise = loadFaceModels().catch(() => null);
+          }
+          const loaded = await faceModelsPromise;
+          if (cancelled) return;
+          if (!loaded) {
+            fail("models");
             return;
+          }
+          faceapi = loaded;
+        }
+
+        let captured: Awaited<ReturnType<typeof detectFaceFrame>> = null;
+        try {
+          // Giai đoạn thu mẫu mới chạy thêm mạng nhận dạng để lấy descriptor.
+          captured = await detectFaceFrame(faceapi, video, true);
+        } catch {
+          captured = null;
+        }
+        if (cancelled) return;
+
+        if (captured?.descriptor && isFrontal(captured)) {
+          const captureNow = performance.now();
+          if (captureNow - lastCaptureAt >= CAPTURE_MIN_INTERVAL_MS) {
+            lastCaptureAt = captureNow;
+            captureFrames = [...captureFrames, captured.descriptor];
+            setCaptureCount(captureFrames.length);
+
+            if (captureFrames.length >= REQUIRED_FRAMES && !submitted) {
+              submitted = true;
+              setPhase("submitting");
+              const descriptor = averageDescriptors(captureFrames);
+              const performedActions = actions.filter((action) =>
+                done.has(action),
+              );
+              try {
+                await onSubmitRef.current({ descriptor, performedActions });
+                if (!cancelled) {
+                  setPhase("done");
+                  stopCamera();
+                }
+              } catch {
+                fail("submit");
+              }
+              return;
+            }
           }
         }
       }
 
-      scheduleNext();
+      scheduleNext(
+        Math.max(0, LIVENESS_MIN_FRAME_MS - (performance.now() - startedAt)),
+      );
     };
 
     const boot = async () => {
@@ -257,13 +336,21 @@ export function FaceCameraPanel({
       }
 
       setPhase("loadingModels");
+      faceModelsPromise = loadFaceModels().catch(() => null);
       try {
-        faceapi = await loadFaceModels();
+        tracker = await createFaceLivenessTracker();
       } catch {
         fail("models");
         return;
       }
-      if (cancelled) return;
+      if (cancelled) {
+        try {
+          tracker.close();
+        } catch {
+          // ignore
+        }
+        return;
+      }
 
       setPhase("prompt");
       scheduleNext();
@@ -275,6 +362,11 @@ export function FaceCameraPanel({
       cancelled = true;
       if (timer !== null) window.clearTimeout(timer);
       stopCamera();
+      try {
+        tracker?.close();
+      } catch {
+        // ignore
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [challengeId, actions, attempt]);
