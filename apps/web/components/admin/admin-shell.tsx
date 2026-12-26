@@ -10,6 +10,7 @@ import {
   DollarSign,
   Dumbbell,
   ExternalLink,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -54,6 +55,7 @@ const MENU_GROUPS: MenuGroup[] = [
     items: [
       { href: "/admin/users", labelKey: "admin.nav.users", icon: Users },
       { href: "/admin/programs", labelKey: "admin.nav.programs", icon: Dumbbell },
+      { href: "/admin/homepage", labelKey: "admin.nav.homepage", icon: Home },
       { href: "/admin/exercises", labelKey: "admin.nav.exercises", icon: Zap },
       { href: "/admin/pricing", labelKey: "admin.nav.pricing", icon: DollarSign },
       {

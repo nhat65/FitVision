@@ -14,6 +14,7 @@ import { EnrollmentsModule } from '@/modules/enrollments/enrollments.module';
 import { ExercisesModule } from '@/modules/exercises/exercises.module';
 import { MailsModule } from '@/modules/mail/mails.module';
 import { ProgramsModule } from '@/modules/programs/programs.module';
+import { HomepageModule } from '@/modules/homepage/homepage.module';
 import { ProgressModule } from '@/modules/progress/progress.module';
 import { UploadsModule } from '@/modules/uploads/uploads.module';
 import { UsersModule } from '@/modules/users/users.module';
@@ -45,6 +46,7 @@ import { createDatabaseConfig } from './configs/database.config';
     MailsModule,
     FaceModule,
     AiSessionsModule,
+    HomepageModule,
   ],
   controllers: [AppController],
   providers: [

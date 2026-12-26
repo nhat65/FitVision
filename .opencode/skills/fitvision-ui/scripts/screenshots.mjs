@@ -56,6 +56,7 @@ const ADMIN_ROUTES = [
   { slug: "analytics", path: "/admin/analytics", expect: "Thống kê" },
   { slug: "pricing", path: "/admin/pricing", expect: "Quản lý bảng giá" },
   { slug: "programs", path: "/admin/programs", expect: "Chương trình" },
+  { slug: "homepage", path: "/admin/homepage", expect: "Trang chủ" },
   { slug: "exercises", path: "/admin/exercises", expect: "Bài tập" },
 ];
 

@@ -182,6 +182,7 @@ const vi = {
     "Lộ trình được phân tầng theo trình độ và rà soát định kỳ trước khi cập nhật.",
   "landing.experts.disclaimer":
     "Hồ sơ chuyên gia minh hoạ cho bản thử nghiệm; FitVision không thay thế tư vấn y tế.",
+  "landing.experts.photoAlt": "Ảnh chân dung {name}",
 
   "landing.cta.title": "Buổi tập đầu tiên chỉ mất 30 giây để bắt đầu.",
   "landing.cta.description":
@@ -657,6 +658,7 @@ const vi = {
   "admin.nav.enrollments": "Đăng ký tập",
   "admin.nav.billing": "Thanh toán",
   "admin.nav.analytics": "Thống kê",
+  "admin.nav.homepage": "Trang chủ",
   "admin.nav.viewSite": "Xem trang chủ",
   "admin.nav.logout": "Đăng xuất",
   "admin.shell.adminRole": "Quản trị viên",
@@ -1443,6 +1445,106 @@ const vi = {
   "admin.programDelete.cancel": "Huỷ",
   "admin.programDelete.deleting": "Đang xoá...",
 
+  "admin.homepage.title": "Trang chủ",
+  "admin.homepage.subtitle":
+    "Quản lý chuyên gia và lộ trình hiển thị trên trang chủ.",
+  "admin.homepage.refresh": "Làm mới",
+  "admin.homepage.loadErrorTitle": "Không tải được nội dung trang chủ",
+  "admin.homepage.loadErrorDescription":
+    "Kiểm tra kết nối máy chủ rồi thử lại.",
+  "admin.homepage.summary.title": "Nội dung trang chủ",
+  "admin.homepage.summary.experts": "{count} chuyên gia",
+  "admin.homepage.summary.programs": "{count}/3 lộ trình nổi bật",
+
+  "admin.homepage.experts.title": "Chuyên gia",
+  "admin.homepage.experts.description":
+    "Hồ sơ hiển thị ở khối “Được rà soát bởi chuyên gia”. Dùng nút lên/xuống để đổi thứ tự.",
+  "admin.homepage.experts.add": "Thêm chuyên gia",
+  "admin.homepage.experts.count": "{count} chuyên gia đang hiển thị",
+  "admin.homepage.experts.col.expert": "Chuyên gia",
+  "admin.homepage.experts.col.credential": "Học vị / chứng chỉ",
+  "admin.homepage.experts.col.order": "Thứ tự",
+  "admin.homepage.experts.moveUp": "Đưa lên trước",
+  "admin.homepage.experts.moveDown": "Đưa xuống sau",
+  "admin.homepage.experts.edit": "Sửa chuyên gia",
+  "admin.homepage.experts.delete": "Xoá chuyên gia",
+  "admin.homepage.experts.emptyTitle": "Chưa có chuyên gia",
+  "admin.homepage.experts.emptyDescription":
+    "Thêm chuyên gia đầu tiên để hiển thị ở trang chủ.",
+  "admin.homepage.experts.toast.created": "Đã thêm chuyên gia",
+  "admin.homepage.experts.toast.updated": "Đã cập nhật chuyên gia",
+  "admin.homepage.experts.toast.deleted": "Đã xoá chuyên gia",
+  "admin.homepage.experts.toast.reordered":
+    "Đã cập nhật thứ tự chuyên gia",
+  "admin.homepage.experts.deleteTitle": "Xoá chuyên gia?",
+  "admin.homepage.experts.deleteDescription":
+    "Hồ sơ “{name}” sẽ bị xoá khỏi trang chủ. Hành động này không thể hoàn tác.",
+  "admin.homepage.experts.deleting": "Đang xoá...",
+
+  "admin.homepage.expertForm.titleCreate": "Thêm chuyên gia",
+  "admin.homepage.expertForm.titleEdit": "Sửa chuyên gia",
+  "admin.homepage.expertForm.description":
+    "Thông tin tiếng Việt là bắt buộc; tiếng Anh để trống sẽ dùng bản tiếng Việt.",
+  "admin.homepage.expertForm.photoTitle": "Ảnh chân dung",
+  "admin.homepage.expertForm.photoHint":
+    "Ảnh vuông hoặc chân dung, tối đa 5 MB (JPG, PNG, WEBP). Ảnh được cắt tròn trên trang chủ.",
+  "admin.homepage.expertForm.uploadPhoto": "Tải ảnh lên",
+  "admin.homepage.expertForm.changePhoto": "Đổi ảnh",
+  "admin.homepage.expertForm.removePhoto": "Gỡ ảnh",
+  "admin.homepage.expertForm.photoTypeError":
+    "Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.",
+  "admin.homepage.expertForm.photoSizeError":
+    "Ảnh vượt quá 5 MB. Chọn ảnh nhỏ hơn.",
+  "admin.homepage.expertForm.langVi": "Tiếng Việt",
+  "admin.homepage.expertForm.langEn": "English",
+  "admin.homepage.expertForm.fallbackHint":
+    "Để trống để dùng nội dung tiếng Việt.",
+  "admin.homepage.expertForm.name": "Tên chuyên gia",
+  "admin.homepage.expertForm.namePlaceholder": "Nguyễn Thu Hà",
+  "admin.homepage.expertForm.role": "Vai trò",
+  "admin.homepage.expertForm.rolePlaceholder":
+    "Cố vấn Y học Thể thao & Phục hồi",
+  "admin.homepage.expertForm.credential": "Học vị / chứng chỉ",
+  "admin.homepage.expertForm.credentialPlaceholder":
+    "ThS. Y học Thể thao",
+  "admin.homepage.expertForm.bio": "Mô tả ngắn",
+  "admin.homepage.expertForm.bioPlaceholder":
+    "Kinh nghiệm và vai trò rà soát nội dung chuyên môn...",
+  "admin.homepage.expertForm.required": "Vui lòng nhập thông tin này",
+  "admin.homepage.expertForm.save": "Lưu chuyên gia",
+  "admin.homepage.expertForm.saving": "Đang lưu...",
+  "admin.homepage.expertForm.uploadingPhoto": "Đang tải ảnh lên...",
+
+  "admin.homepage.programs.title": "Lộ trình nổi bật",
+  "admin.homepage.programs.description":
+    "Chọn tối đa 3 chương trình hiển thị ở khối “Chọn lộ trình phù hợp” và sắp xếp thứ tự bằng nút lên/xuống.",
+  "admin.homepage.programs.selectedCount": "Đã chọn {count}/3",
+  "admin.homepage.programs.save": "Lưu lộ trình",
+  "admin.homepage.programs.saving": "Đang lưu...",
+  "admin.homepage.programs.unsaved": "Có thay đổi chưa lưu",
+  "admin.homepage.programs.saved": "Đã cập nhật lộ trình hiển thị",
+  "admin.homepage.programs.limit":
+    "Chỉ được chọn tối đa 3 lộ trình. Bỏ chọn bớt trước khi thêm.",
+  "admin.homepage.programs.fallbackNote":
+    "Chưa chọn lộ trình nào — trang chủ sẽ hiển thị 3 chương trình đầu tiên.",
+  "admin.homepage.programs.col.select": "Chọn",
+  "admin.homepage.programs.col.program": "Chương trình",
+  "admin.homepage.programs.col.order": "Thứ tự hiển thị",
+  "admin.homepage.programs.moveUp": "Đưa lên trước",
+  "admin.homepage.programs.moveDown": "Đưa xuống sau",
+  "admin.homepage.programs.select": "Chọn hiển thị {name}",
+  "admin.homepage.programs.loadErrorTitle":
+    "Không tải được danh sách chương trình",
+  "admin.homepage.programs.loadErrorDescription":
+    "Kiểm tra kết nối máy chủ rồi thử lại.",
+  "admin.homepage.programs.emptyTitle": "Chưa có chương trình",
+  "admin.homepage.programs.emptyDescription":
+    "Tạo chương trình tập trước khi chọn hiển thị ở trang chủ.",
+  "admin.homepage.programs.openPrograms": "Mở chương trình tập",
+  "admin.homepage.programs.daysCount": "{count} ngày",
+  "admin.homepage.programs.orderBadge": "#{order}",
+  "admin.homepage.programs.notSelected": "Không hiển thị",
+
 
   "createProfile.title": "Hoàn thiện hồ sơ",
   "createProfile.description":
@@ -1754,6 +1856,7 @@ const en: Record<keyof typeof vi, string> = {
     "Programs are levelled by ability and reviewed regularly before updates.",
   "landing.experts.disclaimer":
     "Expert profiles are illustrative for this demo; FitVision does not replace medical advice.",
+  "landing.experts.photoAlt": "Portrait of {name}",
 
   "landing.cta.title": "Your first session takes 30 seconds to start.",
   "landing.cta.description":
@@ -2226,6 +2329,7 @@ const en: Record<keyof typeof vi, string> = {
   "admin.nav.enrollments": "Enrollments",
   "admin.nav.billing": "Billing",
   "admin.nav.analytics": "Analytics",
+  "admin.nav.homepage": "Homepage",
   "admin.nav.viewSite": "View site",
   "admin.nav.logout": "Sign out",
   "admin.shell.adminRole": "Administrator",
@@ -3010,6 +3114,104 @@ const en: Record<keyof typeof vi, string> = {
   "admin.programDelete.confirm": "Delete program",
   "admin.programDelete.cancel": "Cancel",
   "admin.programDelete.deleting": "Deleting...",
+
+  "admin.homepage.title": "Homepage",
+  "admin.homepage.subtitle":
+    "Manage the experts and programs shown on the homepage.",
+  "admin.homepage.refresh": "Refresh",
+  "admin.homepage.loadErrorTitle": "Could not load homepage content",
+  "admin.homepage.loadErrorDescription":
+    "Check the server connection and try again.",
+  "admin.homepage.summary.title": "Homepage content",
+  "admin.homepage.summary.experts": "{count} experts",
+  "admin.homepage.summary.programs": "{count}/3 featured programs",
+
+  "admin.homepage.experts.title": "Experts",
+  "admin.homepage.experts.description":
+    "Profiles shown in the “Reviewed by qualified experts” section. Use the up/down buttons to change the order.",
+  "admin.homepage.experts.add": "Add expert",
+  "admin.homepage.experts.count": "{count} experts shown",
+  "admin.homepage.experts.col.expert": "Expert",
+  "admin.homepage.experts.col.credential": "Degree / certification",
+  "admin.homepage.experts.col.order": "Order",
+  "admin.homepage.experts.moveUp": "Move up",
+  "admin.homepage.experts.moveDown": "Move down",
+  "admin.homepage.experts.edit": "Edit expert",
+  "admin.homepage.experts.delete": "Delete expert",
+  "admin.homepage.experts.emptyTitle": "No experts yet",
+  "admin.homepage.experts.emptyDescription":
+    "Add the first expert to show it on the homepage.",
+  "admin.homepage.experts.toast.created": "Expert added",
+  "admin.homepage.experts.toast.updated": "Expert updated",
+  "admin.homepage.experts.toast.deleted": "Expert deleted",
+  "admin.homepage.experts.toast.reordered": "Expert order updated",
+  "admin.homepage.experts.deleteTitle": "Delete expert?",
+  "admin.homepage.experts.deleteDescription":
+    "The profile “{name}” will be removed from the homepage. This action cannot be undone.",
+  "admin.homepage.experts.deleting": "Deleting...",
+
+  "admin.homepage.expertForm.titleCreate": "Add expert",
+  "admin.homepage.expertForm.titleEdit": "Edit expert",
+  "admin.homepage.expertForm.description":
+    "Vietnamese fields are required; empty English fields fall back to Vietnamese.",
+  "admin.homepage.expertForm.photoTitle": "Portrait photo",
+  "admin.homepage.expertForm.photoHint":
+    "Square or portrait photo, up to 5 MB (JPG, PNG, WEBP). The homepage crops it into a circle.",
+  "admin.homepage.expertForm.uploadPhoto": "Upload photo",
+  "admin.homepage.expertForm.changePhoto": "Change photo",
+  "admin.homepage.expertForm.removePhoto": "Remove photo",
+  "admin.homepage.expertForm.photoTypeError":
+    "Only JPG, PNG or WEBP images are supported.",
+  "admin.homepage.expertForm.photoSizeError":
+    "The photo is larger than 5 MB. Choose a smaller file.",
+  "admin.homepage.expertForm.langVi": "Tiếng Việt",
+  "admin.homepage.expertForm.langEn": "English",
+  "admin.homepage.expertForm.fallbackHint":
+    "Leave blank to use the Vietnamese content.",
+  "admin.homepage.expertForm.name": "Expert name",
+  "admin.homepage.expertForm.namePlaceholder": "Nguyễn Thu Hà",
+  "admin.homepage.expertForm.role": "Role",
+  "admin.homepage.expertForm.rolePlaceholder":
+    "Sports Medicine & Recovery Advisor",
+  "admin.homepage.expertForm.credential": "Degree / certification",
+  "admin.homepage.expertForm.credentialPlaceholder": "MSc, Sports Medicine",
+  "admin.homepage.expertForm.bio": "Short bio",
+  "admin.homepage.expertForm.bioPlaceholder":
+    "Experience and how they review professional content...",
+  "admin.homepage.expertForm.required": "This field is required",
+  "admin.homepage.expertForm.save": "Save expert",
+  "admin.homepage.expertForm.saving": "Saving...",
+  "admin.homepage.expertForm.uploadingPhoto": "Uploading photo...",
+
+  "admin.homepage.programs.title": "Featured programs",
+  "admin.homepage.programs.description":
+    "Choose up to 3 programs to show in “Find your plan” and reorder them with the up/down buttons.",
+  "admin.homepage.programs.selectedCount": "{count}/3 selected",
+  "admin.homepage.programs.save": "Save programs",
+  "admin.homepage.programs.saving": "Saving...",
+  "admin.homepage.programs.unsaved": "Unsaved changes",
+  "admin.homepage.programs.saved": "Featured programs updated",
+  "admin.homepage.programs.limit":
+    "You can select up to 3 programs. Uncheck one before adding another.",
+  "admin.homepage.programs.fallbackNote":
+    "No programs selected — the homepage will show the first 3 programs.",
+  "admin.homepage.programs.col.select": "Select",
+  "admin.homepage.programs.col.program": "Program",
+  "admin.homepage.programs.col.order": "Display order",
+  "admin.homepage.programs.moveUp": "Move up",
+  "admin.homepage.programs.moveDown": "Move down",
+  "admin.homepage.programs.select": "Show {name}",
+  "admin.homepage.programs.loadErrorTitle":
+    "Could not load the program list",
+  "admin.homepage.programs.loadErrorDescription":
+    "Check the server connection and try again.",
+  "admin.homepage.programs.emptyTitle": "No programs yet",
+  "admin.homepage.programs.emptyDescription":
+    "Create a workout program before choosing what to show on the homepage.",
+  "admin.homepage.programs.openPrograms": "Open programs",
+  "admin.homepage.programs.daysCount": "{count} days",
+  "admin.homepage.programs.orderBadge": "#{order}",
+  "admin.homepage.programs.notSelected": "Not shown",
 
 
   "createProfile.title": "Complete Your Profile",

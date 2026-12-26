@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -10,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/components/providers/language-provider";
+import { useHomepageContent } from "@/hooks/useHomepage";
 import { usePrograms, type ProgramItem } from "@/hooks/usePrograms";
 import { durationLabel } from "@/lib/workout-labels";
 import type { TranslationKey } from "@/lib/i18n";
@@ -98,8 +100,28 @@ function ProgramRow({
 
 export function ProgramShowcase() {
   const { t } = useI18n();
-  const { data, isLoading, isError, refetch } = usePrograms();
-  const programs = (data ?? []).slice(0, 3);
+  const {
+    data,
+    isLoading: programsLoading,
+    isError,
+    refetch,
+  } = usePrograms();
+  const { data: homepage, isLoading: homepageLoading } = useHomepageContent();
+  const isLoading = programsLoading || homepageLoading;
+
+  const programs = useMemo(() => {
+    const all = data ?? [];
+    const featuredIds = homepage?.featuredProgramIds ?? [];
+    // Chưa cấu hình hoặc API nội dung trang chủ lỗi: giữ fallback 3 chương
+    // trình đầu tiên như trước đây.
+    if (featuredIds.length === 0) return all.slice(0, 3);
+
+    const byId = new Map(all.map((program) => [program.id, program]));
+    const picked = featuredIds
+      .map((id) => byId.get(id))
+      .filter((program): program is ProgramItem => Boolean(program));
+    return picked.length > 0 ? picked : all.slice(0, 3);
+  }, [data, homepage]);
 
   return (
     <section className="py-16 sm:py-24">
