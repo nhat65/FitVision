@@ -20,6 +20,8 @@ import { Account } from '@/entities/account.entity';
 import { Enrollment } from '@/entities/enrollment.entity';
 import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
+import { HomepageExpert } from '@/entities/homepage-expert.entity';
+import { HomepageFeaturedProgram } from '@/entities/homepage-featured-program.entity';
 import { Payment } from '@/entities/payment.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
 import { Subscription } from '@/entities/subscription.entity';
@@ -28,6 +30,7 @@ import { WorkoutPlan } from '@/entities/workout-plan.entity';
 import {
   ActivityTrendDto,
   AdminDashboardDto,
+  DashboardAttentionDto,
   DashboardOverviewDto,
   DashboardStatsDto,
   ExerciseStatsDto,
@@ -151,6 +154,10 @@ export class AdminService {
     private readonly paymentRepository: Repository<Payment>,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
+    @InjectRepository(HomepageExpert)
+    private readonly homepageExpertRepository: Repository<HomepageExpert>,
+    @InjectRepository(HomepageFeaturedProgram)
+    private readonly homepageFeaturedProgramRepository: Repository<HomepageFeaturedProgram>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -203,6 +210,64 @@ export class AdminService {
         },
         recentActivity,
         topPrograms,
+      },
+    };
+  }
+
+  /**
+   * Gom các việc cần admin chú ý: thanh toán chờ xử lý, gói AI chờ kích hoạt /
+   * sắp hết hạn trong 7 ngày và trạng thái cấu hình trang chủ.
+   */
+  async getAttention(): Promise<{
+    status: boolean;
+    message: string;
+    data: DashboardAttentionDto;
+  }> {
+    const days = 7;
+    const now = new Date();
+    const until = new Date(now.getTime() + days * 86_400_000);
+
+    const [
+      pendingPaymentRow,
+      pendingSubscriptions,
+      expiringSubscriptions,
+      expertCount,
+      featuredCount,
+    ] = await Promise.all([
+      this.paymentRepository
+        .createQueryBuilder('payment')
+        .select('COUNT(*)', 'count')
+        .addSelect('COALESCE(SUM(payment.amount), 0)', 'amount')
+        .where('payment.status = :status', { status: PaymentStatus.PENDING })
+        .getRawOne<{ count: string; amount: string }>(),
+      this.subscriptionRepository.count({
+        where: { status: SubscriptionStatus.PENDING },
+      }),
+      this.subscriptionRepository
+        .createQueryBuilder('subscription')
+        .where('subscription.status = :status', {
+          status: SubscriptionStatus.ACTIVE,
+        })
+        .andWhere('subscription.isActive = :isActive', { isActive: true })
+        .andWhere('subscription.endDate IS NOT NULL')
+        .andWhere('subscription.endDate >= :now', { now })
+        .andWhere('subscription.endDate <= :until', { until })
+        .getCount(),
+      this.homepageExpertRepository.count(),
+      this.homepageFeaturedProgramRepository.count(),
+    ]);
+
+    return {
+      status: true,
+      message: 'Get dashboard attention successfully',
+      data: {
+        pendingPayments: {
+          count: Number(pendingPaymentRow?.count || 0),
+          amount: Number(pendingPaymentRow?.amount || 0),
+        },
+        pendingSubscriptions: { count: pendingSubscriptions },
+        expiringSubscriptions: { count: expiringSubscriptions, days },
+        homepage: { expertCount, featuredCount },
       },
     };
   }

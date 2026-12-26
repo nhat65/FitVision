@@ -4,13 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertCircle,
+  AlertTriangle,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
-  Dumbbell,
+  Crown,
   RefreshCw,
   Target,
   TrendingUp,
-  UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -24,29 +26,31 @@ import {
 import { useI18n } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useAdminActivity, useAdminDashboard } from "@/hooks/useAdmin";
-import { getCurrentUser } from "@/lib/user-store";
 import {
-  formatChartDay,
-  formatCurrency,
-  formatNumber,
-  formatRelativeTime,
-} from "@/lib/format";
+  useAdminActivity,
+  useAdminAttention,
+  useAdminDashboard,
+} from "@/hooks/useAdmin";
+import { getCurrentUser } from "@/lib/user-store";
+import { formatChartDay, formatCurrency, formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
-import type { RecentActivityType } from "@/hooks/useAdmin";
 import type { TranslationKey } from "@/lib/i18n";
 
-const ACTIVITY_META: Record<
-  RecentActivityType,
-  { labelKey: TranslationKey; icon: LucideIcon }
-> = {
-  workout_completed: { labelKey: "admin.activity.workout_completed", icon: Dumbbell },
-  program_joined: { labelKey: "admin.activity.program_joined", icon: Target },
-  program_completed: {
-    labelKey: "admin.activity.program_completed",
-    icon: CheckCircle2,
-  },
-  user_joined: { labelKey: "admin.activity.user_joined", icon: UserPlus },
+type AttentionTone = "warning" | "gold";
+
+interface AttentionItem {
+  key: string;
+  icon: LucideIcon;
+  tone: AttentionTone;
+  title: string;
+  description: string;
+  href: string;
+}
+
+const ATTENTION_TONE_CLASS: Record<AttentionTone, string> = {
+  warning: "bg-warning/12 text-warning",
+  gold: "bg-primary/15 text-primary-strong",
 };
 
 export default function AdminDashboard() {
@@ -60,9 +64,9 @@ export default function AdminDashboard() {
 
   const dashboard = useAdminDashboard();
   const activity = useAdminActivity(14);
+  const attention = useAdminAttention();
 
   const stats = dashboard.data?.stats;
-  const recentActivity = dashboard.data?.recentActivity ?? [];
   const topPrograms = dashboard.data?.topPrograms ?? [];
   const points = activity.data?.points ?? [];
 
@@ -71,7 +75,91 @@ export default function AdminDashboard() {
     [points],
   );
 
-  const isLoading = dashboard.isLoading || activity.isLoading;
+  const attentionItems = useMemo<AttentionItem[]>(() => {
+    const data = attention.data;
+    if (!data) return [];
+
+    const items: AttentionItem[] = [];
+    const {
+      pendingPayments,
+      pendingSubscriptions,
+      expiringSubscriptions,
+      homepage,
+    } = data;
+
+    if (pendingPayments.count > 0) {
+      items.push({
+        key: "pending-payments",
+        icon: Wallet,
+        tone: "warning",
+        title: t("admin.dashboard.attention.pendingPayments.title"),
+        description: t(
+          "admin.dashboard.attention.pendingPayments.description",
+          {
+            count: formatNumber(pendingPayments.count, locale),
+            amount: formatCurrency(pendingPayments.amount, locale),
+          },
+        ),
+        href: "/admin/billing?tab=payments&status=pending",
+      });
+    }
+
+    if (pendingSubscriptions.count > 0) {
+      items.push({
+        key: "pending-subscriptions",
+        icon: Crown,
+        tone: "warning",
+        title: t("admin.dashboard.attention.pendingSubscriptions.title"),
+        description: t(
+          "admin.dashboard.attention.pendingSubscriptions.description",
+          { count: formatNumber(pendingSubscriptions.count, locale) },
+        ),
+        href: "/admin/billing?tab=subscriptions&status=pending",
+      });
+    }
+
+    if (expiringSubscriptions.count > 0) {
+      items.push({
+        key: "expiring-subscriptions",
+        icon: CalendarClock,
+        tone: "warning",
+        title: t("admin.dashboard.attention.expiringSubscriptions.title"),
+        description: t(
+          "admin.dashboard.attention.expiringSubscriptions.description",
+          {
+            count: formatNumber(expiringSubscriptions.count, locale),
+            days: formatNumber(expiringSubscriptions.days, locale),
+          },
+        ),
+        href: "/admin/billing?tab=subscriptions&status=active",
+      });
+    }
+
+    if (homepage.expertCount === 0 || homepage.featuredCount === 0) {
+      const descriptionKey: TranslationKey =
+        homepage.expertCount === 0
+          ? homepage.featuredCount === 0
+            ? "admin.dashboard.attention.homepage.both"
+            : "admin.dashboard.attention.homepage.expertsOnly"
+          : "admin.dashboard.attention.homepage.featuredOnly";
+
+      items.push({
+        key: "homepage",
+        icon: Target,
+        tone: "gold",
+        title: t("admin.dashboard.attention.homepage.title"),
+        description: t(descriptionKey),
+        href: "/admin/homepage",
+      });
+    }
+
+    return items;
+  }, [attention.data, locale, t]);
+
+  const isLoading =
+    dashboard.isLoading || activity.isLoading || attention.isLoading;
+  const isRefreshing =
+    dashboard.isFetching || activity.isFetching || attention.isFetching;
 
   if (dashboard.isError) {
     return (
@@ -109,13 +197,12 @@ export default function AdminDashboard() {
             onClick={() => {
               dashboard.refetch();
               activity.refetch();
+              attention.refetch();
             }}
-            disabled={dashboard.isFetching || activity.isFetching}
+            disabled={isRefreshing}
           >
             <RefreshCw
-              className={`mr-2 h-4 w-4 ${
-                dashboard.isFetching || activity.isFetching ? "animate-spin" : ""
-              }`}
+              className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")}
             />
             {t("admin.common.refresh")}
           </Button>
@@ -310,69 +397,96 @@ export default function AdminDashboard() {
       </div>
 
       <Card className="mt-6 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold">
-              {t("admin.dashboard.recent.title")}
+              {t("admin.dashboard.attention.title")}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t("admin.dashboard.recent.subtitle")}
+              {t("admin.dashboard.attention.subtitle")}
             </p>
           </div>
-          <Link
-            href="/admin/users"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-strong hover:underline"
-          >
-            {t("admin.dashboard.recent.viewAll")}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          {!attention.isError && attentionItems.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/12 px-2.5 py-1 text-xs font-semibold text-warning">
+              <AlertTriangle className="h-4 w-4" />
+              {t("admin.dashboard.attention.count", {
+                count: formatNumber(attentionItems.length, locale),
+              })}
+            </span>
+          )}
         </div>
 
-        {recentActivity.length === 0 ? (
+        {attention.isError && !attention.data ? (
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 text-base font-semibold">
+              {t("admin.dashboard.attention.loadErrorTitle")}
+            </h3>
+            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+              {t("admin.dashboard.attention.loadErrorDescription")}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => attention.refetch()}
+              disabled={attention.isFetching}
+            >
+              <RefreshCw
+                className={cn(
+                  "h-4 w-4",
+                  attention.isFetching && "animate-spin",
+                )}
+              />
+              {t("admin.common.retry")}
+            </Button>
+          </div>
+        ) : attentionItems.length === 0 ? (
           <AdminEmptyState
-            icon={Activity}
-            title={t("admin.dashboard.recent.empty")}
+            icon={CheckCircle2}
+            title={t("admin.dashboard.attention.emptyTitle")}
+            description={t("admin.dashboard.attention.emptyDescription")}
             className="py-10"
           />
         ) : (
           <ul className="divide-y divide-border/60">
-            {recentActivity.map((item) => {
-              const meta = ACTIVITY_META[item.type];
-              const Icon = meta.icon;
+            {attentionItems.map((item) => {
+              const Icon = item.icon;
               return (
                 <li
-                  key={`${item.type}-${item.id}`}
-                  className="flex items-start gap-3 px-5 py-3.5"
+                  key={item.key}
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary-strong">
-                    <Icon className="h-4 w-4" />
+                  <span
+                    className={cn(
+                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                      ATTENTION_TONE_CLASS[item.tone],
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm leading-snug">
-                      <span className="font-semibold">{item.fullName}</span>
-                      <span className="text-muted-foreground">
-                        {" · "}
-                        {t(meta.labelKey)}
-                      </span>
+                    <p className="text-sm font-semibold">{item.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {item.description}
                     </p>
-                    {item.details && (
-                      <p
-                        className="truncate text-xs text-muted-foreground"
-                        title={item.details}
-                      >
-                        {item.details}
-                      </p>
-                    )}
                   </div>
-                  <time
-                    dateTime={item.timestamp}
-                    title={new Date(item.timestamp).toLocaleString(
-                      locale === "vi" ? "vi-VN" : "en-US",
-                    )}
-                    className="mt-0.5 shrink-0 text-xs text-muted-foreground"
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="self-start sm:self-auto"
                   >
-                    {formatRelativeTime(item.timestamp, locale)}
-                  </time>
+                    <Link
+                      href={item.href}
+                      aria-label={`${t("admin.dashboard.attention.action")}: ${item.title}`}
+                    >
+                      {t("admin.dashboard.attention.action")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
                 </li>
               );
             })}

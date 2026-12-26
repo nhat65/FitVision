@@ -5,6 +5,8 @@ import { Account } from '@/entities/account.entity';
 import { Enrollment } from '@/entities/enrollment.entity';
 import { EnrollmentSession } from '@/entities/enrollment-session.entity';
 import { Exercise } from '@/entities/exercise.entity';
+import { HomepageExpert } from '@/entities/homepage-expert.entity';
+import { HomepageFeaturedProgram } from '@/entities/homepage-featured-program.entity';
 import { Payment } from '@/entities/payment.entity';
 import { PlanExercise } from '@/entities/plan-exercise.entity';
 import { Subscription } from '@/entities/subscription.entity';
@@ -25,6 +27,8 @@ import { AdminService } from './admin.service';
       Subscription,
       Payment,
       Account,
+      HomepageExpert,
+      HomepageFeaturedProgram,
     ]),
     JwtModule.register({}),
   ],

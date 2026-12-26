@@ -726,10 +726,35 @@ const vi = {
   "admin.dashboard.chart.total": "Tổng số buổi",
   "admin.dashboard.chart.average": "Trung bình / ngày",
   "admin.dashboard.chart.today": "Hôm nay",
-  "admin.dashboard.recent.title": "Hoạt động gần đây",
-  "admin.dashboard.recent.subtitle": "Buổi tập, đăng ký và thành viên mới",
-  "admin.dashboard.recent.empty": "Chưa có hoạt động nào.",
-  "admin.dashboard.recent.viewAll": "Xem tất cả người dùng",
+  "admin.dashboard.attention.title": "Việc cần xử lý",
+  "admin.dashboard.attention.subtitle": "Những mục nên xem lại hôm nay",
+  "admin.dashboard.attention.count": "{count} mục cần xử lý",
+  "admin.dashboard.attention.action": "Xử lý",
+  "admin.dashboard.attention.emptyTitle": "Không có việc gì cần xử lý",
+  "admin.dashboard.attention.emptyDescription":
+    "Thanh toán, gói AI và nội dung trang chủ đều đang ổn.",
+  "admin.dashboard.attention.loadErrorTitle":
+    "Không tải được danh sách việc cần xử lý",
+  "admin.dashboard.attention.loadErrorDescription":
+    "Kiểm tra kết nối máy chủ rồi thử lại.",
+  "admin.dashboard.attention.pendingPayments.title": "Thanh toán chờ xử lý",
+  "admin.dashboard.attention.pendingPayments.description":
+    "{count} giao dịch đang chờ, tổng {amount}.",
+  "admin.dashboard.attention.pendingSubscriptions.title":
+    "Gói AI chờ kích hoạt",
+  "admin.dashboard.attention.pendingSubscriptions.description":
+    "{count} gói AI đã tạo nhưng chưa kích hoạt.",
+  "admin.dashboard.attention.expiringSubscriptions.title":
+    "Gói AI sắp hết hạn",
+  "admin.dashboard.attention.expiringSubscriptions.description":
+    "{count} gói AI sẽ hết hạn trong {days} ngày tới.",
+  "admin.dashboard.attention.homepage.title": "Nội dung trang chủ",
+  "admin.dashboard.attention.homepage.both":
+    "Chưa có chuyên gia (mục chuyên gia đang ẩn) và chưa chọn lộ trình nổi bật (đang dùng 3 chương trình đầu tiên).",
+  "admin.dashboard.attention.homepage.expertsOnly":
+    "Chưa có chuyên gia nào — mục chuyên gia đang ẩn trên trang chủ.",
+  "admin.dashboard.attention.homepage.featuredOnly":
+    "Chưa chọn lộ trình nổi bật — trang chủ đang hiển thị 3 chương trình đầu tiên.",
   "admin.dashboard.top.title": "Chương trình nổi bật",
   "admin.dashboard.top.subtitle": "Theo số lượt đăng ký",
   "admin.dashboard.top.empty": "Chưa có ai đăng ký chương trình.",
@@ -738,11 +763,6 @@ const vi = {
   "admin.dashboard.top.noCompletion": "Chưa có buổi hoàn thành",
   "admin.dashboard.top.library":
     "Thư viện: {programs} chương trình · {exercises} bài tập",
-
-  "admin.activity.workout_completed": "Hoàn thành buổi tập",
-  "admin.activity.program_joined": "Tham gia chương trình",
-  "admin.activity.program_completed": "Hoàn thành chương trình",
-  "admin.activity.user_joined": "Đăng ký tài khoản",
 
   "admin.users.title": "Người dùng",
   "admin.users.subtitle": "Quản lý hồ sơ, quyền truy cập và hoạt động tập luyện",
@@ -2397,10 +2417,35 @@ const en: Record<keyof typeof vi, string> = {
   "admin.dashboard.chart.total": "Total sessions",
   "admin.dashboard.chart.average": "Daily average",
   "admin.dashboard.chart.today": "Today",
-  "admin.dashboard.recent.title": "Recent activity",
-  "admin.dashboard.recent.subtitle": "Sessions, enrollments and new members",
-  "admin.dashboard.recent.empty": "No activity yet.",
-  "admin.dashboard.recent.viewAll": "View all users",
+  "admin.dashboard.attention.title": "Needs attention",
+  "admin.dashboard.attention.subtitle": "Things worth reviewing today",
+  "admin.dashboard.attention.count": "{count} to review",
+  "admin.dashboard.attention.action": "Review",
+  "admin.dashboard.attention.emptyTitle": "Nothing needs attention",
+  "admin.dashboard.attention.emptyDescription":
+    "Payments, AI plans and homepage content all look good.",
+  "admin.dashboard.attention.loadErrorTitle":
+    "Could not load the attention list",
+  "admin.dashboard.attention.loadErrorDescription":
+    "Check the server connection and try again.",
+  "admin.dashboard.attention.pendingPayments.title": "Pending payments",
+  "admin.dashboard.attention.pendingPayments.description":
+    "Awaiting review: {count} transactions, {amount} in total.",
+  "admin.dashboard.attention.pendingSubscriptions.title":
+    "AI plans awaiting activation",
+  "admin.dashboard.attention.pendingSubscriptions.description":
+    "Created but not activated yet: {count}.",
+  "admin.dashboard.attention.expiringSubscriptions.title":
+    "AI plans expiring soon",
+  "admin.dashboard.attention.expiringSubscriptions.description":
+    "Expire within the next {days} days: {count}.",
+  "admin.dashboard.attention.homepage.title": "Homepage content",
+  "admin.dashboard.attention.homepage.both":
+    "No experts yet (that section is hidden) and no featured programs selected (using the first 3 programs).",
+  "admin.dashboard.attention.homepage.expertsOnly":
+    "No experts yet — the experts section is hidden on the homepage.",
+  "admin.dashboard.attention.homepage.featuredOnly":
+    "No featured programs selected — the homepage is showing the first 3 programs.",
   "admin.dashboard.top.title": "Top programs",
   "admin.dashboard.top.subtitle": "Ranked by enrollments",
   "admin.dashboard.top.empty": "No program enrollments yet.",
@@ -2409,10 +2454,6 @@ const en: Record<keyof typeof vi, string> = {
   "admin.dashboard.top.noCompletion": "No sessions completed yet",
   "admin.dashboard.top.library":
     "Library: {programs} programs · {exercises} exercises",
-  "admin.activity.workout_completed": "Completed a workout",
-  "admin.activity.program_joined": "Joined a program",
-  "admin.activity.program_completed": "Completed a program",
-  "admin.activity.user_joined": "Created an account",
 
   "admin.users.title": "Users",
   "admin.users.subtitle": "Manage profiles, access roles and training activity",

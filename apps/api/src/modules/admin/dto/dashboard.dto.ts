@@ -87,3 +87,12 @@ export interface ActivityTrendDto {
   averagePerDay: number;
   points: ActivityTrendPointDto[];
 }
+
+/** Việc admin nên xem lại trên dashboard: thanh toán/gói tập chờ xử lý và cấu hình trang chủ. */
+export interface DashboardAttentionDto {
+  pendingPayments: { count: number; amount: number };
+  pendingSubscriptions: { count: number };
+  /** Gói đang hoạt động sẽ hết hạn trong `days` ngày tới (không tính gói không có ngày kết thúc). */
+  expiringSubscriptions: { count: number; days: number };
+  homepage: { expertCount: number; featuredCount: number };
+}

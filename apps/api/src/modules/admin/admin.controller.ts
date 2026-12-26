@@ -39,6 +39,12 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  @Get('attention')
+  @Roles(AccountRole.ADMIN)
+  async getDashboardAttention() {
+    return this.adminService.getAttention();
+  }
+
   @Get('activity')
   async getActivityTrend(@Query('days') days = 14) {
     const parsed = Number(days);

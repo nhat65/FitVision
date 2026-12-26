@@ -56,6 +56,13 @@ export interface ActivityTrend {
   points: ActivityTrendPoint[];
 }
 
+export interface DashboardAttention {
+  pendingPayments: { count: number; amount: number };
+  pendingSubscriptions: { count: number };
+  expiringSubscriptions: { count: number; days: number };
+  homepage: { expertCount: number; featuredCount: number };
+}
+
 // --- Analytics Types ---
 
 export interface AnalyticsStats {
@@ -107,6 +114,14 @@ export function useAdminActivity(days = 14) {
   return useQuery<ActivityTrend>({
     queryKey: ['admin', 'activity', days],
     queryFn: () => fetchApi(`/admin/activity?days=${days}`),
+  });
+}
+
+/** Việc cần admin xử lý (thanh toán/gói tập chờ, gói sắp hết hạn, cấu hình trang chủ) */
+export function useAdminAttention() {
+  return useQuery<DashboardAttention>({
+    queryKey: ['admin', 'attention'],
+    queryFn: () => fetchApi('/admin/attention'),
   });
 }
 

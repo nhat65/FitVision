@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   BadgeDollarSign,
   CalendarClock,
@@ -121,8 +122,9 @@ function methodLabel(t: (key: TranslationKey) => string, value: string) {
     : value;
 }
 
-export default function AdminBillingPage() {
+function AdminBillingPageContent() {
   const { t, locale } = useI18n();
+  const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<"payments" | "subscriptions">("payments");
 
@@ -147,6 +149,30 @@ export default function AdminBillingPage() {
     null,
   );
   const [refundNote, setRefundNote] = useState("");
+
+  // Mở đúng tab / bộ lọc khi đi từ liên kết trên dashboard (?tab=...&status=...)
+  const tabParam = searchParams.get("tab");
+  const statusParam = searchParams.get("status");
+
+  useEffect(() => {
+    if (tabParam === "subscriptions") {
+      setTab("subscriptions");
+      if (
+        statusParam &&
+        (SUB_STATUS_VALUES as readonly string[]).includes(statusParam)
+      ) {
+        setSubStatus(statusParam);
+      }
+    } else if (tabParam === "payments") {
+      setTab("payments");
+      if (
+        statusParam &&
+        (PAYMENT_STATUS_VALUES as readonly string[]).includes(statusParam)
+      ) {
+        setPayStatus(statusParam);
+      }
+    }
+  }, [tabParam, statusParam]);
 
   useEffect(() => {
     const timer = setTimeout(() => setPaySearch(paySearchInput.trim()), 400);
@@ -1304,5 +1330,13 @@ export default function AdminBillingPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+export default function AdminBillingPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminBillingPageContent />
+    </Suspense>
   );
 }
