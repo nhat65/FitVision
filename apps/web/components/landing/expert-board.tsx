@@ -1,28 +1,28 @@
 "use client";
 
-import {
-  Activity,
-  BadgeCheck,
-  Dumbbell,
-  ShieldCheck,
-  Stethoscope,
-  type LucideIcon,
-} from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/components/providers/language-provider";
 import type { TranslationKey } from "@/lib/i18n";
 
-const EXPERTS: Array<{
-  image: string;
-  icon: LucideIcon;
+interface Expert {
+  /**
+   * Ảnh chân dung thật của chuyên gia sau khi upload (ví dụ
+   * `/experts/nguyen-thu-ha.jpg`). Để trống khi chưa có ảnh — giao diện
+   * chỉ hiển thị hình tròn với chữ viết tắt, không vẽ minh hoạ.
+   */
+  photo?: string;
+  initials: string;
   nameKey: TranslationKey;
   roleKey: TranslationKey;
   credentialKey: TranslationKey;
   bioKey: TranslationKey;
   altKey: TranslationKey;
-}> = [
+}
+
+const EXPERTS: Expert[] = [
   {
-    image: "/experts/nguyen-thu-ha.svg",
-    icon: Stethoscope,
+    initials: "TH",
     nameKey: "landing.experts.medical.name",
     roleKey: "landing.experts.medical.role",
     credentialKey: "landing.experts.medical.credential",
@@ -30,8 +30,7 @@ const EXPERTS: Array<{
     altKey: "landing.experts.medical.alt",
   },
   {
-    image: "/experts/tran-quoc-bao.svg",
-    icon: Dumbbell,
+    initials: "QB",
     nameKey: "landing.experts.strength.name",
     roleKey: "landing.experts.strength.role",
     credentialKey: "landing.experts.strength.credential",
@@ -39,8 +38,7 @@ const EXPERTS: Array<{
     altKey: "landing.experts.strength.alt",
   },
   {
-    image: "/experts/le-hoang-nam.svg",
-    icon: Activity,
+    initials: "HN",
     nameKey: "landing.experts.ai.name",
     roleKey: "landing.experts.ai.role",
     credentialKey: "landing.experts.ai.credential",
@@ -48,6 +46,36 @@ const EXPERTS: Array<{
     altKey: "landing.experts.ai.alt",
   },
 ];
+
+function ExpertAvatar({ expert }: { expert: Expert }) {
+  const { t } = useI18n();
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const alt = t(expert.altKey);
+  const showPhoto = Boolean(expert.photo) && !photoFailed;
+
+  return (
+    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
+      {showPhoto && expert.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={expert.photo}
+          alt={alt}
+          loading="lazy"
+          onError={() => setPhotoFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span
+          role="img"
+          aria-label={alt}
+          className="flex h-full w-full items-center justify-center font-display text-xl font-semibold text-primary-strong"
+        >
+          {expert.initials}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function ExpertBoard() {
   const { t } = useI18n();
@@ -71,42 +99,29 @@ export function ExpertBoard() {
           {EXPERTS.map((expert) => (
             <article
               key={expert.nameKey}
-              className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
+              className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm"
             >
-              <div className="aspect-[4/3] overflow-hidden bg-secondary">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={expert.image}
-                  alt={t(expert.altKey)}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-lg font-semibold">
-                      {t(expert.nameKey)}
-                    </h3>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      {t(expert.roleKey)}
-                    </p>
-                  </div>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong">
-                    <expert.icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
+              <div className="flex items-center gap-4">
+                <ExpertAvatar expert={expert} />
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-semibold">
+                    {t(expert.nameKey)}
+                  </h3>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t(expert.roleKey)}
+                  </p>
                 </div>
-                <p className="mt-3 flex items-start gap-1.5 text-xs font-semibold leading-5 text-primary-strong">
-                  <BadgeCheck
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{t(expert.credentialKey)}</span>
-                </p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {t(expert.bioKey)}
-                </p>
               </div>
+              <p className="mt-4 flex items-start gap-1.5 text-xs font-semibold leading-5 text-primary-strong">
+                <BadgeCheck
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t(expert.credentialKey)}</span>
+              </p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {t(expert.bioKey)}
+              </p>
             </article>
           ))}
         </div>
