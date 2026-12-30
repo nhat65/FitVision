@@ -139,7 +139,7 @@ Web (apps/web/components/chatbot.tsx)
 n8n "Chatbot v2" — /webhook/chatbot2
   1. Chuẩn hoá yêu cầu     (Code: đọc payload, chọn ngôn ngữ, ghép hồ sơ user
                             và system prompt tiếng Việt/Anh)
-  2. RAG AI Agent          (Gemini Chat Model + Postgres Chat Memory
+  2. RAG AI Agent          (OpenAI-compatible Chat Model + Postgres Chat Memory
                             + tool fitvision_knowledge)
   3. FitVision Knowledge   (PGVector retrieve-as-tool trên Neon,
                             `fitvision_documents`, embedding gemini-embedding-001)
@@ -149,11 +149,18 @@ n8n "Chatbot v2" — /webhook/chatbot2
 - Memory lưu ở bảng `fitvision_chat_memory` (tự tạo). `sessionKey` =
   `sessionId`: user id khi đã đăng nhập, mã ngẫu nhiên lưu `localStorage` khi
   là khách → không lẫn lịch sử chat giữa các trình duyệt.
-- Chat model dùng `models/gemini-3.5-flash-lite` (model cũ
-  `gemini-2.5-flash` đã bị Google đóng với tài khoản mới).
+- Chat model dùng node **OpenAI Chat Model** trỏ tới gateway tương thích
+  OpenAI `https://llm.mrdnd.dev/v1` với model `gemini-3.8-flash-high`
+  (credential **FitVision LLM (mrdnd.dev)**). Embedding của kho tri thức vẫn
+  dùng Google Gemini `gemini-embedding-001`.
+- Node **Google Gemini Chat Model** (model `models/gemini-3.5-flash-lite`) được
+  giữ sẵn trên canvas nhưng **không nối** vào `RAG AI Agent` — khi cần dùng bản
+  miễn phí lúc phát triển, chỉ cần nối node này và ngắt node OpenAI (chỉ nối
+  một chat model tại một thời điểm).
 - Webhook bật CORS (`allowedOrigins: *`) để trình duyệt gọi trực tiếp được.
 - Import: `n8n/fitvision-chatbot.json` → gán credential **FitVision Neon**
-  (Postgres) và **Google Gemini** → **Active**.
+  (Postgres), **FitVision LLM (mrdnd.dev)** (OpenAI) và **Google Gemini**
+  (embedding) → **Active**.
 - Web production cần `NEXT_PUBLIC_CHATBOT_WEBHOOK_URL` trỏ tới
   `https://<ngrok-static-domain>/webhook/chatbot2` (xem `DEPLOY.md` 1.2.3).
 - Workflow `VectorDB` cũ (dữ liệu sản phẩm laptop của dự án khác) được giữ
