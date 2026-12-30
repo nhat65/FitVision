@@ -5,7 +5,15 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { WorkoutCard } from "@/components/workouts/workout-card";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Dumbbell, Filter, Sparkles } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  AlertCircle,
+  Dumbbell,
+  Filter,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { getCurrentUser, type UserProfile } from "@/lib/user-store";
@@ -34,6 +42,14 @@ export type Workout = {
 };
 
 type FilterCategory = "all" | "beginner" | "intermediate" | "advanced";
+
+function normalizeSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 function mapProgramToWorkout(program: ProgramItem): Workout {
   return {
@@ -93,6 +109,7 @@ function getRecommendedWorkouts(
 export default function WorkoutsPage() {
   const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState<FilterCategory>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Auth đọc từ localStorage sau khi mount để tránh lệch hydration
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -134,22 +151,40 @@ export default function WorkoutsPage() {
     [workouts, currentUser],
   );
 
-  const filteredWorkouts =
-    activeFilter === "all"
-      ? workouts
-      : workouts.filter((w) => w.difficulty === activeFilter);
+  const trimmedSearch = searchQuery.trim();
+  const normalizedSearch = normalizeSearchText(trimmedSearch);
+  const hasSearchQuery = normalizedSearch.length > 0;
 
-  // Khi đang xem "Tất cả", các chương trình đã nằm trong khối "Gợi ý cho bạn"
-  // không lặp lại lần nữa. Khi lọc theo độ khó thì hiện đủ để không bỏ sót.
+  const filteredWorkouts = useMemo(() => {
+    const tokens = normalizedSearch.split(/\s+/).filter(Boolean);
+    return workouts.filter((w) => {
+      if (activeFilter !== "all" && w.difficulty !== activeFilter) {
+        return false;
+      }
+      if (tokens.length === 0) return true;
+
+      const haystack = normalizeSearchText(
+        [w.name, w.description, ...(w.goals ?? [])].join(" "),
+      );
+      return tokens.every((token) => haystack.includes(token));
+    });
+  }, [workouts, activeFilter, normalizedSearch]);
+
+  // Khi đang xem "Tất cả" và không tìm kiếm, các chương trình đã nằm trong
+  // khối "Gợi ý cho bạn" không lặp lại lần nữa. Khi lọc/tìm kiếm thì hiện đủ
+  // để không bỏ sót kết quả.
   const recommendedIds = useMemo(
     () => new Set(recommendedWorkouts.map((w) => w.id)),
     [recommendedWorkouts],
   );
   const listWorkouts =
-    activeFilter === "all"
+    activeFilter === "all" && !hasSearchQuery
       ? filteredWorkouts.filter((w) => !recommendedIds.has(w.id))
       : filteredWorkouts;
-  const showRecommended = activeFilter === "all" && recommendedWorkouts.length > 0;
+  const showRecommended =
+    activeFilter === "all" &&
+    !hasSearchQuery &&
+    recommendedWorkouts.length > 0;
 
   const handleEnroll = (planId: string) => {
     if (!isLoggedIn) {
@@ -215,29 +250,57 @@ export default function WorkoutsPage() {
             </div>
           )}
 
-          {/* Toolbar: lọc theo độ khó + số lượng */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Filter className="h-4 w-4" aria-hidden="true" />
-                {t("workouts.filterLabel")}
-              </span>
-              {filters.map((filter) => (
-                <Button
-                  key={filter.value}
-                  variant={
-                    activeFilter === filter.value ? "default" : "outline"
-                  }
-                  size="sm"
-                  onClick={() => setActiveFilter(filter.value)}
+          {/* Toolbar: tìm kiếm + lọc theo độ khó + số lượng */}
+          <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative w-full sm:w-64 lg:w-72 sm:shrink-0">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={t("workouts.searchPlaceholder")}
+                  aria-label={t("workouts.searchLabel")}
+                  className="pl-9 pr-9"
                   disabled={isLoading}
-                >
-                  {filter.label}
-                </Button>
-              ))}
+                />
+                {searchQuery ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSearchQuery("")}
+                    aria-label={t("workouts.clearSearch")}
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Filter className="h-4 w-4" aria-hidden="true" />
+                  {t("workouts.filterLabel")}
+                </span>
+                {filters.map((filter) => (
+                  <Button
+                    key={filter.value}
+                    variant={
+                      activeFilter === filter.value ? "default" : "outline"
+                    }
+                    size="sm"
+                    onClick={() => setActiveFilter(filter.value)}
+                    disabled={isLoading}
+                  >
+                    {filter.label}
+                  </Button>
+                ))}
+              </div>
             </div>
             {!isLoading && !error ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="self-end text-sm text-muted-foreground lg:self-auto">
                 {t("workouts.count", { count: filteredWorkouts.length })}
               </p>
             ) : null}
@@ -280,16 +343,18 @@ export default function WorkoutsPage() {
           {/* Grid */}
           {!isLoading && !error && (
             <>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {listWorkouts.map((workout) => (
-                  <WorkoutCard
-                    key={workout.id}
-                    workout={workout}
-                    isEnrolled={enrolledPlanIds.has(workout.id)}
-                    onEnroll={handleEnroll}
-                  />
-                ))}
-              </div>
+              {listWorkouts.length > 0 && (
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {listWorkouts.map((workout) => (
+                    <WorkoutCard
+                      key={workout.id}
+                      workout={workout}
+                      isEnrolled={enrolledPlanIds.has(workout.id)}
+                      onEnroll={handleEnroll}
+                    />
+                  ))}
+                </div>
+              )}
 
               {listWorkouts.length === 0 && filteredWorkouts.length > 0 && (
                 <div className="rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-10 text-center">
@@ -300,10 +365,29 @@ export default function WorkoutsPage() {
               )}
 
               {filteredWorkouts.length === 0 && workouts.length > 0 && (
-                <div className="rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-10 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    {t("workouts.emptyFilter")}
-                  </p>
+                <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-secondary/40 px-6 py-10 text-center">
+                  {hasSearchQuery ? (
+                    <>
+                      <Search
+                        className="h-6 w-6 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <p className="text-sm text-muted-foreground">
+                        {t("workouts.emptySearch", { query: trimmedSearch })}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSearchQuery("")}
+                      >
+                        {t("workouts.clearSearch")}
+                      </Button>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t("workouts.emptyFilter")}
+                    </p>
+                  )}
                 </div>
               )}
 
